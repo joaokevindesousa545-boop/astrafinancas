@@ -244,6 +244,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .sec.exp .lst{--kc:var(--exp)}
 .lst-h{display:flex;align-items:center;gap:10px;padding:12px 14px 11px}
 .lst-h b{font:700 15px/1.2 var(--font-d);letter-spacing:-.01em}
+.lst-f{padding:10px 14px 12px;font-size:12px;font-weight:600;color:var(--text-3);text-align:center;border-top:1px solid var(--hair)}
 .lst-t{margin-left:auto;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--kc)}
 .sdot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--kb,var(--exp-tint));color:var(--kc,var(--exp))}
 .sec.inc .sdot{background:var(--pos-tint)}
@@ -1093,9 +1094,9 @@ function fitKpis() {
   if (els.length > 1) { const m = Math.min(...els.map(e => parseFloat(getComputedStyle(e).fontSize))); els.forEach(e => { e.style.fontSize = m + 'px'; }); }
 }
 
-const HIDE = () => localStorage.getItem('astra-hide') === '1';
+const HIDE = k => localStorage.getItem('astra-hide-' + k) === '1';
 const MASK = '<span class="kv mask">R$ •••••</span>';
-const EYE = () => '<span class="eye" role="button" tabindex="0" data-act="eye" aria-label="' + (HIDE() ? 'Mostrar valores' : 'Ocultar valores') + '" title="' + (HIDE() ? 'Mostrar valores' : 'Ocultar valores') + '"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (HIDE() ? '<path d="M3 3l18 18"/>' : '') + '</svg></span>';
+const EYE = k => '<span class="eye" role="button" tabindex="0" data-act="eye" data-k="' + k + '" aria-label="' + (HIDE(k) ? 'Mostrar valor' : 'Ocultar valor') + '" title="' + (HIDE(k) ? 'Mostrar valor' : 'Ocultar valor') + '"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (HIDE(k) ? '<path d="M3 3l18 18"/>' : '') + '</svg></span>';
 const canPay = it => !!it.date && it.date.slice(0, 7) >= curYm();
 function renderTrio() {
   const box = $('#trio');
@@ -1111,17 +1112,17 @@ function renderTrio() {
     const pn = fut ? 0 : items.filter(isPend).length;
     const sub = n === 0 ? 'Nenhum lançamento' : fut ? 'Em aberto · ' + n + (n === 1 ? ' item' : ' itens') : n + (n === 1 ? ' item' : ' itens') + (pn ? ' · ' + pn + ' em aberto' : '');
     const head = '<span class="kp-h"><span class="kp-i" aria-hidden="true">' + ICON(isInc ? 'i-plus' : 'i-minus') + '</span>' + name + '</span>';
-    const val = '<span class="kp-v">' + (HIDE() ? MASK : kvHtml(total, n ? (isInc ? '+' : '−') : '')) + '</span>';
+    const val = '<span class="kp-v">' + (HIDE(type) ? MASK : kvHtml(total, n ? (isInc ? '+' : '−') : '')) + '</span>';
     const sty = ' style="--i:' + (isInc ? 0 : 1) + '"';
-    if (!n) return '<div class="kp ' + cls + ' none"' + sty + '>' + head + val + '<span class="kp-s">' + EYE() + '<span class="kp-t on">' + sub + '</span></span></div>';
+    if (!n) return '<div class="kp ' + cls + ' none"' + sty + '>' + head + val + '<span class="kp-s">' + EYE(type) + '</span></div>';
     const open = isOpen('s:' + type);
     return '<button type="button" class="kp ' + cls + (open ? ' open' : '') + '"' + sty + ' data-act="sec" data-k="' + type + '" aria-expanded="' + open + '" aria-controls="p-' + type + '" aria-label="' + name + ', ' + money(total) + ', ' + sub + '">'
-      + head + val + '<span class="kp-s">' + EYE() + '<span class="kp-t">' + sub + '</span><span class="kp-c" aria-hidden="true">' + ICON('i-chev') + '</span></span></button>';
+      + head + val + '<span class="kp-s">' + EYE(type) + '<span style="flex:1"></span><span class="kp-c" aria-hidden="true">' + ICON('i-chev') + '</span></span></button>';
   };
   const st = fut ? 'Agendado' : sal > 0 ? 'Positivo' : sal < 0 ? 'Negativo' : 'Zerado';
   const saldo = '<div class="kp sal ' + balCls(sal) + (fut ? ' pend' : '') + (S.flash ? ' flash' : '') + '" style="--i:2" role="group" aria-label="Saldo, ' + balStr(sal) + ', ' + st.toLowerCase() + '">'
     + '<span class="kp-h"><span class="kp-i" aria-hidden="true">' + ICON('i-eq') + '</span>' + (fut ? 'Saldo previsto' : 'Saldo') + '</span>'
-    + '<span class="kp-v">' + (HIDE() ? MASK : kvHtml(Math.abs(sal), sal > 0 ? '+' : sal < 0 ? '−' : '')) + '</span><span class="kp-s">' + EYE() + '</span></div>';
+    + '<span class="kp-v">' + (HIDE('saldo') ? MASK : kvHtml(Math.abs(sal), sal > 0 ? '+' : sal < 0 ? '−' : '')) + '</span><span class="kp-s">' + EYE('saldo') + '</span></div>';
   box.className = 'trio' + (S.animT ? ' anim' : ''); S.animT = false;
   box.innerHTML = card('receita', inc, ti) + card('despesa', exp, te) + saldo;
   S.flash = false;
@@ -1168,12 +1169,12 @@ function secHtml(type, list, per) {
   if (!n) return '';
   const inc = type === 'receita', total = list.reduce((a, i) => a + i.cents, 0);
   const name = inc ? 'Receitas' : 'Despesas', cls = inc ? 'inc' : 'exp';
-  const open = isOpen('s:' + type), units = unitsOf(list);
+  const open = isOpen('s:' + type), units = unitsOf(list), pn = list.filter(isPend).length;
   const rows = units.map((u, i) => (u.items.length > 1 ? groupHtml(u, per, type, total, i) : rowHtml(u.items[0], { i: i, tot: total }))).join('');
   return '<div class="sec acc ' + cls + (open ? ' open' : '') + '" id="p-' + type + '">'
     + '<div class="acc-b"><div class="acc-i"><div class="lst">'
     + '<div class="lst-h"><span class="sdot" aria-hidden="true">' + ICON(inc ? 'i-plus' : 'i-minus') + '</span><b>' + name + '</b><span class="lst-t">' + sgn(total, type) + '</span></div>'
-    + rows + '</div></div></div></div>';
+    + rows + '<div class="lst-f">' + n + (n === 1 ? ' item' : ' itens') + (pn ? ' · ' + pn + ' em aberto' : '') + '</div></div></div></div></div>';
 }
 
 function renderSecs() {
@@ -1549,7 +1550,7 @@ document.addEventListener('click', async e => {
   const a = t.dataset.act;
   if (a === 'new') openSheet(null);
   else if (a === 'edit') openSheet(t.dataset.id);
-  else if (a === 'eye') { localStorage.setItem('astra-hide', HIDE() ? '0' : '1'); render(); }
+  else if (a === 'eye') { e.preventDefault(); e.stopPropagation(); const k = t.dataset.k; localStorage.setItem('astra-hide-' + k, HIDE(k) ? '0' : '1'); render(); }
   else if (a === 'paid') {
     const it = S.items.find(i => i.id === t.dataset.id); if (!it || !COL) return;
     it.paid = !it.paid; render();
