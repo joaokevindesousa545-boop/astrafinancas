@@ -1,0 +1,80 @@
+import { useEffect, useEffectEvent, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
+import { RefreshCw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { installAstraRuntime } from '@/lib/astra-runtime';
+
+type Runtime = Awaited<ReturnType<typeof installAstraRuntime>>;
+
+function addBackupControls(frame: HTMLIFrameElement, runtime: Runtime) {
+  const doc = frame.contentDocument;
+  const list = doc?.querySelector('#prof .pf-list');
+  if (!doc || !list || doc.getElementById('device-backup')) return;
+  const note = doc.createElement('p');
+  note.className = 'adm-sub';
+  note.textContent = 'Lançamentos salvos neste aparelho. Ao limpar os dados do navegador ou trocar de celular, restaure uma cópia de segurança. A imagem de fundo não está incluída.';
+  list.append(note);
+  const controls = doc.createElement('div');
+  controls.className = 'pf-who';
+  controls.id = 'device-backup';
+  const status = doc.createElement('p');
+  status.className = 'adm-sub';
+  status.setAttribute('role', 'status');
+  const settings = () => Object.fromEntries(Object.keys(localStorage).filter(k => k === 'astra-cats' || k.startsWith('astra-hide-')).map(k => [k, localStorage.getItem(k) || '']));
+  const makeButton = (name: string, path: string) => {
+    const button = doc.createElement('button');
+    button.type = 'button'; button.className = 'btn-ic'; button.title = name; button.setAttribute('aria-label', name);
+    button.innerHTML = `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+    controls.append(button);
+    return button;
+  };
+  const download = makeButton('Salvar cópia de segurança', 'M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5');
+  download.onclick = async () => {
+    download.disabled = true;
+    try {
+      const backup = await runtime.store.backup(settings());
+      const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' }));
+      const link = doc.createElement('a'); link.href = url; link.download = `astra-financas-backup-${new Date().toISOString().slice(0, 10)}.json`; link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+      status.textContent = 'Cópia de segurança preparada. Guarde o arquivo em um lugar seguro.';
+    } catch { status.textContent = 'Não foi possível salvar a cópia. Tente novamente.'; }
+    finally { download.disabled = false; }
+  };
+  const upload = makeButton('Restaurar cópia de segurança', 'M12 16V4m-5 5 5-5 5 5M5 16v5h14v-5');
+  const input = doc.createElement('input'); input.type = 'file'; input.accept = '.json,application/json'; input.hidden = true; input.setAttribute('aria-label', 'Arquivo de cópia de segurança');
+  upload.onclick = () => input.click();
+  input.onchange = async () => {
+    const file = input.files?.[0]; if (!file) return;
+    upload.disabled = true;
+    try {
+      if (file.size > 25 * 1024 * 1024) throw new Error('Arquivo muito grande.');
+      const restored = await runtime.store.restore(JSON.parse(await file.text()));
+      Object.entries(restored).forEach(([key, value]) => localStorage.setItem(key, value));
+      runtime.notify(); status.textContent = 'Cópia restaurada. Seus outros lançamentos foram preservados.';
+    } catch (error) { status.textContent = error instanceof Error ? error.message : 'Não foi possível restaurar a cópia.'; }
+    finally { upload.disabled = false; input.value = ''; }
+  };
+  list.append(controls, input, status);
+}
+
+export function AstraDeviceApp({ user, onSignOut }: { user: User; onSignOut: () => void }) {
+  const [runtime, setRuntime] = useState<Runtime | null>(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const prepare = useEffectEvent(() => installAstraRuntime(user, onSignOut));
+  useEffect(() => {
+    let alive = true;
+    let installed: Runtime | null = null;
+    setError(false); setRuntime(null);
+    void prepare().then(value => {
+      if (!alive) { value.dispose(); return; }
+      value.activate(); installed = value; setRuntime(value);
+    }, () => { if (alive) setError(true); });
+    return () => { alive = false; installed?.dispose(); };
+  }, [user.id, attempt]);
+  if (!runtime) return <main className="astra-bg flex min-h-dvh items-center justify-center px-5"><section className="access-glass max-w-sm p-7 text-center">
+    <p role={error ? 'alert' : 'status'} className="text-foreground">{error ? 'Não foi possível preparar os dados neste aparelho. Seus dados antigos não foram apagados. Confira a conexão e permita o armazenamento no navegador.' : 'Preparando seus lançamentos neste aparelho…'}</p>
+    {error && <Button className="access-button mt-4" size="icon" title="Tentar novamente" aria-label="Tentar novamente" onClick={() => setAttempt(value => value + 1)}><RefreshCw /></Button>}
+  </section></main>;
+  return <iframe src="/astra.html" title="Astra Finanças" className="fixed inset-0 h-full w-full border-0" onLoad={event => addBackupControls(event.currentTarget, runtime)} />;
+}

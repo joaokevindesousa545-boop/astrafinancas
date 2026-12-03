@@ -1,91 +1,84 @@
-import { supabase } from "@/integrations/supabase/client";
+import type { User } from '@supabase/supabase-js';
+import { supabase } from '@/integrations/supabase/client';
+import { createDeviceStore, type AstraData, type AstraDocument } from '@/lib/astra-device-store';
 
-type Data = Record<string, unknown>;
-type Listener = { kind: "col" | "doc"; path: string; run: () => void };
+export async function installAstraRuntime(user: User, onSignOut: () => void) {
+  const store = createDeviceStore(user.id);
+  try {
+    if (!await store.migrated()) {
+      const rows: AstraDocument[] = [];
+      const ledger = `data/users/${user.id}/ledger`;
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await supabase.from('docs').select('path,data').eq('owner', user.id).like('path', `${ledger}%`).order('path').range(offset, offset + 499);
+        if (error) throw error;
+        for (const row of data ?? []) rows.push({ path: row.path, data: row.data as AstraData });
+        if ((data?.length ?? 0) < 500) break;
+      }
+      const { data: account, error } = await supabase.from('docs').select('path,data').eq('path', `contas/${user.id}`).maybeSingle();
+      if (error) throw error;
+      if (account) rows.push({ path: account.path, data: account.data as AstraData });
+      await store.migrate(rows);
+    }
+  } catch (error) { await store.close(); throw error; }
 
-const listeners = new Set<Listener>();
-const notify = () => listeners.forEach((l) => l.run());
-const parentOf = (p: string) => p.slice(0, p.lastIndexOf("/"));
-const genId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 20);
-const db = () => supabase as unknown as { from: (t: string) => any };
-
-function docSnap(path: string, row: { data: Data } | null) {
-  return { id: path.slice(path.lastIndexOf("/") + 1), exists: !!row, data: () => (row ? row.data : undefined), metadata: { fromCache: false } };
-}
-
-async function getDoc(path: string) {
-  const { data, error } = await db().from("docs").select("data").eq("path", path).maybeSingle();
-  if (error) throw error;
-  return docSnap(path, data);
-}
-async function getCol(path: string) {
-  const { data, error } = await db().from("docs").select("path,data").eq("parent", path);
-  if (error) throw error;
-  return { docs: (data || []).map((r: { path: string; data: Data }) => docSnap(r.path, r)), metadata: { fromCache: false } };
-}
-
-function listen(kind: "col" | "doc", path: string, cb: (s: any) => void, err?: (e: unknown) => void) {
-  let alive = true;
-  const l: Listener = {
-    kind, path,
-    run: () => { (kind === "col" ? getCol(path) : getDoc(path)).then((s) => alive && cb(s), (e) => alive && err?.({ code: e?.code || "unavailable" })); },
+  const listeners = new Set<() => void>();
+  const notify = () => listeners.forEach(run => run());
+  const snapshot = (path: string, row?: AstraDocument) => ({ id: path.slice(path.lastIndexOf('/') + 1), exists: !!row, data: () => row?.data, metadata: { fromCache: false } });
+  const getDoc = async (path: string) => snapshot(path, await store.get(path));
+  const getCol = async (path: string) => {
+    let rows: AstraDocument[];
+    if (path === 'contas') {
+      // Preserve the owner's registered-account screen, without syncing ledgers.
+      const { data, error } = await supabase.from('docs').select('path,data').eq('parent', path);
+      if (error) throw error;
+      rows = (data ?? []).map(row => ({ path: row.path, data: row.data as AstraData }));
+    } else rows = await store.collection(path);
+    return { docs: rows.map(row => snapshot(row.path, row)), metadata: { fromCache: false } };
   };
-  listeners.add(l); l.run();
-  return () => { alive = false; listeners.delete(l); };
-}
-
-function docRef(path: string): any {
-  return {
-    id: path.slice(path.lastIndexOf("/") + 1),
-    get: () => getDoc(path),
-    onSnapshot: (cb: any, err?: any) => listen("doc", path, cb, err),
-    set: async (data: Data) => {
-      const { data: u } = await supabase.auth.getUser();
-      const { error } = await db().from("docs").upsert({ path, parent: parentOf(path), data, owner: u.user?.id, updated_at: new Date().toISOString() });
-      if (error) throw error; notify();
-    },
-    delete: async () => { const { error } = await db().from("docs").delete().eq("path", path); if (error) throw error; notify(); },
-    collection: (name: string) => colRef(path + "/" + name),
-  };
-}
-function colRef(path: string): any {
-  return {
-    get: () => getCol(path),
-    onSnapshot: (cb: any, err?: any) => listen("col", path, cb, err),
-    doc: (id: string) => docRef(path + "/" + id),
-    add: async (data: Data) => { const r = docRef(path + "/" + genId()); await r.set(data); return r; },
-  };
-}
-
-export function installAstraRuntime(onSignOut: () => void) {
-  const dbApi = { collection: colRef, doc: docRef };
+  function listen<T>(get: () => Promise<T>, callback: (snapshot: T) => void, error?: (error: { code: string }) => void) {
+    let alive = true;
+    const run = () => { void get().then(value => { if (alive) callback(value); }, () => { if (alive) error?.({ code: 'unavailable' }); }); };
+    listeners.add(run); run();
+    return () => { alive = false; listeners.delete(run); };
+  }
+  function docRef(path: string) {
+    return {
+      id: path.slice(path.lastIndexOf('/') + 1),
+      get: () => getDoc(path),
+      onSnapshot: (callback: (value: Awaited<ReturnType<typeof getDoc>>) => void, error?: (value: { code: string }) => void) => listen(() => getDoc(path), callback, error),
+      set: async (data: AstraData) => { await store.set(path, data); notify(); },
+      delete: async () => { await store.delete(path); notify(); },
+      collection: (name: string) => colRef(`${path}/${name}`),
+    };
+  }
+  function colRef(path: string) {
+    return {
+      get: () => getCol(path),
+      onSnapshot: (callback: (value: Awaited<ReturnType<typeof getCol>>) => void, error?: (value: { code: string }) => void) => listen(() => getCol(path), callback, error),
+      doc: (id: string) => docRef(`${path}/${id}`),
+      add: async (data: AstraData) => { const ref = docRef(`${path}/${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`); await ref.set(data); return ref; },
+    };
+  }
   const userApi = {
     isOwner: async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return false;
-      const { data } = await db().from("user_roles").select("role").eq("user_id", u.user.id).eq("role", "admin");
-      return !!(data && data.length);
+      const { data } = await supabase.from('user_roles').select('role').eq('user_id', user.id).eq('role', 'admin');
+      return !!data?.length;
     },
     me: async () => {
-      const { data: u } = await supabase.auth.getUser();
-      const x = u.user; if (!x) return null;
-      const m = (x.user_metadata || {}) as Record<string, string>;
-      return { id: x.id, name: m["full_name"] || m["name"] || (x.email || "").split("@")[0], email: x.email || "", avatarUrl: m["avatar_url"] || m["picture"] || "" };
+      const m = user.user_metadata as Record<string, string>;
+      return { id: user.id, name: m['full_name'] || m['name'] || (user.email || '').split('@')[0], email: user.email || '', avatarUrl: m['avatar_url'] || m['picture'] || '' };
     },
     can: async () => true,
     profiles: async (ids: string[]) => {
-      const { data } = await db().from("profiles").select("id,name,email,avatar_url").in("id", ids);
-      const out: Record<string, unknown> = {};
-      (data || []).forEach((p: any) => { out[p.id] = { name: p.name || "", email: p.email || "", avatarUrl: p.avatar_url || "" }; });
-      return out;
+      const { data } = await supabase.from('profiles').select('id,name,email,avatar_url').in('id', ids);
+      return Object.fromEntries((data ?? []).map(p => [p.id, { name: p.name || '', email: p.email || '', avatarUrl: p.avatar_url || '' }]));
     },
   };
-  const channel = supabase.channel("astra-docs-" + genId())
-    .on("postgres_changes", { event: "*", schema: "public", table: "docs" }, () => notify())
-    .subscribe();
-  (window as any).claude = {
-    use: async (k: string) => (k === "db" ? dbApi : k === "user" ? userApi : null),
+  const api = {
+    use: async (key: string) => key === 'db' ? { collection: colRef, doc: docRef } : key === 'user' ? userApi : null,
     signOut: async () => { await supabase.auth.signOut(); onSignOut(); },
   };
-  return () => { supabase.removeChannel(channel); delete (window as any).claude; };
+  const host = window as Window & { claude?: typeof api };
+  void navigator.storage?.persist?.().catch(() => {});
+  return { store, notify, activate: () => { host.claude = api; }, dispose: () => { listeners.clear(); if (host.claude === api) delete host.claude; void store.close(); } };
 }

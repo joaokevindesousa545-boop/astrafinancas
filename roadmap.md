@@ -1,5 +1,10 @@
 # Venda do acesso ao Astra Finanças
 
+## Lançamentos no aparelho
+- [x] Salvar lançamentos localmente e copiar os dados existentes sem apagá-los da nuvem.
+- [x] Disponibilizar cópia de segurança e restauração no Perfil, mantendo login e acesso.
+- [x] Testar persistência, isolamento entre contas e o fluxo na conta real (78 lançamentos preservados, salvamento pela tela, reabertura e restauração sem escritas de lançamentos na nuvem).
+
 - [x] Cadastrar no Stripe de teste o acesso vitalício por R$ 19,90, pagamento único em BRL.
 - [x] Registrar o preço no projeto e testar as regras confirmadas.
 - [x] Implementar e testar os 3 dias grátis, expiração sem reinício e preservação das contas e dados existentes.

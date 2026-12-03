@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
-import { installAstraRuntime } from "@/lib/astra-runtime";
+import { AstraDeviceApp } from "@/components/AstraDeviceApp";
 import { FinanceAccessGate } from "@/components/FinanceAccessGate";
 
 export const Route = createFileRoute("/")({
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
-  const [ready, setReady] = useState(false);
+  const onSignOut = useCallback(() => setSession(null), []);
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
@@ -30,18 +30,9 @@ function Index() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  const uid = session?.user.id;
-  useEffect(() => {
-    if (!uid) { setReady(false); return; }
-    const off = installAstraRuntime(() => setSession(null));
-    setReady(true);
-    return () => { off(); setReady(false); };
-  }, [uid]);
-
   if (session === undefined) return <div className="astra-bg min-h-screen" />;
   if (!session) return <Login />;
-  if (!ready) return <div className="astra-bg min-h-screen" />;
-  return <FinanceAccessGate key={uid}><iframe src="/astra.html" title="Astra Finanças" className="fixed inset-0 h-full w-full border-0" /></FinanceAccessGate>;
+  return <FinanceAccessGate key={session.user.id}><AstraDeviceApp user={session.user} onSignOut={onSignOut} /></FinanceAccessGate>;
 }
 
 function Login() {
