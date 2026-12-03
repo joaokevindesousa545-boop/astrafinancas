@@ -552,6 +552,16 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
 .lg li{color:var(--text)}
 .lg li.u{color:var(--text-2)}
 .fab{background:linear-gradient(160deg,rgba(255,232,150,.95),rgba(245,194,66,.70)),var(--g2);color:var(--gold-ink);box-shadow:inset 0 1px 0 var(--rim-1),inset 0 0 0 1px rgba(245,194,66,.6),0 12px 28px -8px rgba(217,154,0,.6)}
+
+.eye{margin-left:auto;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--g1);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 0 0 1px var(--hair);color:var(--text-2);cursor:pointer;flex:none}
+.eye .i{width:16px;height:16px}
+.kv.mask{letter-spacing:.04em;color:var(--text)}
+.pay{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;margin-left:10px;border-radius:9px;background:var(--g1);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 0 0 1.5px var(--text-3);cursor:pointer;color:transparent;transition:background .2s,color .2s,box-shadow .2s}
+.pay .i{width:17px;height:17px}
+.pay.on{color:#fff;background:#12B877;box-shadow:0 0 12px rgba(18,184,119,.55),inset 0 0 0 1px rgba(255,255,255,.35)}
+.row:has(>.pay){display:flex}
+.row:has(>.pay)>.mid{flex:1}
+.row:has(>.pay)>.tile{flex:none}
 </style>
 <div id="bg" aria-hidden="true">
 <i class="b-a"></i><i class="b-r"></i>
@@ -856,6 +866,7 @@ function norm(id, d) {
     date: /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : '',
     cat: String(d.cat || 'Outros').slice(0, 40),
     note: String(d.note || '').slice(0, 120),
+    paid: !!d.paid,
     createdAt: Number(d.createdAt) || 0
   };
 }
@@ -1075,6 +1086,10 @@ function fitKpis() {
   });
 }
 
+const HIDE = () => localStorage.getItem('astra-hide') === '1';
+const MASK = '<span class="kv mask">R$ •••••</span>';
+const EYE = () => '<span class="eye" role="button" tabindex="0" data-act="eye" aria-label="' + (HIDE() ? 'Mostrar valores' : 'Ocultar valores') + '" title="' + (HIDE() ? 'Mostrar valores' : 'Ocultar valores') + '"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (HIDE() ? '<path d="M3 3l18 18"/>' : '') + '</svg></span>';
+const canPay = it => !!it.date && it.date.slice(0, 7) >= curYm();
 function renderTrio() {
   const box = $('#trio');
   if (!S.ready) { box.className = 'trio'; box.innerHTML = '<div class="kp sk-kp" aria-hidden="true"></div><div class="kp sk-kp" aria-hidden="true"></div><div class="kp sk-kp" aria-hidden="true"></div>'; return; }
@@ -1088,8 +1103,8 @@ function renderTrio() {
     const n = items.length, isInc = type === 'receita', name = isInc ? 'Receitas' : 'Despesas', cls = (isInc ? 'inc' : 'exp') + (fut ? ' pend' : '');
     const pn = fut ? 0 : items.filter(isPend).length;
     const sub = n === 0 ? 'Nenhum lançamento' : fut ? 'Em aberto · ' + n + (n === 1 ? ' item' : ' itens') : n + (n === 1 ? ' item' : ' itens') + (pn ? ' · ' + pn + ' em aberto' : '');
-    const head = '<span class="kp-h"><span class="kp-i" aria-hidden="true">' + ICON(isInc ? 'i-plus' : 'i-minus') + '</span>' + name + '</span>';
-    const val = '<span class="kp-v">' + kvHtml(total, n ? (isInc ? '+' : '−') : '') + '</span>';
+    const head = '<span class="kp-h"><span class="kp-i" aria-hidden="true">' + ICON(isInc ? 'i-plus' : 'i-minus') + '</span>' + name + EYE() + '</span>';
+    const val = '<span class="kp-v">' + (HIDE() ? MASK : kvHtml(total, n ? (isInc ? '+' : '−') : '')) + '</span>';
     const sty = ' style="--i:' + (isInc ? 0 : 1) + '"';
     if (!n) return '<div class="kp ' + cls + ' none"' + sty + '>' + head + val + '<span class="kp-s">' + sub + '</span></div>';
     const open = isOpen('s:' + type);
@@ -1098,8 +1113,8 @@ function renderTrio() {
   };
   const st = fut ? 'Agendado' : sal > 0 ? 'Positivo' : sal < 0 ? 'Negativo' : 'Zerado';
   const saldo = '<div class="kp sal ' + balCls(sal) + (fut ? ' pend' : '') + (S.flash ? ' flash' : '') + '" style="--i:2" role="group" aria-label="Saldo, ' + balStr(sal) + ', ' + st.toLowerCase() + '">'
-    + '<span class="kp-h"><span class="kp-i" aria-hidden="true">' + ICON('i-eq') + '</span>' + (fut ? 'Saldo previsto' : 'Saldo') + '</span>'
-    + '<span class="kp-v">' + kvHtml(Math.abs(sal), sal > 0 ? '+' : sal < 0 ? '−' : '') + '</span><span class="kp-s">' + st + '</span></div>';
+    + '<span class="kp-h"><span class="kp-i" aria-hidden="true">' + ICON('i-eq') + '</span>' + (fut ? 'Saldo previsto' : 'Saldo') + EYE() + '</span>'
+    + '<span class="kp-v">' + (HIDE() ? MASK : kvHtml(Math.abs(sal), sal > 0 ? '+' : sal < 0 ? '−' : '')) + '</span><span class="kp-s">' + st + '</span></div>';
   box.className = 'trio' + (S.animT ? ' anim' : ''); S.animT = false;
   box.innerHTML = card('receita', inc, ti) + card('despesa', exp, te) + saldo;
   S.flash = false;
@@ -1117,7 +1132,9 @@ function rowHtml(it, o) {
   return '<' + tag + ' class="row it' + (inc ? ' inc' : '') + (sub ? ' sub' : '') + (rw ? '' : ' ro') + '" style="--i:' + Math.min(o.i || 0, 7) + '"' + (rw ? ' type="button" data-act="edit" data-id="' + esc(it.id) + '"' : '') + '>'
     + (sub ? '' : '<span class="tile">' + iconSvg(it.cat) + '</span>')
     + '<span class="mid"><span class="row-t">' + esc(it.desc) + '</span><span class="row-s">' + parts.join(' · ') + '</span></span>'
-    + '<span class="vals"><span class="row-v">' + sgn(it.cents, it.type) + '</span>' + (o.tot ? '<span class="row-p">' + pc(it.cents, o.tot) + '</span>' : '') + '</span></' + tag + '>';
+    + '<span class="vals"><span class="row-v">' + sgn(it.cents, it.type) + '</span>' + (o.tot ? '<span class="row-p">' + pc(it.cents, o.tot) + '</span>' : '') + '</span>'
+    + (canPay(it) ? '<span class="pay' + (it.paid ? ' on' : '') + '" role="checkbox" tabindex="0" aria-checked="' + !!it.paid + '"' + (rw ? ' data-act="paid" data-id="' + esc(it.id) + '"' : '') + ' aria-label="' + (inc ? 'Recebido' : 'Pago') + '" title="' + (inc ? 'Recebido' : 'Pago') + '"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' : '')
+    + '</' + tag + '>';
 }
 
 const isOpen = key => !!S.open[key];
@@ -1406,7 +1423,7 @@ $('#form').addEventListener('submit', async e => {
   if (date && !validDate(date)) return ferr('Data inválida.', '#f-date');
   if (!COL) return ferr('Sem conexão com o banco de dados. Tente de novo.');
   const prev = S.editId ? S.items.find(i => i.id === S.editId) : null;
-  const data = { type: S.type, desc: desc, cents: cents, date: date || '', cat: cat, note: note, createdAt: prev ? prev.createdAt : Date.now() };
+  const data = { type: S.type, desc: desc, cents: cents, date: date || '', cat: cat, note: note, paid: prev ? !!prev.paid : false, createdAt: prev ? prev.createdAt : Date.now() };
   ferr(''); setBusy(true);
   try {
     const rep = prev ? 1 : (+$('#f-rep').value || 1);
@@ -1525,6 +1542,13 @@ document.addEventListener('click', async e => {
   const a = t.dataset.act;
   if (a === 'new') openSheet(null);
   else if (a === 'edit') openSheet(t.dataset.id);
+  else if (a === 'eye') { localStorage.setItem('astra-hide', HIDE() ? '0' : '1'); render(); }
+  else if (a === 'paid') {
+    const it = S.items.find(i => i.id === t.dataset.id); if (!it || !COL) return;
+    it.paid = !it.paid; render();
+    const d = { type: it.type, desc: it.desc, cents: it.cents, date: it.date, cat: it.cat, note: it.note, paid: it.paid, createdAt: it.createdAt };
+    try { await COL.doc(it.id).set(d); } catch (ex) { it.paid = !it.paid; render(); toast('Não foi possível salvar. Tente de novo.'); }
+  }
   else if (a === 'month') go(t.dataset.m);
   else if (a === 'prev') go(addMonths(S.sel, -1));
   else if (a === 'next') go(addMonths(S.sel, 1));
