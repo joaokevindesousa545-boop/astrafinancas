@@ -31,6 +31,7 @@ use the editor.
 
 - Astra Finanças UI lives verbatim in public/astra.html (original vanilla app); src/lib/astra-runtime.ts provides its `window.claude` db/user API on Lovable Cloud (`docs` table keyed by path) — keep the original file intact so the look matches exactly.
 - Keep payment catalog keys and offer configuration in src/lib/access-plan.ts; stable lookup keys must work in both test and live environments.
+- Keep access and checkout outside public/astra.html; enforce trials in docs RLS and grant paid access only after Stripe verification, separating test and live purchases.
 
 ## Design standard (all screens, all projects)
 

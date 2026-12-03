@@ -8,6 +8,13 @@
       "when": 1794599585542,
       "tag": "0000_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796302983759,
+      "tag": "0001_finance_access_trial_and_purchases",
+      "breakpoints": true
     }
   ]
 }

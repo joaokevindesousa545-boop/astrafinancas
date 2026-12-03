@@ -16,25 +16,67 @@ export type Database = {
     Tables: {
       docs: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           owner: string
           parent: string
           path: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          data?: Json
+          data?: NonNullable<Json>
           owner?: string
           parent: string
           path: string
           updated_at?: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           owner?: string
           parent?: string
           path?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      finance_access: {
+        Row: {
+          legacy_access: boolean
+          trial_started_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          legacy_access?: boolean
+          trial_started_at?: string
+          user_id: string
+        }
+        Update: {
+          legacy_access?: boolean
+          trial_started_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      finance_purchases: {
+        Row: {
+          environment: string
+          paid: boolean
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          environment: string
+          paid?: boolean
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          environment?: string
+          paid?: boolean
+          session_id?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -46,6 +88,7 @@ export type Database = {
           id: string
           name: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -68,6 +111,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -85,6 +129,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      has_finance_access: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -92,6 +137,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      start_finance_trial: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       app_role: "admin" | "user"

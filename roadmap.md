@@ -2,6 +2,7 @@
 
 - [x] Cadastrar no Stripe de teste o acesso vitalício por R$ 19,90, pagamento único em BRL.
 - [x] Registrar o preço no projeto e testar as regras confirmadas.
-- [ ] Implementar teste grátis e liberação segura após pagamento Pix — aguarda duração do teste informada pelo dono; preservar o acesso e os dados existentes.
-- [ ] Validar pagamento e liberação de acesso de ponta a ponta após definir o teste.
-- [ ] Receber dinheiro real — depende de concluir a ativação da conta em Pagamentos e habilitar Pix na conta Stripe.
+- [x] Implementar e testar os 3 dias grátis, expiração sem reinício e preservação das contas e dados existentes.
+- [x] Implementar checkout e liberação por compra verificada, com separação entre teste e produção e rejeição de assinatura falsa.
+- [ ] Concluir Pix e validar uma compra de ponta a ponta — Stripe recusou cálculo automático de impostos no Brasil; aguarda autorização do dono para continuar sem esse cálculo.
+- [ ] Receber dinheiro real — depende de concluir a ativação da conta em Pagamentos e confirmar a disponibilidade de Pix na conta Stripe.

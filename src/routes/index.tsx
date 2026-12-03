@@ -4,6 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { installAstraRuntime } from "@/lib/astra-runtime";
+import { FinanceAccessGate } from "@/components/FinanceAccessGate";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -40,7 +41,7 @@ function Index() {
   if (session === undefined) return <div className="astra-bg min-h-screen" />;
   if (!session) return <Login />;
   if (!ready) return <div className="astra-bg min-h-screen" />;
-  return <iframe key={uid} src="/astra.html" title="Astra Finanças" className="fixed inset-0 h-full w-full border-0" />;
+  return <FinanceAccessGate key={uid}><iframe src="/astra.html" title="Astra Finanças" className="fixed inset-0 h-full w-full border-0" /></FinanceAccessGate>;
 }
 
 function Login() {

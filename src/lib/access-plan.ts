@@ -7,4 +7,17 @@ export const ACCESS_PLAN = {
   billing: "one_time",
   access: "lifetime",
   quantity: 1,
+  trialDays: 3,
 } as const;
+
+export function trialEndsAt(startedAt: string): number {
+  return Date.parse(startedAt) + ACCESS_PLAN.trialDays * 24 * 60 * 60 * 1000;
+}
+
+export function trialIsActive(expiresAt: number, now: number): boolean {
+  return now < expiresAt;
+}
+
+export function paymentIsConfirmed(status: string): boolean {
+  return status === "paid";
+}

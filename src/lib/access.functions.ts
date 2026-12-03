@@ -1,0 +1,97 @@
+import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
+import { getRequest } from '@tanstack/react-start/server';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { createStripeClient, getStripeErrorMessage } from '@/lib/stripe.server';
+import { ACCESS_PLAN, trialEndsAt, trialIsActive, paymentIsConfirmed } from '@/lib/access-plan';
+const environment = z.enum(['sandbox', 'live']);
+
+// Search by user metadata, backfill legacy email-matched Customers, then create.
+async function resolveOrCreateCustomer(
+  stripe: ReturnType<typeof createStripeClient>,
+  options: { email?: string; userId?: string },
+): Promise<string> {
+  if (options.userId && !/^[a-zA-Z0-9_-]+$/.test(options.userId)) throw new Error('Invalid userId');
+  if (options.userId) {
+    const found = await stripe.customers.search({ query: `metadata['userId']:'${options.userId}'`, limit: 1 });
+    const customer = found.data[0];
+    if (customer) return customer.id;
+  }
+  if (options.email) {
+    const existing = await stripe.customers.list({ email: options.email, limit: 1 });
+    const customer = existing.data[0];
+    if (customer) {
+      if (options.userId && customer.metadata?.['userId'] !== options.userId) {
+        await stripe.customers.update(customer.id, { metadata: { ...customer.metadata, userId: options.userId } });
+      }
+      return customer.id;
+    }
+  }
+  const created = await stripe.customers.create({
+    ...(options.email && { email: options.email }),
+    ...(options.userId && { metadata: { userId: options.userId } }),
+  });
+  return created.id;
+}
+
+export const getFinanceAccess = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ environment }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: started, error } = await context.supabase.rpc('start_finance_trial');
+    if (error) throw error;
+    const [access, role, purchases] = await Promise.all([
+      context.supabase.from('finance_access').select('legacy_access,trial_started_at').eq('user_id', context.userId).single(),
+      context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' }),
+      context.supabase.from('finance_purchases').select('session_id').eq('user_id', context.userId).eq('environment', data.environment).eq('paid', true).limit(1),
+    ]);
+    if (access.error || role.error || purchases.error) throw access.error || role.error || purchases.error;
+    const expiresAt = trialEndsAt(started);
+    const lifetime = !!role.data || !!access.data?.legacy_access || !!purchases.data?.length;
+    const serverNow = Date.now();
+    return { allowed: lifetime || trialIsActive(expiresAt, serverNow), lifetime, expiresAt, serverNow };
+  });
+
+export const createFinanceCheckout = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ environment }).parse(input))
+  .handler(async ({ data, context }) => {
+    try {
+      const stripe = createStripeClient(data.environment);
+      const prices = await stripe.prices.list({ lookup_keys: [ACCESS_PLAN.priceId], active: true, limit: 1 });
+      const price = prices.data[0];
+      if (!price || price.unit_amount !== ACCESS_PLAN.amountInCents || price.currency !== ACCESS_PLAN.currency || price.type !== 'one_time') throw new Error('O preço configurado não corresponde ao acesso de R$ 19,90.');
+      const product = await stripe.products.retrieve(typeof price.product === 'string' ? price.product : price.product.id);
+      const email = typeof context.claims['email'] === 'string' ? context.claims['email'] : undefined;
+      const customer = await resolveOrCreateCustomer(stripe, { userId: context.userId, ...(email && { email }) });
+      const origin = new URL(getRequest().url).origin;
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment', ui_mode: 'embedded_page', redirect_on_completion: 'if_required', customer,
+        line_items: [{ price_data: { currency: price.currency, product: product.id, unit_amount: price.unit_amount, tax_behavior: 'inclusive' }, quantity: 1 }],
+        payment_method_types: ['pix'],
+        automatic_tax: { enabled: true },
+        billing_address_collection: 'required', customer_update: { address: 'auto', name: 'auto' },
+        return_url: `${origin}/?session_id={CHECKOUT_SESSION_ID}`,
+        payment_intent_data: { description: product.name },
+        metadata: { userId: context.userId, priceId: ACCESS_PLAN.priceId, managed_payments: 'false' },
+      });
+      if (!session.client_secret) throw new Error('Stripe não retornou o formulário de pagamento.');
+      return { clientSecret: session.client_secret, sessionId: session.id };
+    } catch (error) { return { error: getStripeErrorMessage(error) }; }
+  });
+
+export const verifyFinancePayment = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ environment, sessionId: z.string().regex(/^cs_[a-zA-Z0-9_]+$/) }).parse(input))
+  .handler(async ({ data, context }) => {
+    try {
+      const stripe = createStripeClient(data.environment);
+      const session = await stripe.checkout.sessions.retrieve(data.sessionId);
+      if (session.metadata?.['userId'] !== context.userId || session.metadata?.['priceId'] !== ACCESS_PLAN.priceId) throw new Error('Este pagamento não pertence à sua conta.');
+      if (!paymentIsConfirmed(session.payment_status)) return { paid: false };
+      const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+      const { error } = await supabaseAdmin.from('finance_purchases').upsert({ session_id: session.id, user_id: context.userId, environment: data.environment, paid: true });
+      if (error) throw error;
+      return { paid: true };
+    } catch (error) { return { error: getStripeErrorMessage(error) }; }
+  });
