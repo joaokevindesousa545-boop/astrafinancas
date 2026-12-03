@@ -555,7 +555,7 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
 
 .eye{display:inline-grid;place-items:center;margin-left:5px;padding:2px;align-self:center;background:none;border:0;color:var(--text-2);cursor:pointer;flex:none;opacity:.8}
 .eye .i{width:15px;height:15px}
-.kv.mask{letter-spacing:.04em;color:var(--text)}
+.kv.mask{letter-spacing:0;font-size:17px;color:var(--text)}
 .pay{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;margin-left:10px;border-radius:9px;background:var(--g1);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 0 0 1.5px var(--text-3);cursor:pointer;color:transparent;transition:background .2s,color .2s,box-shadow .2s}
 .pay .i{width:17px;height:17px}
 .pay.on{color:#fff;background:#12B877;box-shadow:0 0 12px rgba(18,184,119,.55),inset 0 0 0 1px rgba(255,255,255,.35)}
@@ -1070,19 +1070,15 @@ function compact(c) {
 function fitKpis() {
   document.querySelectorAll('#trio .kp-v').forEach(box => {
     const el = box.firstElementChild, b = el && el.querySelector('b');
-    if (!el || !b || !box.clientWidth) return;
-    const full = +b.dataset.c;
-    b.textContent = num(full); box.removeAttribute('title');
+    if (!el || !box.clientWidth) return;
+    const full = b ? +b.dataset.c : 0;
+    if (b) b.textContent = num(full); box.removeAttribute('title');
     const shrink = () => {
       el.style.fontSize = '';
       let fs = parseFloat(getComputedStyle(el).fontSize), guard = 0;
-      while (box.scrollWidth > box.clientWidth + 0.5 && fs > 11 && guard++ < 40) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+      while (box.scrollWidth > box.clientWidth + 0.5 && fs > 8 && guard++ < 60) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
     };
     shrink();
-    if (box.scrollWidth > box.clientWidth + 0.5 && full >= 100000) {
-      b.textContent = compact(full); box.title = money(full);
-      shrink();
-    }
   });
 }
 
