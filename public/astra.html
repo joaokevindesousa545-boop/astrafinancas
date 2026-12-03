@@ -887,7 +887,7 @@ const cmp = (a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt
 const perOf = it => ymOf(it.date) || 'sd';
 const eff = (type, c) => (type === 'receita' ? c : -c);
 /* lançamento em aberto/agendado: data depois de hoje (dia local); conta sozinho quando o dia chega */
-const isPend = it => !!it.date && it.date > today();
+const isPend = it => !!it.date && it.date.slice(0, 7) >= curYm() && !it.paid;
 const saldoOf = per => S.items.reduce((a, it) => a + (perOf(it) === per && !isPend(it) ? eff(it.type, it.cents) : 0), 0);
 
 /* linha do tempo: do primeiro mês com lançamento até o último (sempre inclui o mês atual); mínimo de 6 e máximo de 12 meses no gráfico */
