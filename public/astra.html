@@ -553,8 +553,8 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
 .lg li.u{color:var(--text-2)}
 .fab{background:linear-gradient(160deg,rgba(255,232,150,.95),rgba(245,194,66,.70)),var(--g2);color:var(--gold-ink);box-shadow:inset 0 1px 0 var(--rim-1),inset 0 0 0 1px rgba(245,194,66,.6),0 12px 28px -8px rgba(217,154,0,.6)}
 
-.eye{margin-left:auto;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--g1);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 0 0 1px var(--hair);color:var(--text-2);cursor:pointer;flex:none}
-.eye .i{width:16px;height:16px}
+.eye{display:inline-grid;place-items:center;margin-left:5px;padding:2px;align-self:center;background:none;border:0;color:var(--text-2);cursor:pointer;flex:none;opacity:.8}
+.eye .i{width:15px;height:15px}
 .kv.mask{letter-spacing:.04em;color:var(--text)}
 .pay{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;margin-left:10px;border-radius:9px;background:var(--g1);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 0 0 1.5px var(--text-3);cursor:pointer;color:transparent;transition:background .2s,color .2s,box-shadow .2s}
 .pay .i{width:17px;height:17px}
@@ -1103,8 +1103,8 @@ function renderTrio() {
     const n = items.length, isInc = type === 'receita', name = isInc ? 'Receitas' : 'Despesas', cls = (isInc ? 'inc' : 'exp') + (fut ? ' pend' : '');
     const pn = fut ? 0 : items.filter(isPend).length;
     const sub = n === 0 ? 'Nenhum lançamento' : fut ? 'Em aberto · ' + n + (n === 1 ? ' item' : ' itens') : n + (n === 1 ? ' item' : ' itens') + (pn ? ' · ' + pn + ' em aberto' : '');
-    const head = '<span class="kp-h"><span class="kp-i" aria-hidden="true">' + ICON(isInc ? 'i-plus' : 'i-minus') + '</span>' + name + EYE() + '</span>';
-    const val = '<span class="kp-v">' + (HIDE() ? MASK : kvHtml(total, n ? (isInc ? '+' : '−') : '')) + '</span>';
+    const head = '<span class="kp-h"><span class="kp-i" aria-hidden="true">' + ICON(isInc ? 'i-plus' : 'i-minus') + '</span>' + name + '</span>';
+    const val = '<span class="kp-v">' + (HIDE() ? MASK : kvHtml(total, n ? (isInc ? '+' : '−') : '')) + EYE() + '</span>';
     const sty = ' style="--i:' + (isInc ? 0 : 1) + '"';
     if (!n) return '<div class="kp ' + cls + ' none"' + sty + '>' + head + val + '<span class="kp-s">' + sub + '</span></div>';
     const open = isOpen('s:' + type);
@@ -1113,8 +1113,8 @@ function renderTrio() {
   };
   const st = fut ? 'Agendado' : sal > 0 ? 'Positivo' : sal < 0 ? 'Negativo' : 'Zerado';
   const saldo = '<div class="kp sal ' + balCls(sal) + (fut ? ' pend' : '') + (S.flash ? ' flash' : '') + '" style="--i:2" role="group" aria-label="Saldo, ' + balStr(sal) + ', ' + st.toLowerCase() + '">'
-    + '<span class="kp-h"><span class="kp-i" aria-hidden="true">' + ICON('i-eq') + '</span>' + (fut ? 'Saldo previsto' : 'Saldo') + EYE() + '</span>'
-    + '<span class="kp-v">' + (HIDE() ? MASK : kvHtml(Math.abs(sal), sal > 0 ? '+' : sal < 0 ? '−' : '')) + '</span><span class="kp-s">' + st + '</span></div>';
+    + '<span class="kp-h"><span class="kp-i" aria-hidden="true">' + ICON('i-eq') + '</span>' + (fut ? 'Saldo previsto' : 'Saldo') + '</span>'
+    + '<span class="kp-v">' + (HIDE() ? MASK : kvHtml(Math.abs(sal), sal > 0 ? '+' : sal < 0 ? '−' : '')) + EYE() + '</span><span class="kp-s">' + st + '</span></div>';
   box.className = 'trio' + (S.animT ? ' anim' : ''); S.animT = false;
   box.innerHTML = card('receita', inc, ti) + card('despesa', exp, te) + saldo;
   S.flash = false;
