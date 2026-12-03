@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Astra Finanças UI lives verbatim in public/astra.html (original vanilla app); src/lib/astra-runtime.ts provides its `window.claude` db/user API on Lovable Cloud (`docs` table keyed by path) — keep the original file intact so the look matches exactly.
+- Keep payment catalog keys and offer configuration in src/lib/access-plan.ts; stable lookup keys must work in both test and live environments.
 
 ## Design standard (all screens, all projects)
 
