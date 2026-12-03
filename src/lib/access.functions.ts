@@ -69,7 +69,6 @@ export const createFinanceCheckout = createServerFn({ method: 'POST' })
         mode: 'payment', ui_mode: 'embedded_page', redirect_on_completion: 'if_required', customer,
         line_items: [{ price_data: { currency: price.currency, product: product.id, unit_amount: price.unit_amount, tax_behavior: 'inclusive' }, quantity: 1 }],
         payment_method_types: ['pix'],
-        automatic_tax: { enabled: true },
         billing_address_collection: 'required', customer_update: { address: 'auto', name: 'auto' },
         return_url: `${origin}/?session_id={CHECKOUT_SESSION_ID}`,
         payment_intent_data: { description: product.name },
