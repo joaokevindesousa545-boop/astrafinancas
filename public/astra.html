@@ -216,6 +216,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .kv small{font-size:.56em;font-weight:700;letter-spacing:0;opacity:.9}
 .kv .ks{font-style:normal;font-size:.8em;margin-right:1px}
 .kp-s{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:22px;font-size:12px;line-height:1.2;font-weight:600;color:var(--text-3)}
+.kp-t{opacity:0;transition:opacity .3s var(--ease)}
+.kp.open .kp-t{opacity:1}
 .kp-c{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--g2);box-shadow:inset 0 0 0 1px var(--rim-2);color:var(--text-2);flex:none;transition:transform .45s var(--spring)}
 .kp-c .i{width:14px;height:14px;stroke-width:2.4}
 .kp.open .kp-c{transform:rotate(180deg)}
@@ -1105,12 +1107,12 @@ function renderTrio() {
     if (!n) return '<div class="kp ' + cls + ' none"' + sty + '>' + head + val + '<span class="kp-s">' + sub + '</span></div>';
     const open = isOpen('s:' + type);
     return '<button type="button" class="kp ' + cls + (open ? ' open' : '') + '"' + sty + ' data-act="sec" data-k="' + type + '" aria-expanded="' + open + '" aria-controls="p-' + type + '" aria-label="' + name + ', ' + money(total) + ', ' + sub + '">'
-      + head + val + '<span class="kp-s">' + sub + '<span class="kp-c" aria-hidden="true">' + ICON('i-chev') + '</span></span></button>';
+      + head + val + '<span class="kp-s"><span class="kp-t">' + sub + '</span><span class="kp-c" aria-hidden="true">' + ICON('i-chev') + '</span></span></button>';
   };
   const st = fut ? 'Agendado' : sal > 0 ? 'Positivo' : sal < 0 ? 'Negativo' : 'Zerado';
   const saldo = '<div class="kp sal ' + balCls(sal) + (fut ? ' pend' : '') + (S.flash ? ' flash' : '') + '" style="--i:2" role="group" aria-label="Saldo, ' + balStr(sal) + ', ' + st.toLowerCase() + '">'
     + '<span class="kp-h"><span class="kp-i" aria-hidden="true">' + ICON('i-eq') + '</span>' + (fut ? 'Saldo previsto' : 'Saldo') + '</span>'
-    + '<span class="kp-v">' + (HIDE() ? MASK : kvHtml(Math.abs(sal), sal > 0 ? '+' : sal < 0 ? '−' : '')) + EYE() + '</span><span class="kp-s">' + st + '</span></div>';
+    + '<span class="kp-v">' + (HIDE() ? MASK : kvHtml(Math.abs(sal), sal > 0 ? '+' : sal < 0 ? '−' : '')) + EYE() + '</span><span class="kp-s" aria-hidden="true"></span></div>';
   box.className = 'trio' + (S.animT ? ' anim' : ''); S.animT = false;
   box.innerHTML = card('receita', inc, ti) + card('despesa', exp, te) + saldo;
   S.flash = false;
