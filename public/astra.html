@@ -713,8 +713,8 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
       <div class="field"><div class="lbl"><label for="f-date" style="min-height:0">Data</label><button type="button" class="link" data-act="nodate">Sem data</button></div>
         <input id="f-date" class="input" type="date"></div>
     </div>
-    <div class="field" id="f-rep-w"><label for="f-rep">Repetir todo mês</label>
-      <select id="f-rep" class="input"><option value="1">Não repetir</option><option value="2">2 meses</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">12 meses</option><option value="24">24 meses</option></select></div>
+    <div class="field" id="f-rep-w"><label for="f-rep">Repetir até o mês</label>
+      <select id="f-rep" class="input"><option value="1">Não repetir</option></select></div>
     <div class="bal" id="f-bal"><span class="bl" id="bal-l">Saldo</span> <span class="br" id="bal-r"></span></div>
     <div class="field"><label for="f-note">Observação <span style="font-weight:600;color:var(--text-3)">(opcional)</span></label>
       <input id="f-note" class="input" maxlength="120"></div>
@@ -1262,9 +1262,9 @@ function gateHtml(g) {
     const me = S.me || {};
     const who = '<div class="who">' + (me.avatarUrl ? '<img class="av" src="' + esc(me.avatarUrl) + '" alt="" width="40" height="40">' : '<span class="av"></span>')
       + '<span class="mid"><b>' + esc(me.name || 'Sua conta') + '</b><span>' + esc(me.email || 'Conta conectada') + '</span></span></div>';
-    return mark + '<h2>Bem-vindo ao Astra Finanças</h2><p>Crie sua conta para organizar as finanças da sua empresa.</p>' + who
-      + '<form id="gform" novalidate autocomplete="off"><div class="field"><label for="g-name">Nome da empresa <span style="font-weight:600;color:var(--text-3)">(opcional)</span></label>'
-      + '<input id="g-name" class="input" maxlength="60" placeholder="Ex.: Minha Empresa" autocomplete="organization" enterkeyhint="done"></div>'
+    return mark + '<h2>Bem-vindo ao Astra Finanças</h2><p>Crie sua conta para organizar as suas finanças pessoais ou da sua empresa.</p>' + who
+      + '<form id="gform" novalidate autocomplete="off"><div class="field"><label for="g-name">Nome da empresa ou pessoa <span style="font-weight:600;color:var(--text-3)">(opcional)</span></label>'
+      + '<input id="g-name" class="input" maxlength="60" placeholder="Ex.: Minha Empresa ou Seu Nome" autocomplete="organization" enterkeyhint="done"></div>'
       + '<p class="err" id="g-err" role="alert" hidden></p>'
       + '<button type="submit" class="btn btn-primary" id="g-go">Criar minha conta</button></form>'
       + '<p class="gate-fine">Sua conta usa o login com que você entrou (por exemplo, o Google). O proprietário do app vê seu nome e e-mail na lista de contas.</p>';
@@ -1399,7 +1399,7 @@ function openSheet(id) {
   if (!it) syncDesc();
   $('#f-val').value = it ? num(it.cents) : '';
   $('#f-date').value = it ? it.date : (S.sel && S.sel !== 'sd' && S.sel !== curYm() ? S.sel + '-01' : today());
-  $('#f-rep').value = '1'; $('#f-rep-w').hidden = !!it; S.catEdit = false;
+  repOpts(); S.catEdit = false;
   $('#f-note').value = it ? it.note : '';
   setType(it ? it.type : 'despesa');
   ferr(''); disarm(); setBusy(false);
@@ -1415,7 +1415,13 @@ $('#f-val').addEventListener('input', e => {
   balPreview();
 });
 $('#f-date').addEventListener('input', balPreview);
-$('#f-date').addEventListener('change', balPreview);
+$('#f-date').addEventListener('change', () => { balPreview(); repOpts(); });
+function repOpts() {
+  const d = $('#f-date').value, m = validDate(d) ? +d.slice(5, 7) : 0, sel = $('#f-rep');
+  let h = '<option value="1">Não repetir</option>';
+  for (let k = m + 1; m && k <= 12; k++) h += '<option value="' + (k - m + 1) + '">' + k + '</option>';
+  sel.innerHTML = h; sel.value = '1'; $('#f-rep-w').hidden = !m || m === 12;
+}
 $('#f-cat').addEventListener('input', () => { syncDesc(); markCat(); });
 $('#f-desc').addEventListener('input', e => {
   const v = e.target.value.trim();
@@ -1434,15 +1440,16 @@ $('#form').addEventListener('submit', async e => {
   const data = { type: S.type, desc: desc, cents: cents, date: date || '', cat: cat, note: note, paid: prev ? !!prev.paid : false, createdAt: prev ? prev.createdAt : Date.now() };
   ferr(''); setBusy(true);
   try {
-    const rep = prev ? 1 : (+$('#f-rep').value || 1);
+    const rep = +$('#f-rep').value || 1;
     if (prev) await COL.doc(prev.id).set(data);
-    else if (rep > 1 && date) {
-      const sid = 'r' + Date.now(), dd = +date.slice(8, 10);
-      for (let k = 0; k < rep; k++) {
+    if (rep > 1 && date) {
+      const sid = (prev && prev.series) || 'r' + Date.now(), dd = +date.slice(8, 10);
+      if (prev) await COL.doc(prev.id).set(Object.assign({}, data, { series: sid }));
+      for (let k = prev ? 1 : 0; k < rep; k++) {
         const ym = addMonths(date.slice(0, 7), k), last = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate();
         await COL.add(Object.assign({}, data, { date: ym + '-' + pad(Math.min(dd, last)), series: sid, createdAt: data.createdAt + k }));
       }
-    } else await COL.add(data);
+    } else if (!prev) await COL.add(data);
     setBusy(false); closeSheet();
     /* mostra onde o lançamento ficou: abre o mês dele e o saldo se atualiza */
     if (date) { S.sel = date.slice(0, 7); S.open['s:' + data.type] = true; S.flash = true; }
@@ -1593,7 +1600,7 @@ document.addEventListener('click', async e => {
     syncDesc(); markCat();
     if (!same && !S.editId) $('#f-val').focus();
   }
-  else if (a === 'nodate') { $('#f-date').value = ''; balPreview(); }
+  else if (a === 'nodate') { $('#f-date').value = ''; balPreview(); repOpts(); }
   else if (a === 'del') onDelete();
   else if (a === 'reload') location.reload();
   else if (a === 'prof') openProf();
