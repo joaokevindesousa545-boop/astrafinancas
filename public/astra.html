@@ -1419,8 +1419,9 @@ $('#f-date').addEventListener('change', () => { balPreview(); repOpts(); });
 function repOpts() {
   const d = $('#f-date').value, m = validDate(d) ? +d.slice(5, 7) : 0, sel = $('#f-rep');
   let h = '<option value="1">Não repetir</option>';
-  for (let k = m + 1; m && k <= 12; k++) h += '<option value="' + (k - m + 1) + '">' + k + '</option>';
-  sel.innerHTML = h; sel.value = '1'; $('#f-rep-w').hidden = !m || m === 12;
+  const y = m ? +d.slice(2, 4) : 0;
+  for (let n = 1; m && n <= 12; n++) { const k = (m + n - 1) % 12 + 1, yy = y + Math.floor((m + n - 1) / 12); h += '<option value="' + (n + 1) + '">' + k + (k <= m ? '/' + String(yy).padStart(2, '0') : '') + '</option>'; }
+  sel.innerHTML = h; sel.value = '1'; $('#f-rep-w').hidden = !m;
 }
 $('#f-cat').addEventListener('input', () => { syncDesc(); markCat(); });
 $('#f-desc').addEventListener('input', e => {
