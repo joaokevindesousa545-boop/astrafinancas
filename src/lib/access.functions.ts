@@ -38,18 +38,26 @@ export const getFinanceAccess = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ environment }).parse(input))
   .handler(async ({ data, context }) => {
-    const { data: started, error } = await context.supabase.rpc('start_finance_trial');
-    if (error) throw error;
     const [access, role, purchases] = await Promise.all([
-      context.supabase.from('finance_access').select('legacy_access,trial_started_at').eq('user_id', context.userId).single(),
+      context.supabase.from('finance_access').select('legacy_access,trial_started_at').eq('user_id', context.userId).maybeSingle(),
       context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' }),
       context.supabase.from('finance_purchases').select('session_id').eq('user_id', context.userId).eq('environment', data.environment).eq('paid', true).limit(1),
     ]);
     if (access.error || role.error || purchases.error) throw access.error || role.error || purchases.error;
-    const expiresAt = trialEndsAt(started);
+    const started = access.data?.trial_started_at;
+    const expiresAt = started ? trialEndsAt(started) : 0;
     const lifetime = !!role.data || !!access.data?.legacy_access || !!purchases.data?.length;
     const serverNow = Date.now();
-    return { allowed: lifetime || trialIsActive(expiresAt, serverNow), lifetime, expiresAt, serverNow };
+    return { allowed: lifetime || trialIsActive(expiresAt, serverNow), lifetime, trialStarted: !!started, expiresAt, serverNow };
+  });
+
+// Only this explicit user action starts the trial; the RPC preserves its original start.
+export const startFinanceTrial = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { error } = await context.supabase.rpc('start_finance_trial');
+    if (error) throw error;
+    return { started: true };
   });
 
 export const createFinanceCheckout = createServerFn({ method: 'POST' })

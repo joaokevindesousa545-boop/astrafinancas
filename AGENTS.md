@@ -34,6 +34,7 @@ use the editor.
 - Device backups are versioned and account-scoped; validate every document before an atomic merge, preserve IDs and fields, and exclude background media — this prevents cross-account restores and accidental loss of unrelated entries.
 - Keep payment catalog keys and offer configuration in src/lib/access-plan.ts; stable lookup keys must work in both test and live environments.
 - Keep access and checkout outside public/astra.html; enforce trials in docs RLS and grant paid access only after Stripe verification, separating test and live purchases.
+- Access checks must be read-only; start the trial only through the authenticated explicit-choice action and preserve existing start timestamps, so visits cannot consume or renew the trial.
 
 ## Design standard (all screens, all projects)
 

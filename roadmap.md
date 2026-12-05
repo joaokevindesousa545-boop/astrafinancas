@@ -1,6 +1,7 @@
 # Venda do acesso ao Astra Finanças
 
 ## Lançamentos no aparelho
+- [x] Tornar o teste de 3 dias uma escolha explícita, preservar acessos existentes e validar o início sem renovação (17 testes e fluxo com conta nova na tela).
 - [x] Salvar lançamentos localmente e copiar os dados existentes sem apagá-los da nuvem.
 - [x] Disponibilizar cópia de segurança e restauração no Perfil, mantendo login e acesso.
 - [x] Testar persistência, isolamento entre contas e o fluxo na conta real (78 lançamentos preservados, salvamento pela tela, reabertura e restauração sem escritas de lançamentos na nuvem).

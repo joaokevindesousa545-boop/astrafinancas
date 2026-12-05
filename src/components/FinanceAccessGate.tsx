@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from '@stripe/react-stripe-js';
 import { useServerFn } from '@tanstack/react-start';
-import { CreditCard, LogOut, RefreshCw, X } from 'lucide-react';
+import { CreditCard, LogOut, RefreshCw, Timer, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { createFinanceCheckout, getFinanceAccess, verifyFinancePayment } from '@/lib/access.functions';
+import { createFinanceCheckout, getFinanceAccess, startFinanceTrial, verifyFinancePayment } from '@/lib/access.functions';
 import { getStripe, getStripeEnvironment } from '@/lib/stripe';
 import { supabase } from '@/integrations/supabase/client';
 import { trialIsActive } from '@/lib/access-plan';
 
-type Access = { allowed: boolean; lifetime: boolean; expiresAt: number; serverNow: number };
+type Access = { allowed: boolean; lifetime: boolean; trialStarted: boolean; expiresAt: number; serverNow: number };
 
 function PaymentTestModeBanner() {
   const token = import.meta.env['VITE_PAYMENTS_CLIENT_TOKEN'];
@@ -53,6 +53,7 @@ function Checkout({ onPaid }: { onPaid: () => void }) {
 
 export function FinanceAccessGate({ children }: { children: ReactNode }) {
   const getAccess = useServerFn(getFinanceAccess);
+  const startTrial = useServerFn(startFinanceTrial);
   const verifyPayment = useServerFn(verifyFinancePayment);
   const [access, setAccess] = useState<Access | null>(null);
   const [error, setError] = useState('');
@@ -82,7 +83,7 @@ export function FinanceAccessGate({ children }: { children: ReactNode }) {
 
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => {
-    if (!access || access.lifetime) return;
+    if (!access || access.lifetime || !access.trialStarted) return;
     const start = Date.now();
     const id = window.setInterval(() => setNow(access.serverNow + Date.now() - start), 1000);
     const onFocus = () => { void refresh(); };
@@ -93,6 +94,15 @@ export function FinanceAccessGate({ children }: { children: ReactNode }) {
   const trial = !!access && !access.lifetime && allowed;
   const days = access ? Math.max(0, Math.ceil((access.expiresAt - now) / 86400000)) : 0;
   const pay = () => { setError(''); setCheckout(true); };
+  const chooseTrial = async () => {
+    setBusy(true); setError('');
+    try {
+      await startTrial();
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Não foi possível iniciar seu teste.');
+    } finally { setBusy(false); }
+  };
 
   return <>
     {allowed ? <div className={trial ? 'access-trial-app' : ''}>{children}</div> :
@@ -101,11 +111,12 @@ export function FinanceAccessGate({ children }: { children: ReactNode }) {
           <img src="/astrafinancas-icon-192.png" alt="" className="mx-auto mb-4 h-16 w-16 rounded-2xl" />
           <h1 className="text-2xl font-bold text-foreground">Astra Finanças</h1>
           {!access ? <p className="mt-4 text-sm text-muted-foreground">{error || 'Consultando seu acesso…'}</p> : <>
-            <p className="mt-4 text-muted-foreground">Seu teste grátis de 3 dias terminou.</p>
+            <p className="mt-4 text-muted-foreground">{access.trialStarted ? 'Seu teste grátis de 3 dias terminou.' : 'Escolha como quer começar.'}</p>
             <p className="mt-4 text-3xl font-bold text-foreground">R$ 19,90</p>
             <p className="mt-2 text-sm text-muted-foreground">Pagamento único · acesso vitalício</p>
-            <p className="mt-3 text-sm text-muted-foreground">Seus lançamentos continuam salvos. Não há cobrança automática.</p>
+            <p className="mt-3 text-sm text-muted-foreground">{access.trialStarted ? 'Seus lançamentos continuam salvos. Não há cobrança automática.' : 'Você também pode testar grátis por 3 dias, sem cobrança automática.'}</p>
             <Button onClick={pay} className="access-button mt-6 h-12 w-full"><CreditCard />Pagar com Pix</Button>
+            {!access.trialStarted && <Button disabled={busy} onClick={() => void chooseTrial()} className="access-button mt-3 h-12 w-full"><Timer />Testar grátis por 3 dias</Button>}
           </>}
           {error && access && <p role="alert" className="mt-3 break-words text-sm text-destructive">{error}</p>}
           <div className="mt-5 flex justify-center gap-3">
