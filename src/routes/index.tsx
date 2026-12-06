@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
+import { signInWithGoogle } from "@/lib/google-signin";
 import { AstraDeviceApp } from "@/components/AstraDeviceApp";
 import { FinanceAccessGate } from "@/components/FinanceAccessGate";
 
@@ -55,7 +55,7 @@ function Login() {
     setBusy(false);
   }
   async function google() {
-    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+    const r = await signInWithGoogle();
     if (r.error) setMsg({ t: "Não foi possível entrar com o Google.", err: true });
   }
 
