@@ -715,6 +715,8 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
     </div>
     <div class="field" id="f-rep-w"><label for="f-rep">Repetir até o mês</label>
       <select id="f-rep" class="input"><option value="1">Não repetir</option></select></div>
+    <div class="field" id="f-scope-w" hidden><label for="f-scope">Aplicar alteração ou exclusão em</label>
+      <select id="f-scope" class="input"><option value="all">Este e os próximos meses</option><option value="one">Só este mês</option></select></div>
     <div class="bal" id="f-bal"><span class="bl" id="bal-l">Saldo</span> <span class="br" id="bal-r"></span></div>
     <div class="field"><label for="f-note">Observação <span style="font-weight:600;color:var(--text-3)">(opcional)</span></label>
       <input id="f-note" class="input" maxlength="120"></div>
@@ -876,6 +878,7 @@ function norm(id, d) {
     cat: String(d.cat || 'Outros').slice(0, 40),
     note: String(d.note || '').slice(0, 120),
     paid: !!d.paid,
+    series: typeof d.series === 'string' ? d.series.slice(0, 40) : '',
     createdAt: Number(d.createdAt) || 0
   };
 }
@@ -1400,6 +1403,9 @@ function openSheet(id) {
   $('#f-val').value = it ? num(it.cents) : '';
   $('#f-date').value = it ? it.date : (S.sel && S.sel !== 'sd' && S.sel !== curYm() ? S.sel + '-01' : today());
   repOpts(); S.catEdit = false;
+  const grp = it && it.series ? seriesFrom(it) : [];
+  $('#f-scope-w').hidden = grp.length < 2; $('#f-scope').value = 'all';
+  if (grp.length > 1) { const o = $('#f-rep').querySelector('option[value="' + grp.length + '"]'); if (o) $('#f-rep').value = String(grp.length); }
   $('#f-note').value = it ? it.note : '';
   setType(it ? it.type : 'despesa');
   ferr(''); disarm(); setBusy(false);
@@ -1407,6 +1413,7 @@ function openSheet(id) {
   if (!sheet.open) sheet.showModal();
   if (!it) { const b = document.querySelector('#sheet .seg [aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); }
 }
+function seriesFrom(it) { return S.items.filter(i => i.series === it.series && (i.date || '') >= (it.date || '')).sort((a, b) => a.date < b.date ? -1 : 1); }
 function closeSheet() { disarm(); if (sheet.open) sheet.close(); }
 
 $('#f-val').addEventListener('input', e => {
@@ -1442,8 +1449,20 @@ $('#form').addEventListener('submit', async e => {
   ferr(''); setBusy(true);
   try {
     const rep = +$('#f-rep').value || 1;
-    if (prev) await COL.doc(prev.id).set(data);
-    if (rep > 1 && date) {
+    const grp = prev && prev.series && !$('#f-scope-w').hidden && $('#f-scope').value === 'all' ? seriesFrom(prev) : null;
+    if (prev && prev.series) data.series = prev.series;
+    if (grp && date) {
+      const dd = +date.slice(8, 10);
+      for (let k = 0; k < Math.max(rep, grp.length); k++) {
+        const ym = addMonths(date.slice(0, 7), k), last = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate();
+        const nd = ym + '-' + pad(Math.min(dd, last)), old = grp[k];
+        if (k >= rep) { await COL.doc(old.id).delete(); continue; }
+        const row = Object.assign({}, data, { date: nd, series: prev.series, paid: old ? !!old.paid : false, createdAt: old ? old.createdAt : data.createdAt + k });
+        if (old) await COL.doc(old.id).set(row); else await COL.add(row);
+      }
+    } else if (prev && prev.series && !grp) await COL.doc(prev.id).set(data);
+    else if (prev) await COL.doc(prev.id).set(data);
+    if (!grp && rep > 1 && date && !(prev && prev.series && !$('#f-scope-w').hidden)) {
       const sid = (prev && prev.series) || 'r' + Date.now(), dd = +date.slice(8, 10);
       if (prev) await COL.doc(prev.id).set(Object.assign({}, data, { series: sid }));
       for (let k = prev ? 1 : 0; k < rep; k++) {
@@ -1472,8 +1491,10 @@ async function onDelete() {
   if (!COL || !S.editId) return;
   clearTimeout(S.armT); setBusy(true);
   try {
-    await COL.doc(S.editId).delete();
-    setBusy(false); closeSheet(); toast('Lançamento excluído');
+    const cur = S.items.find(i => i.id === S.editId);
+    const grp = cur && cur.series && !$('#f-scope-w').hidden && $('#f-scope').value === 'all' ? seriesFrom(cur) : [cur || { id: S.editId }];
+    for (const g of grp) await COL.doc(g.id).delete();
+    setBusy(false); closeSheet(); toast(grp.length > 1 ? grp.length + ' lançamentos excluídos' : 'Lançamento excluído');
   } catch (ex) {
     setBusy(false); disarm(); ferr('Não foi possível excluir. Tente de novo.');
   }
