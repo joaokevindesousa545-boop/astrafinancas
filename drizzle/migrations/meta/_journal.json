@@ -15,6 +15,13 @@
       "when": 1796302983759,
       "tag": "0001_finance_access_trial_and_purchases",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796681009737,
+      "tag": "0002_allow_manual_lifetime_access_without_trial",
+      "breakpoints": true
     }
   ]
 }

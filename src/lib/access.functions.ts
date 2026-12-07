@@ -1,5 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import type { Database } from '@/integrations/supabase/types';
 import { getRequest } from '@tanstack/react-start/server';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { createStripeClient, getStripeErrorMessage } from '@/lib/stripe.server';
@@ -58,6 +60,49 @@ export const startFinanceTrial = createServerFn({ method: 'POST' })
     const { error } = await context.supabase.rpc('start_finance_trial');
     if (error) throw error;
     return { started: true };
+  });
+
+async function assertFinanceAdmin(supabase: SupabaseClient<Database>, userId: string) {
+  const { data: isAdmin, error } = await supabase.rpc('has_role', { _user_id: userId, _role: 'admin' });
+  if (error) throw error;
+  if (!isAdmin) throw new Error('Somente o proprietário pode gerenciar estes acessos.');
+}
+
+export const listFinanceLifetime = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ userIds: z.array(z.string().uuid()).max(500), environment }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertFinanceAdmin(context.supabase, context.userId);
+    const userIds = [...new Set(data.userIds)];
+    if (!userIds.length) return { lifetimeIds: [] as string[] };
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const [access, purchases, admins] = await Promise.all([
+      supabaseAdmin.from('finance_access').select('user_id').in('user_id', userIds).eq('legacy_access', true),
+      supabaseAdmin.from('finance_purchases').select('user_id').in('user_id', userIds).eq('environment', data.environment).eq('paid', true),
+      supabaseAdmin.from('user_roles').select('user_id').in('user_id', userIds).eq('role', 'admin'),
+    ]);
+    if (access.error || purchases.error || admins.error) throw access.error || purchases.error || admins.error;
+    const lifetimeIds = [...new Set([...(access.data ?? []), ...(purchases.data ?? []), ...(admins.data ?? [])].map(row => row.user_id))];
+    return { lifetimeIds };
+  });
+
+export const grantFinanceLifetime = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ userId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertFinanceAdmin(context.supabase, context.userId);
+    const { data: profile, error: profileError } = await context.supabase.from('profiles').select('id').eq('id', data.userId).maybeSingle();
+    if (profileError) throw profileError;
+    if (!profile) throw new Error('Conta não encontrada.');
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const existing = await supabaseAdmin.from('finance_access').select('trial_started_at').eq('user_id', data.userId).maybeSingle();
+    if (existing.error) throw existing.error;
+    // A manual grant never starts, moves or renews the optional free trial.
+    const result = existing.data
+      ? await supabaseAdmin.from('finance_access').update({ legacy_access: true }).eq('user_id', data.userId)
+      : await supabaseAdmin.from('finance_access').insert({ user_id: data.userId, legacy_access: true, trial_started_at: null });
+    if (result.error) throw result.error;
+    return { granted: true };
   });
 
 export const createFinanceCheckout = createServerFn({ method: 'POST' })

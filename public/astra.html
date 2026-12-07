@@ -372,8 +372,11 @@ dialog[open]::backdrop{animation:fade .35s ease-out}
 .arow .mid{gap:2px}
 .arow .row-t{-webkit-line-clamp:1}
 .arow .row-s{-webkit-line-clamp:2;overflow-wrap:anywhere}
-.cside{display:grid;justify-items:end;gap:2px;text-align:right}
+.cside{display:grid;justify-items:end;gap:3px;text-align:right}
 .cdue{font-size:12px;font-weight:600;color:var(--text-3);white-space:nowrap}
+.cside .alife{width:38px;height:38px;margin-top:3px;color:var(--gold-txt);background:var(--gold-soft);box-shadow:inset 0 1px 0 var(--rim-1),inset 0 0 0 1px var(--rim-3),0 7px 16px -10px rgba(14,40,90,.5)}
+.life-on{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:5px 9px;border-radius:999px;background:var(--pos-soft);color:var(--pos);box-shadow:inset 0 0 0 1px var(--rim-2);font-size:11.5px;font-weight:800;white-space:nowrap}
+.life-on .i{width:13px;height:13px;stroke-width:2.6}
 .anote{margin:14px 2px 0;font-size:12.5px;line-height:1.45;color:var(--text-3)}
 .adm .empty{padding:26px 8px}
 
@@ -579,10 +582,10 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
 .lst>.it{border:0!important;border-radius:22px;background:radial-gradient(130% 80% at 0% 0%,var(--sheen),transparent 55%),var(--g1);box-shadow:inset 0 0 0 1px var(--rim-2),0 12px 22px -16px rgba(14,40,90,.45);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
 .lst>.it+.it,.lst>*+.it{border-top:0!important}
 .lst>.grp{position:relative;overflow:visible;margin-bottom:0;transition:margin-bottom .35s var(--ease)}
-.lst>.grp:not(.open){margin-bottom:14px}
+.lst>.grp:not(.open){margin-bottom:17px}
 .lst>.grp>.grp-h{position:relative;z-index:2;border-radius:22px;background:inherit}
-.lst>.grp::before,.lst>.grp::after{content:"";position:absolute;left:12px;right:12px;bottom:-7px;height:20px;border-radius:0 0 18px 18px;background:var(--g1);box-shadow:inset 0 0 0 1px var(--rim-2);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);opacity:.85;z-index:1;transition:opacity .3s,transform .35s var(--ease)}
-.lst>.grp::after{left:24px;right:24px;bottom:-13px;opacity:.55;z-index:0}
+.lst>.grp::before,.lst>.grp::after{content:"";position:absolute;left:10px;right:10px;bottom:-8px;height:28px;border-radius:0 0 20px 20px;background:linear-gradient(180deg,color-mix(in srgb,var(--g-solid) 72%,transparent),color-mix(in srgb,var(--g-solid) 52%,transparent));box-shadow:inset 0 1px 0 var(--rim-1),inset 0 0 0 1px var(--rim-3),inset 0 -1px 0 var(--rim-1),0 9px 18px -12px rgba(14,40,90,.55);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);opacity:1;z-index:1;transition:opacity .3s,transform .35s var(--ease)}
+.lst>.grp::after{left:22px;right:22px;bottom:-15px;background:linear-gradient(180deg,color-mix(in srgb,var(--g-solid) 58%,transparent),color-mix(in srgb,var(--g-solid) 40%,transparent));opacity:.88;z-index:0}
 .lst>.grp.open::before,.lst>.grp.open::after{opacity:0;transform:translateY(-10px)}
 .grp-h{grid-template-columns:38px minmax(0,1fr) auto!important}
 .grp-h .chev{display:none!important}
@@ -759,8 +762,17 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
       <button type="button" class="x" data-act="aclose" aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button>
     </div>
     <div class="alist" id="adm-list" role="list"></div>
-    <p class="anote">Cada conta vê somente os próprios lançamentos.</p>
+    <p class="anote">Use a estrela para liberar o acesso vitalício. Cada conta vê somente os próprios lançamentos.</p>
     <div class="sheet-f"><span class="grow"></span><button type="button" class="btn btn-ghost" data-act="aclose">Fechar</button></div>
+  </div>
+</dialog>
+
+<dialog id="life" aria-labelledby="life-t">
+  <div class="adm" style="padding-bottom:20px">
+    <h2 id="life-t" style="margin:6px 0 8px">Liberar acesso vitalício?</h2>
+    <p class="adm-sub" id="life-name" style="margin:0 0 18px"></p>
+    <p class="adm-sub" style="margin:0 0 18px">A pessoa poderá usar o app para sempre, sem pagamento. O teste grátis não será reiniciado.</p>
+    <div style="display:flex;gap:10px"><button type="button" class="btn btn-ghost" style="flex:1" data-act="lifeno">Cancelar</button><button type="button" class="btn btn-primary" id="life-yes" style="flex:1" data-act="lifeyes">Liberar</button></div>
   </div>
 </dialog>
 
@@ -884,7 +896,8 @@ const S = {
   uid: null,          /* id da conta de quem está usando (os dados de cada um ficam em data/users/<id>) */
   me: null,           /* nome, foto e e-mail desta conta, só para mostrar na tela de entrada */
   gate: null,         /* tela de entrada: 'welcome' (criar conta), 'signin', 'denied' ou null (app liberado) */
-  acc: { items: [], ready: false, err: null },  /* contas cadastradas (só o proprietário lê) */
+  acc: { items: [], ready: false, err: null, lifetime: {} },  /* contas cadastradas (só o proprietário lê) */
+  grantId: null,
   legacyBusy: false
 };
 let COL = null, ACOL = null, ACC = null, USER = null, DB = null;
@@ -1262,11 +1275,14 @@ function acctRow(r, p) {
   if (p.email) parts.push(esc(p.email));
   if (r.empresa && r.empresa !== name) parts.push(esc(r.empresa));
   if (!parts.length && !p.name && !r.empresa) parts.push('Nome e e-mail não disponíveis');
-  const day = dayOf(r.createdAt);
+  const day = dayOf(r.createdAt), lifetime = !!S.acc.lifetime[r.id];
+  const access = lifetime
+    ? '<span class="life-on">' + ICON('i-check') + 'Vitalício</span>'
+    : '<button type="button" class="btn-ic alife" data-act="life" data-id="' + esc(r.id) + '" aria-label="Liberar acesso vitalício para ' + esc(name) + '" title="Liberar acesso vitalício">' + ICON('i-star') + '</button>';
   return '<div class="arow" role="listitem">'
     + (p.avatarUrl ? '<img class="av" src="' + esc(p.avatarUrl) + '" alt="" width="40" height="40">' : '<span class="av"></span>')
     + '<span class="mid"><span class="row-t">' + esc(name) + '</span><span class="row-s">' + parts.join(' · ') + '</span></span>'
-    + '<span class="cside">' + (day ? '<span class="cdue">Criada em</span><span class="cdue">' + dBr(day) + '</span>' : '') + '</span></div>';
+    + '<span class="cside">' + (day ? '<span class="cdue">Criada em</span><span class="cdue">' + dBr(day) + '</span>' : '') + access + '</span></div>';
 }
 
 async function renderAdm() {
@@ -1277,7 +1293,12 @@ async function renderAdm() {
   if (!n) { list.innerHTML = emptyHtml('Nenhuma conta ainda', 'Quando alguém criar uma conta no app, ela aparece aqui.'); return; }
   const rows = S.acc.items.slice().sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
   let ps = {};
-  try { ps = USER && USER.profiles ? await USER.profiles(rows.map(r => r.id)) : {}; } catch (e) { ps = {}; }
+  const ids = rows.map(r => r.id);
+  try { ps = USER && USER.profiles ? await USER.profiles(ids) : {}; } catch (e) { ps = {}; }
+  try {
+    const lifetime = USER && USER.financeLifetime ? await USER.financeLifetime(ids) : [];
+    S.acc.lifetime = Object.fromEntries(lifetime.map(id => [id, true]));
+  } catch (e) { /* mantém o último estado conhecido; a liberação continua disponível */ }
   if (tok !== admTok) return;
   list.innerHTML = rows.map(r => acctRow(r, (ps && ps[r.id]) || {})).join('');
 }
@@ -1532,6 +1553,28 @@ function openAdm() {
   renderAdm();
   if (!adm.open) adm.showModal();
 }
+function openLifetime(id, name) {
+  const r = S.acc.items.find(x => x.id === id), dialog = $('#life');
+  if (!S.owner || !r || !USER || !USER.grantLifetime) return;
+  S.grantId = id;
+  $('#life-name').textContent = 'Conta: ' + (name || r.empresa || r.id);
+  $('#life-yes').disabled = false;
+  if (!dialog.open) dialog.showModal();
+}
+async function confirmLifetime() {
+  const id = S.grantId, button = $('#life-yes'), dialog = $('#life');
+  if (!id || !USER || !USER.grantLifetime || button.disabled) return;
+  button.disabled = true;
+  try {
+    await USER.grantLifetime(id);
+    S.acc.lifetime[id] = true;
+    dialog.close();
+    toast('Acesso vitalício liberado');
+    await renderAdm();
+  } catch (ex) {
+    toast(ex && ex.message ? ex.message : 'Não foi possível liberar. Tente de novo.', true);
+  } finally { button.disabled = false; }
+}
 function openProf() {
   const me = S.me || {}, pr = $('#prof');
   $('#pf-name').textContent = me.name || 'Perfil';
@@ -1546,6 +1589,8 @@ $('#prof').addEventListener('click', e => { if (e.target === e.currentTarget) cl
 $('#cout').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 function closeAdm() { if (adm.open) adm.close(); }
 adm.addEventListener('click', e => { if (e.target === adm) closeAdm(); });
+$('#life').addEventListener('click', e => { if (e.target === e.currentTarget && !$('#life-yes').disabled) e.currentTarget.close(); });
+$('#life').addEventListener('close', () => { S.grantId = null; });
 
 /* ---------- entrada: criar a própria conta ---------- */
 function gerr(msg) {
@@ -1658,6 +1703,9 @@ document.addEventListener('click', async e => {
   else if (a === 'logout') { $('#cout').open && $('#cout').close(); try { window.claude && window.claude.signOut && window.claude.signOut(); } catch (e) {} }
   else if (a === 'adm') openAdm();
   else if (a === 'aclose') closeAdm();
+  else if (a === 'life') openLifetime(t.dataset.id, t.closest('.arow').querySelector('.row-t').textContent);
+  else if (a === 'lifeno') $('#life').close();
+  else if (a === 'lifeyes') await confirmLifetime();
   else if (a === 'import') importLegacy();
   else if (a === 'phone') openPhone();
   else if (a === 'phone-x') closePhone();

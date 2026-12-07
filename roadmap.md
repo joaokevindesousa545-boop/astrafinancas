@@ -1,5 +1,10 @@
 # Venda do acesso ao Astra Finanças
 
+## Concluído nesta etapa
+- [x] Liberar acesso vitalício manualmente em Contas cadastradas, apenas para o proprietário e sem iniciar o teste; fluxo validado com conta temporária.
+- [x] Manter o cadastro das contas on-line para o proprietário, sem sincronizar lançamentos.
+- [x] Melhorar a leitura das camadas das categorias empilhadas mantendo o vidro transparente; conferido no celular.
+
 ## Lançamentos no aparelho
 - [x] Tornar o teste de 3 dias uma escolha explícita, preservar acessos existentes e validar o início sem renovação (17 testes e fluxo com conta nova na tela).
 - [x] Salvar lançamentos localmente e copiar os dados existentes sem apagá-los da nuvem.

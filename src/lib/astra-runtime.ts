@@ -1,6 +1,8 @@
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { createDeviceStore, type AstraData, type AstraDocument } from '@/lib/astra-device-store';
+import { grantFinanceLifetime, listFinanceLifetime } from '@/lib/access.functions';
+import type { Json } from '@/integrations/supabase/types';
 
 export async function installAstraRuntime(user: User, onSignOut: () => void) {
   const store = createDeviceStore(user.id);
@@ -46,7 +48,15 @@ export async function installAstraRuntime(user: User, onSignOut: () => void) {
       id: path.slice(path.lastIndexOf('/') + 1),
       get: () => getDoc(path),
       onSnapshot: (callback: (value: Awaited<ReturnType<typeof getDoc>>) => void, error?: (value: { code: string }) => void) => listen(() => getDoc(path), callback, error),
-      set: async (data: AstraData) => { await store.set(path, data); notify(); },
+      set: async (data: AstraData) => {
+        // Only the small account registration stays online so the owner can find it;
+        // ledger documents remain exclusively on this device.
+        if (path === `contas/${user.id}`) {
+          const { error } = await supabase.from('docs').upsert({ path, parent: 'contas', owner: user.id, data: data as NonNullable<Json> });
+          if (error) throw error;
+        }
+        await store.set(path, data); notify();
+      },
       delete: async () => { await store.delete(path); notify(); },
       collection: (name: string) => colRef(`${path}/${name}`),
     };
@@ -72,6 +82,15 @@ export async function installAstraRuntime(user: User, onSignOut: () => void) {
     profiles: async (ids: string[]) => {
       const { data } = await supabase.from('profiles').select('id,name,email,avatar_url').in('id', ids);
       return Object.fromEntries((data ?? []).map(p => [p.id, { name: p.name || '', email: p.email || '', avatarUrl: p.avatar_url || '' }]));
+    },
+    financeLifetime: async (ids: string[]) => {
+      const token = import.meta.env['VITE_PAYMENTS_CLIENT_TOKEN'];
+      const environment = token?.startsWith('pk_live_') ? 'live' : 'sandbox';
+      const result = await listFinanceLifetime({ data: { userIds: ids, environment } });
+      return result.lifetimeIds;
+    },
+    grantLifetime: async (userId: string) => {
+      await grantFinanceLifetime({ data: { userId } });
     },
   };
   const api = {

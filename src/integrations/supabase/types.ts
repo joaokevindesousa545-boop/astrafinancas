@@ -42,18 +42,18 @@ export type Database = {
       finance_access: {
         Row: {
           legacy_access: boolean
-          trial_started_at: string
+          trial_started_at: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
           legacy_access?: boolean
-          trial_started_at?: string
+          trial_started_at?: string | null
           user_id: string
         }
         Update: {
           legacy_access?: boolean
-          trial_started_at?: string
+          trial_started_at?: string | null
           user_id?: string
         }
         Relationships: []
