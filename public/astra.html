@@ -572,6 +572,27 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
 .row:has(>.pay){display:flex}
 .row:has(>.pay)>.mid{flex:1}
 .row:has(>.pay)>.tile{flex:none}
+
+/* categorias separadas em cartões de vidro; grupos empilhados como notificações do iPhone */
+.lst{background:none!important;box-shadow:none!important;overflow:visible!important;display:flex;flex-direction:column;gap:10px}
+.lst-h,.lst-f{border-radius:22px;background:var(--g1);box-shadow:inset 0 0 0 1px var(--rim-2),0 10px 22px -16px rgba(14,40,90,.4);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+.lst>.it{border:0!important;border-radius:22px;background:radial-gradient(130% 80% at 0% 0%,var(--sheen),transparent 55%),var(--g1);box-shadow:inset 0 0 0 1px var(--rim-2),0 12px 22px -16px rgba(14,40,90,.45);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+.lst>.it+.it,.lst>*+.it{border-top:0!important}
+.lst>.grp{position:relative;overflow:visible;margin-bottom:0;transition:margin-bottom .35s var(--ease)}
+.lst>.grp:not(.open){margin-bottom:14px}
+.lst>.grp>.grp-h{position:relative;z-index:2;border-radius:22px;background:inherit}
+.lst>.grp::before,.lst>.grp::after{content:"";position:absolute;left:12px;right:12px;bottom:-7px;height:20px;border-radius:0 0 18px 18px;background:var(--g1);box-shadow:inset 0 0 0 1px var(--rim-2);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);opacity:.85;z-index:1;transition:opacity .3s,transform .35s var(--ease)}
+.lst>.grp::after{left:24px;right:24px;bottom:-13px;opacity:.55;z-index:0}
+.lst>.grp.open::before,.lst>.grp.open::after{opacity:0;transform:translateY(-10px)}
+.grp-h{grid-template-columns:38px minmax(0,1fr) auto!important}
+.grp-h .chev{display:none!important}
+.grp-h .tile{position:relative;overflow:visible}
+.stk-n{position:absolute;top:-6px;left:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;display:grid;place-items:center;font:800 11px/1 var(--font);color:var(--text);background:var(--g-bar,var(--g2));box-shadow:inset 0 0 0 1px var(--rim-2),0 3px 8px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.grp>.acc-b>.acc-i{background:none!important;display:flex;flex-direction:column;gap:8px;padding-top:8px}
+.grp>.acc-b>.acc-i>.it{border:0!important;border-radius:18px;margin:0 6px;padding-left:14px!important;background:var(--g2);box-shadow:inset 0 0 0 1px var(--rim-2)}
+.lst>.grp.open{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.lst>.grp.open>.grp-h{background:radial-gradient(130% 80% at 0% 0%,var(--sheen),transparent 55%),var(--g1);box-shadow:inset 0 0 0 1px var(--rim-2),0 12px 22px -16px rgba(14,40,90,.45)}
+@media (max-width:360px){.grp-h{grid-template-columns:minmax(0,1fr) auto!important}}
 </style>
 <div id="bg" aria-hidden="true">
 <i class="b-a"></i><i class="b-r"></i>
@@ -1163,7 +1184,7 @@ function groupHtml(u, per, type, tot, idx) {
   const key = per + '|' + type + '|' + u.key, open = isOpen(key), id = 'a' + (++gid);
   return '<div class="grp acc it' + (inc ? ' inc' : '') + (open ? ' open' : '') + '" style="--i:' + Math.min(idx, 7) + '">'
     + '<button type="button" class="row grp-h" data-act="toggle" data-g="' + esc(key) + '" aria-expanded="' + open + '" aria-controls="' + id + '">'
-    + '<span class="tile"' + catStyle(u.cat) + '>' + iconSvg(u.cat) + '</span>'
+    + '<span class="tile"' + catStyle(u.cat) + '>' + iconSvg(u.cat) + '<span class="stk-n" aria-hidden="true">' + n + '</span></span>'
     + '<span class="mid"><span class="row-t">' + esc(u.cat) + '</span><span class="row-s">' + n + ' itens' + (when ? ' · <span class="nw">' + when + '</span>' : '') + '</span></span>'
     + '<span class="vals"><span class="row-v">' + sgn(u.total, type) + '</span><span class="row-p">' + pc(u.total, tot) + '</span></span>'
     + '<span class="chev" aria-hidden="true">' + ICON('i-chev') + '</span></button>'
