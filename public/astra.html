@@ -156,6 +156,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .dot.e{background:var(--exp-fill)}
 .tile{width:36px;height:36px;border-radius:12px;background:var(--exp-tint);color:var(--exp);display:grid;place-items:center}
 .tile .i{width:18px;height:18px}
+:root{--cat-l:40%}:root[data-theme="dark"]{--cat-l:66%}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cat-l:66%}}
 
 .mchart{display:grid;grid-template-columns:auto 1fr;column-gap:8px;--plot-h:176px}
 .yaxis{position:relative;height:var(--plot-h);min-width:30px}
@@ -648,7 +649,7 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
 <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6"/></symbol>
 <symbol id="i-brief" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 13h18"/></symbol>
 <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12.5V4h8.5L21 13.5 13.5 21 3 12.5z"/><circle cx="7.6" cy="8.6" r="1.2"/></symbol>
-<symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3.2"/><circle cx="9" cy="9.8" r="1.7"/><path d="m4.5 17.2 4.2-4.1a1.7 1.7 0 0 1 2.4 0l2.4 2.4 1.5-1.5a1.7 1.7 0 0 1 2.4 0l2.1 2.1"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></symbol><symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12h11L21 7H6"/></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16V12l2-5h10l2 5v4z"/><circle cx="8" cy="16.5" r="1.6"/><circle cx="16" cy="16.5" r="1.6"/></symbol><symbol id="i-food" viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-2 6 0 8v10"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z"/></symbol><symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol><symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1"/></symbol><symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="5"/><path d="M5 13v8h14v-8M12 8v13M12 8S10 3 7.5 4.5 9 8 12 8zm0 0s2-5 4.5-3.5S15 8 12 8z"/></symbol><symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9h-4a1.5 1.5 0 0 0 0 3h2a1.5 1.5 0 0 1 0 3H9M12 7v2M12 15v2"/></symbol><symbol id="i-plane" viewBox="0 0 24 24"><path d="M2 13l8-2 4-8 2 1-2 7 6 2-1 2-6-1-3 6-2-1 1-5-6 1z"/></symbol><symbol id="i-shirt" viewBox="0 0 24 24"><path d="M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3a4 4 0 0 1-8 0z"/></symbol><symbol id="i-paw" viewBox="0 0 24 24"><circle cx="7" cy="9" r="1.8"/><circle cx="12" cy="6" r="1.8"/><circle cx="17" cy="9" r="1.8"/><path d="M8 17a4 4 0 0 1 8 0c0 2-2 3-4 2-2 1-4 0-4-2z"/></symbol><symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s7 7 7 12a7 7 0 0 1-14 0c0-5 7-12 7-12z"/></symbol><symbol id="i-fuel" viewBox="0 0 24 24"><path d="M4 21V4h9v17M3 21h11M13 9h3l2 2v7a1.5 1.5 0 0 0 3 0V8l-3-3M6 7h5"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3.2"/><circle cx="9" cy="9.8" r="1.7"/><path d="m4.5 17.2 4.2-4.1a1.7 1.7 0 0 1 2.4 0l2.4 2.4 1.5-1.5a1.7 1.7 0 0 1 2.4 0l2.1 2.1"/></symbol>
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.5 6.2v11.6a.8.8 0 0 0 1.2.7l9.2-5.8a.8.8 0 0 0 0-1.4L9.7 5.5a.8.8 0 0 0-1.2.7z"/></symbol>
 </svg>
 
@@ -841,8 +842,11 @@ const addMonths = (ym, k) => {
   y += Math.floor((m - 1) / 12); m = (((m - 1) % 12) + 12) % 12 + 1;
   return y + '-' + pad(m);
 };
-const ICONS = [['software', 'i-code'], ['equip', 'i-laptop'], ['comput', 'i-laptop'], ['placa', 'i-card'], ['dominio', 'i-globe'], ['curso', 'i-book'], ['market', 'i-mega'], ['imposto', 'i-receipt'], ['taxa', 'i-receipt'], ['servico', 'i-brief']];
-const iconFor = cat => { const k = fold(cat); for (let i = 0; i < ICONS.length; i++) if (k.indexOf(ICONS[i][0]) >= 0) return ICONS[i][1]; return 'i-tag'; };
+const ICONS = [['alug', 'i-home'], ['casa', 'i-home'], ['morad', 'i-home'], ['condom', 'i-home'], ['mercad', 'i-cart'], ['compra', 'i-cart'], ['carro', 'i-car'], ['uber', 'i-car'], ['transp', 'i-car'], ['combust', 'i-fuel'], ['gasol', 'i-fuel'], ['comida', 'i-food'], ['aliment', 'i-food'], ['restaur', 'i-food'], ['lanche', 'i-food'], ['saude', 'i-heart'], ['farm', 'i-heart'], ['medic', 'i-heart'], ['luz', 'i-bolt'], ['energ', 'i-bolt'], ['internet', 'i-wifi'], ['agua', 'i-drop'], ['presente', 'i-gift'], ['salar', 'i-coin'], ['renda', 'i-coin'], ['venda', 'i-coin'], ['viag', 'i-plane'], ['roupa', 'i-shirt'], ['pet', 'i-paw'], ['lazer', 'i-star'], ['celular', 'i-phone'], ['telefon', 'i-phone'], ['cartao', 'i-card'], ['software', 'i-code'], ['equip', 'i-laptop'], ['comput', 'i-laptop'], ['placa', 'i-card'], ['dominio', 'i-globe'], ['curso', 'i-book'], ['market', 'i-mega'], ['imposto', 'i-receipt'], ['taxa', 'i-receipt'], ['servico', 'i-brief']];
+const POOL = ['i-tag', 'i-star', 'i-gift', 'i-coin', 'i-brief', 'i-heart', 'i-bolt', 'i-drop', 'i-book', 'i-globe', 'i-cart', 'i-paw', 'i-plane', 'i-shirt', 'i-mega', 'i-receipt'];
+const catHash = cat => { const k = fold(cat || 'outros'); let h = 7; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return h; };
+const iconFor = cat => { const k = fold(cat); for (let i = 0; i < ICONS.length; i++) if (k.indexOf(ICONS[i][0]) >= 0) return ICONS[i][1]; return POOL[catHash(cat) % POOL.length]; };
+const catStyle = cat => { const h = (catHash(cat) * 47) % 360; return ' style="background:hsl(' + h + ' 80% 55% / .2);color:hsl(' + h + ' 75% var(--cat-l,58%))"'; };
 const ICON = n => '<svg class="i" aria-hidden="true"><use href="#' + n + '"/></svg>';
 const iconSvg = cat => ICON(iconFor(cat));
 
@@ -1141,7 +1145,7 @@ function rowHtml(it, o) {
   if (isPend(it)) parts.unshift('<span class="ag">Agendado</span>');
   if (it.note) parts.push(esc(it.note));
   return '<' + tag + ' class="row it' + (inc ? ' inc' : '') + (sub ? ' sub' : '') + (rw ? '' : ' ro') + '" style="--i:' + Math.min(o.i || 0, 7) + '"' + (rw ? ' type="button" data-act="edit" data-id="' + esc(it.id) + '"' : '') + '>'
-    + (sub ? '' : '<span class="tile">' + iconSvg(it.cat) + '</span>')
+    + (sub ? '' : '<span class="tile"' + catStyle(it.cat) + '>' + iconSvg(it.cat) + '</span>')
     + '<span class="mid"><span class="row-t">' + esc(it.desc) + '</span><span class="row-s">' + parts.join(' · ') + '</span></span>'
     + '<span class="vals"><span class="row-v">' + sgn(it.cents, it.type) + '</span>' + (o.tot ? '<span class="row-p">' + pc(it.cents, o.tot) + '</span>' : '') + '</span>'
     + (canPay(it) ? '<span class="pay' + (it.paid ? ' on' : '') + '" role="checkbox" tabindex="0" aria-checked="' + !!it.paid + '"' + (rw ? ' data-act="paid" data-id="' + esc(it.id) + '"' : '') + ' aria-label="' + (inc ? 'Recebido' : 'Pago') + '" title="' + (inc ? 'Recebido' : 'Pago') + '"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' : '')
@@ -1159,7 +1163,7 @@ function groupHtml(u, per, type, tot, idx) {
   const key = per + '|' + type + '|' + u.key, open = isOpen(key), id = 'a' + (++gid);
   return '<div class="grp acc it' + (inc ? ' inc' : '') + (open ? ' open' : '') + '" style="--i:' + Math.min(idx, 7) + '">'
     + '<button type="button" class="row grp-h" data-act="toggle" data-g="' + esc(key) + '" aria-expanded="' + open + '" aria-controls="' + id + '">'
-    + '<span class="tile">' + iconSvg(u.cat) + '</span>'
+    + '<span class="tile"' + catStyle(u.cat) + '>' + iconSvg(u.cat) + '</span>'
     + '<span class="mid"><span class="row-t">' + esc(u.cat) + '</span><span class="row-s">' + n + ' itens' + (when ? ' · <span class="nw">' + when + '</span>' : '') + '</span></span>'
     + '<span class="vals"><span class="row-v">' + sgn(u.total, type) + '</span><span class="row-p">' + pc(u.total, tot) + '</span></span>'
     + '<span class="chev" aria-hidden="true">' + ICON('i-chev') + '</span></button>'
