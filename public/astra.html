@@ -603,6 +603,8 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
 .lst>.grp::after{bottom:-21px;left:26px;right:26px;clip-path:inset(30px -20px -30px -20px);background:linear-gradient(var(--g2),var(--g2)),linear-gradient(var(--g2),var(--g2)),color-mix(in srgb,var(--g-solid) 55%,transparent);opacity:.9}
 .lst>.grp.open::before,.lst>.grp.open::after{opacity:0;transform:translateY(-10px)}
 .grp>.acc-b>.acc-i>.it{-webkit-backdrop-filter:blur(34px) saturate(1.9)!important;backdrop-filter:blur(34px) saturate(1.9)!important;background:color-mix(in srgb,var(--g-solid) 45%,transparent)!important}
+/* a lista que envolve as categorias não pode ter desfoque próprio: senão o desfoque dos cartões de dentro não enxerga o fundo do app */
+.lst{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 @media (max-width:360px){.grp-h{grid-template-columns:minmax(0,1fr) auto!important}}
 </style>
 <div id="bg" aria-hidden="true">
