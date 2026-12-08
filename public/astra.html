@@ -584,8 +584,8 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
 .lst>.grp{position:relative;overflow:visible;margin-bottom:0;transition:margin-bottom .35s var(--ease)}
 .lst>.grp:not(.open){margin-bottom:17px}
 .lst>.grp>.grp-h{position:relative;z-index:2;border-radius:22px;background:inherit}
-.lst>.grp::before,.lst>.grp::after{content:"";position:absolute;left:10px;right:10px;bottom:-8px;height:28px;border-radius:0 0 20px 20px;background:linear-gradient(180deg,color-mix(in srgb,var(--g-solid) 72%,transparent),color-mix(in srgb,var(--g-solid) 52%,transparent));box-shadow:inset 0 1px 0 var(--rim-1),inset 0 0 0 1px var(--rim-3),inset 0 -1px 0 var(--rim-1),0 9px 18px -12px rgba(14,40,90,.55);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);opacity:1;z-index:1;transition:opacity .3s,transform .35s var(--ease)}
-.lst>.grp::after{left:22px;right:22px;bottom:-15px;background:linear-gradient(180deg,color-mix(in srgb,var(--g-solid) 58%,transparent),color-mix(in srgb,var(--g-solid) 40%,transparent));opacity:.88;z-index:0}
+.lst>.grp::before,.lst>.grp::after{content:"";position:absolute;left:10px;right:10px;bottom:-8px;height:8px;border-radius:0 0 16px 16px;clip-path:inset(0 -20px -20px -20px);background:linear-gradient(180deg,color-mix(in srgb,var(--g-solid) 72%,transparent),color-mix(in srgb,var(--g-solid) 52%,transparent));box-shadow:inset 0 1px 0 var(--rim-1),inset 0 0 0 1px var(--rim-3),inset 0 -1px 0 var(--rim-1),0 9px 18px -12px rgba(14,40,90,.55);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);opacity:1;z-index:1;transition:opacity .3s,transform .35s var(--ease)}
+.lst>.grp::after{left:22px;right:22px;bottom:-15px;height:7px;background:linear-gradient(180deg,color-mix(in srgb,var(--g-solid) 58%,transparent),color-mix(in srgb,var(--g-solid) 40%,transparent));opacity:.88;z-index:0}
 .lst>.grp.open::before,.lst>.grp.open::after{opacity:0;transform:translateY(-10px)}
 .grp-h{grid-template-columns:38px minmax(0,1fr) auto!important}
 .grp-h .chev{display:none!important}
@@ -730,7 +730,7 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
     <div class="field"><div class="lbl"><label for="f-cat" style="min-height:0">Categoria</label><button type="button" class="link" data-act="catedit" aria-label="Editar categorias">✎</button></div>
       <div class="cchips" id="cat-chips" role="group" aria-label="Categorias"></div>
       <input id="f-cat" class="input" maxlength="40" placeholder="Ou digite uma categoria nova" enterkeyhint="next"></div>
-    <div class="field"><label for="f-desc">Descrição</label>
+    <div class="field"><label for="f-desc">Subcategoria</label>
       <input id="f-desc" class="input" maxlength="80" placeholder="Ex.: Assinatura Lovable" enterkeyhint="next"></div>
     <div class="two">
       <div class="field"><label for="f-val">Valor</label>
