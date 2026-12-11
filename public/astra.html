@@ -605,8 +605,42 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
 .grp>.acc-b>.acc-i>.it{-webkit-backdrop-filter:blur(34px) saturate(1.9)!important;backdrop-filter:blur(34px) saturate(1.9)!important;background:color-mix(in srgb,var(--g-solid) 45%,transparent)!important}
 /* a lista que envolve as categorias não pode ter desfoque próprio: senão o desfoque dos cartões de dentro não enxerga o fundo do app */
 .lst{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* apresentação curta e orientação do perfil */
+#intro{max-width:440px;width:calc(100% - 24px)}
+.intro{text-align:center;padding-bottom:20px}
+.intro>.mark{width:68px;height:68px;margin:4px auto 12px;filter:drop-shadow(0 8px 16px rgba(24,119,242,.35))}
+.intro h2{margin:0 0 8px;font:800 24px/1.15 var(--font-d);letter-spacing:-.025em;color:var(--text)}
+.intro>p{margin:0 auto 20px;max-width:31em;color:var(--text-2)}
+.intro-list{display:grid;gap:10px;margin:0 0 20px;text-align:left}
+.intro-item{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;padding:12px;border-radius:20px;background:var(--g2);box-shadow:inset 0 0 0 1px var(--rim-2)}
+.intro-item .pf-ic{width:40px;height:40px}
+.intro-item b{display:block;font-size:14.5px;color:var(--text)}
+.intro-item span{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:var(--text-3)}
+.intro>.btn{width:100%}
+.pf-tip{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;align-items:center;margin:0 0 6px;padding:11px 14px;border-radius:20px;background:var(--gold-soft);color:var(--gold-txt);box-shadow:inset 0 0 0 1px var(--rim-2)}
+.pf-tip p{margin:0;font-size:12.5px;line-height:1.4;color:var(--text-2)}
+.pf-tip b{display:block;margin-bottom:2px;font-size:13.5px;color:var(--gold-txt)}
+.pf-state{flex:none;font-size:12px;font-weight:700;color:var(--text-3)}
+.pf-switch{position:relative;flex:none;width:46px;height:28px;border-radius:999px;background:var(--line-strong);box-shadow:inset 0 0 0 1px var(--rim-2);transition:background .2s}
+.pf-switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.28);transition:transform .25s var(--ease)}
+#transbtn[aria-checked="true"] .pf-switch{background:var(--pos-fill)}
+#transbtn[aria-checked="true"] .pf-switch::after{transform:translateX(18px)}
+/* sem transparência: todo o vidro vira preto opaco; as cores continuam nos ícones e ações */
+html.solid{color-scheme:dark;--bg:#000;--g1:#000;--g2:#000;--g3:#000;--g-chart:#000;--g-sheet:#000;--g-foot:#000;--g-bar:#000;--g-solid:#000;--sheen:transparent;--rim-1:rgba(255,255,255,.28);--rim-2:rgba(255,255,255,.16);--rim-3:rgba(255,255,255,.22);--hair:rgba(255,255,255,.17);--text:#F4F8FF;--text-2:#D8E2F4;--text-3:#C2CEE4;--line:rgba(255,255,255,.15);--line-strong:#7385A8;--blue-txt:#86BBFF;--tile:#151515;--gold-soft:#2B230F;--gold-txt:#F5C242;--cap-bg:#F5C242;--pos:#5FE39C;--pos-soft:#0B2B1D;--pos-tint:#0B2B1D;--exp:#FFB672;--exp-tint:#30170B;--danger:#FF8A80;--danger-soft:#2C1210;--nt1:#050505;--nt2:#000;--seg-bg:#000;--cat-l:66%;--glow:none}
+html.solid body,html.solid #bg{background:#000!important}
+html.solid #bg>*{display:none!important}
+html.solid :is(.card,.kp,.mcap,.nb,.pill,.banner,.lst,.rows,.fab,.toast,.search input,.tip,.topbar,.bnav,dialog,.btn-ic,.x,.btn-ghost,.btn-primary,.cchip,.seg,.bal,.pay,.lst-h,.lst-f,.lst>.it,.lst>.grp::before,.lst>.grp::after,.lst>.grp.open>.grp-h,.grp>.acc-b>.acc-i>.it,.sheet-f){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.solid :is(.banner,.toast,.tip,.sheet-f,.lst>.it,.lst>.grp.open>.grp-h,.grp>.acc-b>.acc-i>.it,.lst>.grp::before,.lst>.grp::after){background:#000!important}
+html.solid .sheet-f::before{display:none}
+html.solid .btn-primary{background:var(--acc-btn,var(--btn))!important;color:#fff!important}
+html.solid .fab{background:#F5C242!important;color:#2A1D00!important}
+html.solid .tile{background:#111!important}
+html.solid .bgp-t{background:#000!important}
+html.solid .bgp-t i{display:none}
+html.solid dialog::backdrop{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none}
 @media (max-width:360px){.grp-h{grid-template-columns:minmax(0,1fr) auto!important}}
 </style>
+<script>try{if(localStorage.getItem('astra-transparent')==='0')document.documentElement.classList.add('solid')}catch(e){}</script>
 <div id="bg" aria-hidden="true">
 <i class="b-a"></i><i class="b-r"></i>
 <svg class="b-c" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><path d="M11 6.5 L19 12.5 L27 8 L36 14.5 L43 9.5M88 9 L80 17 L86 25 L93 31M5 41 L13 47 L9 56M83 63 L91 70 L86 78 L96 88M14 78 L24 83 L35 80 L46 90"/></svg>
@@ -721,10 +755,12 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
 </div>
 
 <nav class="bnav" id="bnav" aria-label="Navegação"><button type="button" class="bn on" id="bn-home" data-act="home" aria-label="Início"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button><button type="button" class="bn" id="bn-prof" data-act="prof" aria-label="Perfil"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button></nav>
-<dialog id="prof" aria-label="Perfil"><div class="adm"><div class="sheet-h"><div class="pf-who"><span class="pf-av" id="pf-av"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><div><h2 id="pf-name">Perfil</h2><p class="adm-sub" id="pf-mail"></p></div></div><button type="button" class="x" data-act="pclose" aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div><div class="pf-list"><button type="button" class="pf-row" id="abtn" data-act="adm" hidden><span class="pf-ic"><svg class="i"><use href="#i-users"/></svg></span><span class="pf-t">Contas cadastradas</span><span class="bdg" id="abdg" hidden></span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button><button type="button" class="pf-row" id="bgbtn" data-act="bg"><span class="pf-ic"><svg class="i"><use href="#i-image"/></svg></span><span class="pf-t">Fundo do app</span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button><button type="button" class="pf-row pf-out" data-act="askout"><span class="pf-ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span><span class="pf-t">Sair da conta</span></button></div><div style="height:20px"></div></div></dialog>
+<dialog id="prof" aria-label="Perfil"><div class="adm"><div class="sheet-h"><div class="pf-who"><span class="pf-av" id="pf-av"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><div><h2 id="pf-name">Perfil</h2><p class="adm-sub" id="pf-mail"></p></div></div><button type="button" class="x" data-act="pclose" aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div><div class="pf-tip"><span class="pf-ic"><svg class="i"><use href="#i-image"/></svg></span><p><b>Deixe o app com a sua cara</b>Toque em “Fundo do app” para adicionar uma imagem ou um vídeo.</p></div><div class="pf-list"><button type="button" class="pf-row" id="abtn" data-act="adm" hidden><span class="pf-ic"><svg class="i"><use href="#i-users"/></svg></span><span class="pf-t">Contas cadastradas</span><span class="bdg" id="abdg" hidden></span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button><button type="button" class="pf-row" id="bgbtn" data-act="bg"><span class="pf-ic"><svg class="i"><use href="#i-image"/></svg></span><span class="pf-t">Fundo do app</span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button><button type="button" class="pf-row" id="transbtn" data-act="transparency" role="switch" aria-checked="true"><span class="pf-ic"><svg class="i"><use href="#i-drop"/></svg></span><span class="pf-t">Fundo transparente</span><span class="pf-state" id="trans-state">Ativado</span><span class="pf-switch" aria-hidden="true"></span></button><button type="button" class="pf-row" data-act="intro"><span class="pf-ic"><svg class="i"><use href="#i-play"/></svg></span><span class="pf-t">Ver apresentação</span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button><button type="button" class="pf-row pf-out" data-act="askout"><span class="pf-ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span><span class="pf-t">Sair da conta</span></button></div><div style="height:20px"></div></div></dialog>
 <dialog id="cout" aria-labelledby="cout-t"><div class="adm" style="text-align:center;padding-bottom:20px"><h2 id="cout-t" style="margin:6px 0 6px">Sair da conta?</h2><p class="adm-sub" style="margin:0 0 18px">Você precisará entrar de novo para ver seus lançamentos.</p><div style="display:flex;gap:10px"><button type="button" class="btn btn-ghost" style="flex:1" data-act="coutno">Cancelar</button><button type="button" class="btn btn-primary pf-danger" style="flex:1" data-act="logout">Sair</button></div></div></dialog>
 <button class="fab" id="fab" data-act="new" type="button" aria-label="Novo lançamento"><svg class="i"><use href="#i-plus"/></svg></button>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="intro" aria-labelledby="intro-title"><div class="adm intro"><svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><use href="#astra-mark"/></svg><h2 id="intro-title">Bem-vindo ao Astra Finanças</h2><p>Organize as receitas e despesas da sua empresa em poucos passos.</p><div class="intro-list"><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-plus"/></svg></span><div><b>Adicione seus lançamentos</b><span>Use o botão + para cadastrar receitas e despesas.</span></div></div><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-check"/></svg></span><div><b>Confirme para contabilizar</b><span>Depois de salvar, toque no círculo ao lado do lançamento para confirmar.</span></div></div><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-image"/></svg></span><div><b>Escolha o fundo do app</b><span>No Perfil, adicione uma imagem ou um vídeo de sua preferência.</span></div></div></div><button type="button" class="btn btn-primary" data-act="introclose">Começar</button></div></dialog>
 
 <dialog id="catd" aria-labelledby="catd-t"><div class="adm" style="padding-bottom:20px"><h2 id="catd-t" style="margin:6px 0 12px">Editar categoria</h2><input id="cd-name" class="input" maxlength="40" placeholder="Nome da categoria" style="width:100%;margin-bottom:14px"><div style="display:flex;gap:10px"><button type="button" class="btn btn-ghost pf-danger" style="flex:1" data-act="catdel">Excluir</button><button type="button" class="btn btn-primary" style="flex:1" data-act="catsave">Salvar</button></div><p class="adm-sub" style="margin:12px 0 0">Ao excluir, os lançamentos dela vão para "Outros".</p></div></dialog>
 <dialog id="sheet" data-type="despesa" aria-labelledby="sheet-title">
@@ -1381,10 +1417,10 @@ setInterval(dayTick, 60000); document.addEventListener('visibilitychange', dayTi
 /* ---------- sheet / form ---------- */
 const sheet = $('#sheet'), adm = $('#adm');
 let toastT = 0;
-function toast(msg, bad) {
+function toast(msg, bad, duration) {
   const t = $('#toast');
   t.textContent = msg; t.className = 'toast show' + (bad ? ' err' : '');
-  clearTimeout(toastT); toastT = setTimeout(() => { t.className = 'toast'; }, 2800);
+  clearTimeout(toastT); toastT = setTimeout(() => { t.className = 'toast'; }, duration || 2800);
 }
 function ferr(msg, sel) {
   const p = $('#f-err');
@@ -1531,7 +1567,8 @@ $('#form').addEventListener('submit', async e => {
     if (date) { S.sel = date.slice(0, 7); S.open['s:' + data.type] = true; S.flash = true; }
     S.q = ''; $('#q').value = ''; S.searchOpen = false;
     render();
-    toast((prev ? 'Alterações salvas' : (data.type === 'receita' ? 'Receita adicionada' : 'Despesa adicionada')) + (date ? '' : ' · sem data'));
+    if (prev) toast('Alterações salvas' + (date ? '' : ' · sem data'));
+    else toast((data.type === 'receita' ? 'Receita adicionada' : 'Despesa adicionada') + (date ? '' : ' sem data') + '. Toque no círculo para confirmar e contabilizar.', false, 5600);
   } catch (ex) {
     setBusy(false); ferr('Não foi possível salvar. Tente de novo.');
   }
@@ -1585,8 +1622,44 @@ async function confirmLifetime() {
     toast(ex && ex.message ? ex.message : 'Não foi possível liberar. Tente de novo.', true);
   } finally { button.disabled = false; }
 }
+/* ---------- primeira apresentação e aparência ---------- */
+const INTRO_KEY = 'astra-onboarded', TRANSPARENCY_KEY = 'astra-transparent';
+function openIntro() {
+  closeProf();
+  const dialog = $('#intro');
+  if (!dialog.open) dialog.showModal();
+}
+function finishIntro() {
+  try { localStorage.setItem(INTRO_KEY, '1'); } catch (e) {}
+  const dialog = $('#intro'); if (dialog.open) dialog.close();
+}
+function maybeIntro() {
+  if (EMB || !S.ready || S.gate || S.err || $('#intro').open) return;
+  let seen = false;
+  try { seen = localStorage.getItem(INTRO_KEY) === '1'; } catch (e) {}
+  if (!seen) openIntro();
+}
+$('#intro').addEventListener('close', () => { try { localStorage.setItem(INTRO_KEY, '1'); } catch (e) {} });
+$('#intro').addEventListener('click', e => { if (e.target === e.currentTarget) finishIntro(); });
+function transparencyOn() { try { return localStorage.getItem(TRANSPARENCY_KEY) !== '0'; } catch (e) { return true; } }
+function paintTransparency() {
+  const on = transparencyOn();
+  document.documentElement.classList.toggle('solid', !on);
+  $('#transbtn').setAttribute('aria-checked', String(on));
+  $('#trans-state').textContent = on ? 'Ativado' : 'Desativado';
+}
+function toggleTransparency() {
+  const on = !transparencyOn();
+  try { localStorage.setItem(TRANSPARENCY_KEY, on ? '1' : '0'); } catch (e) {}
+  paintTransparency();
+  toast(on ? 'Fundo transparente ativado' : 'Transparência desativada. O app agora usa fundo preto.');
+}
+window.addEventListener('astra-settings-restored', paintTransparency);
+paintTransparency();
+
 function openProf() {
   const me = S.me || {}, pr = $('#prof');
+  paintTransparency();
   $('#pf-name').textContent = me.name || 'Perfil';
   $('#pf-mail').textContent = me.email || '';
   if (me.avatarUrl) $('#pf-av').innerHTML = '<img src="' + esc(me.avatarUrl) + '" alt="">';
@@ -1708,6 +1781,9 @@ document.addEventListener('click', async e => {
   else if (a === 'prof') openProf();
   else if (a === 'home') { closeProf(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   else if (a === 'pclose') closeProf();
+  else if (a === 'intro') openIntro();
+  else if (a === 'introclose') finishIntro();
+  else if (a === 'transparency') toggleTransparency();
   else if (a === 'askout') { closeProf(); $('#cout').showModal(); }
   else if (a === 'coutno') $('#cout').close();
   else if (a === 'logout') { $('#cout').open && $('#cout').close(); try { window.claude && window.claude.signOut && window.claude.signOut(); } catch (e) {} }
@@ -1847,6 +1923,7 @@ function startLedger(db) {
     if (!snap.metadata || !snap.metadata.fromCache) { clearTimeout(timer); S.slow = false; }
     legacySettle();
     render();
+    maybeIntro();
   }, e => {
     clearTimeout(timer); S.err = (e && e.code) || 'unavailable'; S.ready = true; render();
   });
