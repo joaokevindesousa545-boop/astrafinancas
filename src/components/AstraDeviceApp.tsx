@@ -20,7 +20,7 @@ function addBackupControls(frame: HTMLIFrameElement, runtime: Runtime) {
   const status = doc.createElement('p');
   status.className = 'adm-sub';
   status.setAttribute('role', 'status');
-  const settings = () => Object.fromEntries(Object.keys(localStorage).filter(k => k === 'astra-cats' || k === 'astra-transparent' || k === 'astra-onboarded' || k.startsWith('astra-hide-')).map(k => [k, localStorage.getItem(k) || '']));
+  const settings = () => Object.fromEntries(Object.keys(localStorage).filter(k => k === 'astra-cats' || k.startsWith('astra-hide-')).map(k => [k, localStorage.getItem(k) || '']));
   const makeButton = (name: string, path: string) => {
     const button = doc.createElement('button');
     button.type = 'button'; button.className = 'btn-ic'; button.title = name; button.setAttribute('aria-label', name);
@@ -50,7 +50,6 @@ function addBackupControls(frame: HTMLIFrameElement, runtime: Runtime) {
       if (file.size > 25 * 1024 * 1024) throw new Error('Arquivo muito grande.');
       const restored = await runtime.store.restore(JSON.parse(await file.text()));
       Object.entries(restored).forEach(([key, value]) => localStorage.setItem(key, value));
-      frame.contentWindow?.dispatchEvent(new Event('astra-settings-restored'));
       runtime.notify(); status.textContent = 'Cópia restaurada. Seus outros lançamentos foram preservados.';
     } catch (error) { status.textContent = error instanceof Error ? error.message : 'Não foi possível restaurar a cópia.'; }
     finally { upload.disabled = false; input.value = ''; }

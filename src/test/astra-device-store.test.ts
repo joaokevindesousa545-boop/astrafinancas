@@ -53,15 +53,6 @@ describe('Lançamentos guardados no aparelho', () => {
     expect(settings['astra-cats']).toBe('{"receita":["Salário"]}');
     await store.close();
   });
-  it('preserva a transparência e a apresentação concluída na cópia de segurança', async () => {
-    const store = createDeviceStore('appearance');
-    const backup = await store.backup({ 'astra-transparent': '0', 'astra-onboarded': '1', 'outra-configuracao': 'ignorar' });
-    const settings = await store.restore(backup);
-    expect(settings['astra-transparent']).toBe('0');
-    expect(settings['astra-onboarded']).toBe('1');
-    expect(settings['outra-configuracao']).toBeUndefined();
-    await store.close();
-  });
   it('rejeita integralmente uma cópia adulterada sem gravar dados parciais', async () => {
     const store = createDeviceStore('safe');
     const backup = await store.backup({});

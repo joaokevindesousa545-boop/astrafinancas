@@ -5,12 +5,6 @@
 - [x] Manter o cadastro das contas on-line para o proprietário, sem sincronizar lançamentos.
 - [x] Melhorar a leitura das camadas das categorias empilhadas mantendo o vidro transparente; conferido no celular.
 
-## Apresentação e aparência
-- [x] Criar apresentação simples no primeiro acesso, com opção de rever no Perfil.
-- [x] Avisar após cada novo lançamento que é preciso confirmar para contabilizar.
-- [x] Indicar a escolha de fundo no Perfil e adicionar o interruptor “Fundo transparente”, ativado por padrão e com modo preto opaco ao desativar.
-- [x] Validar apresentação, aviso, interruptor e persistência no aparelho; fluxo completo conferido no celular e 27 testes aprovados.
-
 ## Lançamentos no aparelho
 - [x] Tornar o teste de 3 dias uma escolha explícita, preservar acessos existentes e validar o início sem renovação (17 testes e fluxo com conta nova na tela).
 - [x] Salvar lançamentos localmente e copiar os dados existentes sem apagá-los da nuvem.
