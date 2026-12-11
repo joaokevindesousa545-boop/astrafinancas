@@ -628,17 +628,16 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
 #transbtn[aria-checked="true"] .pf-switch::after{transform:translateX(18px)}
 /* sem transparência: todo o vidro vira preto opaco; as cores continuam nos ícones e ações */
 html.solid{color-scheme:dark;--bg:#000;--g1:#000;--g2:#000;--g3:#000;--g-chart:#000;--g-sheet:#000;--g-foot:#000;--g-bar:#000;--g-solid:#000;--sheen:transparent;--rim-1:rgba(255,255,255,.28);--rim-2:rgba(255,255,255,.16);--rim-3:rgba(255,255,255,.22);--hair:rgba(255,255,255,.17);--text:#F4F8FF;--text-2:#D8E2F4;--text-3:#C2CEE4;--line:rgba(255,255,255,.15);--line-strong:#7385A8;--blue-txt:#86BBFF;--tile:#151515;--gold-soft:#2B230F;--gold-txt:#F5C242;--cap-bg:#F5C242;--pos:#5FE39C;--pos-soft:#0B2B1D;--pos-tint:#0B2B1D;--exp:#FFB672;--exp-tint:#30170B;--danger:#FF8A80;--danger-soft:#2C1210;--nt1:#050505;--nt2:#000;--seg-bg:#000;--cat-l:66%;--glow:none}
-html.solid body,html.solid #bg{background:#000!important}
-html.solid #bg>*{display:none!important}
+html.solid *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.solid :is(.card,.kp,.mcap,.nb,.pill,.banner,.lst,.rows,.fab,.toast,.search input,.tip,.topbar,.bnav,dialog,.btn-ic,.x,.btn-ghost,.btn-primary,.cchip,.seg,.bal,.pay,.lst-h,.lst-f,.lst>.it,.lst>.grp::before,.lst>.grp::after,.lst>.grp.open>.grp-h,.grp>.acc-b>.acc-i>.it,.sheet-f){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.solid :is(.banner,.toast,.tip,.sheet-f,.lst>.it,.lst>.grp.open>.grp-h,.grp>.acc-b>.acc-i>.it,.lst>.grp::before,.lst>.grp::after){background:#000!important}
+html.solid :is(.card,.kp,.mcap,.nb,.pill,.lst,.rows,.search input,.topbar,.bnav,dialog,.btn-ic,.x,.btn-ghost,.cchip,.seg,.bal,.pay,.lst-h,.lst-f,.banner,.toast,.tip,.sheet-f,.lst>.it,.lst>.grp.open>.grp-h,.grp>.acc-b>.acc-i>.it,.lst>.grp::before,.lst>.grp::after){background:#000!important}
 html.solid .sheet-f::before{display:none}
 html.solid .btn-primary{background:var(--acc-btn,var(--btn))!important;color:#fff!important}
 html.solid .fab{background:#F5C242!important;color:#2A1D00!important}
 html.solid .tile{background:#111!important}
 html.solid .bgp-t{background:#000!important}
 html.solid .bgp-t i{display:none}
-html.solid dialog::backdrop{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.solid dialog::backdrop{background:rgba(0,0,0,.6);-webkit-backdrop-filter:none;backdrop-filter:none}
 @media (max-width:360px){.grp-h{grid-template-columns:minmax(0,1fr) auto!important}}
 </style>
 <script>try{if(localStorage.getItem('astra-transparent')==='0')document.documentElement.classList.add('solid')}catch(e){}</script>
