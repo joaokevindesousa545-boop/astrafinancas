@@ -44,13 +44,15 @@ describe('Lançamentos guardados no aparelho', () => {
   it('restaura cópia em outro aparelho sem apagar lançamentos adicionais', async () => {
     const store = createDeviceStore('backup');
     await store.set(path('backup', 'saved'), { cents: 12345, paid: true, series: 'monthly' });
-    const backup = await store.backup({ 'astra-cats': '{"receita":["Salário"]}' });
+    const backup = await store.backup({ 'astra-cats': '{"receita":["Salário"]}', 'astra-transparent': '0', 'astra-onboarded': '1' });
     await store.delete(path('backup', 'saved'));
     await store.set(path('backup', 'extra'), { cents: 500 });
     const settings = await store.restore(backup);
     expect((await store.get(path('backup', 'saved')))?.data).toEqual({ cents: 12345, paid: true, series: 'monthly' });
     expect((await store.get(path('backup', 'extra')))?.data['cents']).toBe(500);
     expect(settings['astra-cats']).toBe('{"receita":["Salário"]}');
+    expect(settings['astra-transparent']).toBe('0');
+    expect(settings['astra-onboarded']).toBe('1');
     await store.close();
   });
   it('rejeita integralmente uma cópia adulterada sem gravar dados parciais', async () => {

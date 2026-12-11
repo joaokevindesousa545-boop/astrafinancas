@@ -1,6 +1,11 @@
 # Venda do acesso ao Astra Finanças
 
 ## Concluído nesta etapa
+- [x] Criar apresentação só no primeiro acesso, com opção de rever no Perfil, aviso para confirmar lançamentos e orientação para adicionar fundo; validado no celular.
+- [x] Adicionar Fundo transparente ativado por padrão e modo preto totalmente opaco ao desativar, incluindo a faixa do teste grátis; escolha incluída nas cópias de segurança.
+- [x] Fortalecer texto e cores dos botões principais, sem alterar a aparência dos botões realmente desativados.
+- [x] Corrigir o corte do checkout no celular com tela cheia, cabeçalho fixo, rolagem própria e visual mais limpo; largura conferida em 394 px sem estouro lateral.
+- [x] Validar 26 testes e o fluxo completo em conta temporária, sem erros no navegador.
 - [x] Liberar acesso vitalício manualmente em Contas cadastradas, apenas para o proprietário e sem iniciar o teste; fluxo validado com conta temporária.
 - [x] Manter o cadastro das contas on-line para o proprietário, sem sincronizar lançamentos.
 - [x] Melhorar a leitura das camadas das categorias empilhadas mantendo o vidro transparente; conferido no celular.

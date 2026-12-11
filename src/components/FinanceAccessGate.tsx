@@ -115,7 +115,7 @@ export function FinanceAccessGate({ children }: { children: ReactNode }) {
             <p className="mt-4 text-3xl font-bold text-foreground">R$ 19,90</p>
             <p className="mt-2 text-sm text-muted-foreground">Pagamento único · acesso vitalício</p>
             <p className="mt-3 text-sm text-muted-foreground">{access.trialStarted ? 'Seus lançamentos continuam salvos. Não há cobrança automática.' : 'Você também pode testar grátis por 3 dias, sem cobrança automática.'}</p>
-            <Button onClick={pay} className="access-button mt-6 h-12 w-full"><CreditCard />Pagar com Pix</Button>
+            <Button onClick={pay} className="access-button access-primary mt-6 h-12 w-full"><CreditCard />Pagar com Pix</Button>
             {!access.trialStarted && <Button disabled={busy} onClick={() => void chooseTrial()} className="access-button mt-3 h-12 w-full"><Timer />Testar grátis por 3 dias</Button>}
           </>}
           {error && access && <p role="alert" className="mt-3 break-words text-sm text-destructive">{error}</p>}
@@ -129,11 +129,13 @@ export function FinanceAccessGate({ children }: { children: ReactNode }) {
       <span className="text-sm text-foreground">Teste grátis · {days} {days === 1 ? 'dia restante' : 'dias restantes'}</span>
       <Button className="access-button" size="icon" aria-label="Comprar acesso vitalício por R$ 19,90" title="Comprar acesso vitalício por R$ 19,90" onClick={pay}><CreditCard /></Button>
     </div>}
-    {checkout && <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 p-4 backdrop-blur-xl">
-      <section role="dialog" aria-modal="true" aria-label="Pagamento Pix" className="access-glass access-modal w-full max-w-2xl p-5">
-        <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Acesso vitalício · R$ 19,90</h2><Button size="icon" className="access-button" aria-label="Fechar pagamento" onClick={() => setCheckout(false)}><X /></Button></div>
-        <PaymentTestModeBanner />
-        <Checkout onPaid={() => { void refresh(); }} />
+    {checkout && <div className="checkout-overlay fixed inset-0 z-50 flex items-center justify-center bg-background/70 backdrop-blur-xl">
+      <section role="dialog" aria-modal="true" aria-label="Pagamento Pix" className="access-glass access-modal checkout-modal max-w-2xl">
+        <div className="checkout-head">
+          <div className="checkout-heading"><span className="checkout-icon"><CreditCard /></span><div><h2>Acesso vitalício</h2><p>R$ 19,90 · pagamento único, sem mensalidade</p></div></div>
+          <Button size="icon" className="access-button" aria-label="Fechar pagamento" onClick={() => setCheckout(false)}><X /></Button>
+        </div>
+        <div className="checkout-body"><PaymentTestModeBanner /><Checkout onPaid={() => { void refresh(); }} /></div>
       </section>
     </div>}
   </>;

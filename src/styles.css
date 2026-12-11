@@ -189,4 +189,71 @@
   color: var(--foreground);
 }
 .access-modal { max-height: calc(100dvh - 32px); overflow: auto; }
+.access-button { font-weight: 750; }
+.access-primary {
+  background: var(--primary);
+  border-color: color-mix(in oklch, var(--primary) 82%, var(--primary-foreground));
+  color: var(--primary-foreground);
+  box-shadow: 0 12px 26px -14px color-mix(in oklch, var(--primary) 72%, transparent);
+}
+.access-primary:hover { background: color-mix(in oklch, var(--primary) 90%, var(--foreground)); }
+.checkout-overlay { padding: 0; }
+.checkout-modal {
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: 0;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.checkout-head {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: max(16px, env(safe-area-inset-top)) 16px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.checkout-heading { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.checkout-heading > div { min-width: 0; }
+.checkout-heading h2 { margin: 0; font-size: 18px; line-height: 1.25; font-weight: 800; letter-spacing: -0.02em; }
+.checkout-heading p { margin: 3px 0 0; font-size: 13px; color: var(--muted-foreground); }
+.checkout-icon {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: color-mix(in oklch, var(--primary) 14%, transparent);
+  color: var(--primary);
+}
+.checkout-icon svg { width: 20px; height: 20px; }
+.checkout-body {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px 12px max(24px, env(safe-area-inset-bottom));
+}
+.checkout-body > * { min-width: 0; max-width: 100%; }
+.checkout-body iframe { display: block; width: 100% !important; max-width: 100% !important; }
+@media (min-width: 640px) {
+  .checkout-overlay { padding: 24px; }
+  .checkout-modal { width: 100%; height: auto; max-height: calc(100dvh - 48px); border-radius: 30px; }
+  .checkout-head { padding: 20px 24px 16px; }
+  .checkout-body { padding: 20px 24px 24px; }
+}
+html.astra-solid {
+  --background: oklch(0 0 0);
+  --foreground: oklch(0.984 0.003 247.858);
+  --muted-foreground: oklch(0.704 0.04 256.788);
+  --access-glass: oklch(0 0 0);
+  --access-rim: oklch(1 0 0 / .18);
+}
+html.astra-solid .access-glass { backdrop-filter: none; }
 .access-trial-app iframe { top: 48px; height: calc(100% - 48px); }
