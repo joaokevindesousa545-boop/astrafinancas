@@ -22,7 +22,7 @@ function addBackupControls(frame: HTMLIFrameElement, runtime: Runtime) {
   const status = doc.createElement('p');
   status.className = 'adm-sub';
   status.setAttribute('role', 'status');
-  const settings = () => Object.fromEntries(Object.keys(localStorage).filter(k => k === 'astra-cats' || k === 'astra-transparent' || k === 'astra-onboarded' || k.startsWith('astra-hide-')).map(k => [k, localStorage.getItem(k) || '']));
+  const settings = () => Object.fromEntries(Object.keys(localStorage).filter(k => k === 'astra-cats' || k === 'astra-transparent' || k === 'astra-onboarded' || k === 'astra-intro-started' || k.startsWith('astra-hide-')).map(k => [k, localStorage.getItem(k) || '']));
   const makeButton = (name: string, path: string) => {
     const button = doc.createElement('button');
     button.type = 'button'; button.className = 'btn-ic'; button.title = name; button.setAttribute('aria-label', name);

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 const html = readFileSync(resolve(process.cwd(), 'public/astra.html'), 'utf8');
 const apps: JSDOM[] = [];
 
-function openAstra(saved: Record<string, string> = {}, signedIn = false) {
+function openAstra(saved: Record<string, string> = {}, signedIn = false, now = Date.now()) {
   const errors: Error[] = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => errors.push(error));
@@ -16,6 +16,7 @@ function openAstra(saved: Record<string, string> = {}, signedIn = false) {
     pretendToBeVisual: true,
     virtualConsole,
     beforeParse(window) {
+      window.Date.now = () => now;
       Object.entries(saved).forEach(([key, value]) => window.localStorage.setItem(key, value));
       Object.defineProperty(window, 'matchMedia', {
         writable: true,
@@ -89,6 +90,32 @@ describe('Apresentação e aparência do Astra', () => {
     const { dom } = openAstra({ 'astra-onboarded': '1' }, true);
     await settled();
     expect(dom.window.document.querySelector('#intro')?.hasAttribute('open')).toBe(false);
+  });
+
+  it('mantém o botão durante os primeiros sete dias sem renovar o início', async () => {
+    const started = Date.UTC(2026, 11, 1);
+    const { dom } = openAstra({ 'astra-onboarded': '1', 'astra-intro-started': String(started) }, true, started + 6 * 86400000);
+    await settled();
+    dom.window.document.querySelector<HTMLButtonElement>('[data-act="prof"]')?.click();
+    expect(dom.window.document.querySelector<HTMLButtonElement>('#prof [data-act="intro"]')?.hidden).toBe(false);
+    expect(dom.window.localStorage.getItem('astra-intro-started')).toBe(String(started));
+  });
+
+  it.each([7, 8])('oculta o botão após %i dias do primeiro acesso', async days => {
+    const started = Date.UTC(2026, 11, 1);
+    const { dom } = openAstra({ 'astra-onboarded': '1', 'astra-intro-started': String(started) }, true, started + days * 86400000);
+    await settled();
+    dom.window.document.querySelector<HTMLButtonElement>('[data-act="prof"]')?.click();
+    expect(dom.window.document.querySelector<HTMLButtonElement>('#prof [data-act="intro"]')?.hidden).toBe(true);
+    expect(dom.window.document.querySelector('#intro')?.hasAttribute('open')).toBe(false);
+  });
+
+  it('registra o primeiro acesso para contar a semana', async () => {
+    const now = Date.UTC(2026, 11, 1);
+    const { dom } = openAstra({}, true, now);
+    await settled();
+    expect(dom.window.localStorage.getItem('astra-intro-started')).toBe(String(now));
+    expect(dom.window.document.querySelector<HTMLButtonElement>('#prof [data-act="intro"]')?.hidden).toBe(false);
   });
 
   it('deixa só categorias e subcategorias pretas, sem pintar o painel da lista', () => {

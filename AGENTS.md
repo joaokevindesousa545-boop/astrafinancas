@@ -59,3 +59,5 @@ edited screen must follow it:
 - Do not add database tables or change the schema; ask Lovable to do it.
 - Keep the app in Portuguese (pt-BR) and keep the existing color tokens and CSS variables.
 - Push small, focused commits to the synced branch so the change lands back in Lovable.
+
+- Keep the onboarding start timestamp in device settings and backups, and never renew it on profile visits — the presentation shortcut expires consistently across reopening and restoration.

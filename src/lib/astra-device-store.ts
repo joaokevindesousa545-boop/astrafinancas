@@ -43,7 +43,7 @@ export function createDeviceStore(userId: string) {
       const settings: Record<string, string> = {};
       if (backup['settings'] && typeof backup['settings'] === 'object') {
         for (const [key, value] of Object.entries(backup['settings'])) {
-          if ((key === 'astra-cats' || key === 'astra-transparent' || key === 'astra-onboarded' || key.startsWith('astra-hide-')) && typeof value === 'string') settings[key] = value;
+          if ((key === 'astra-cats' || key === 'astra-transparent' || key === 'astra-onboarded' || key === 'astra-intro-started' || key.startsWith('astra-hide-')) && typeof value === 'string') settings[key] = value;
         }
       }
       // Merge intentionally: importing a backup must never erase unrelated entries.
