@@ -90,4 +90,14 @@ describe('Apresentação e aparência do Astra', () => {
     await settled();
     expect(dom.window.document.querySelector('#intro')?.hasAttribute('open')).toBe(false);
   });
+
+  it('deixa só categorias e subcategorias pretas, sem pintar o painel da lista', () => {
+    const rule = html.match(/html\.solid :is\(([^)]*)\)\{background:#000!important\}/);
+    expect(rule).not.toBeNull();
+    const painted = (rule?.[1] ?? '').split(',').map(s => s.trim());
+    expect(painted).not.toContain('.lst');
+    expect(painted).toContain('.lst>.it');
+    expect(painted).toContain('.lst>.grp.open>.grp-h');
+    expect(painted).toContain('.grp>.acc-b>.acc-i>.it');
+  });
 });
