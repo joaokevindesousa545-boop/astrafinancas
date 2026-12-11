@@ -760,7 +760,7 @@ html.solid dialog::backdrop{background:rgba(0,0,0,.6);-webkit-backdrop-filter:no
 <button class="fab" id="fab" data-act="new" type="button" aria-label="Novo lançamento"><svg class="i"><use href="#i-plus"/></svg></button>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<dialog id="intro" aria-labelledby="intro-title"><div class="adm intro"><svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><use href="#astra-mark"/></svg><h2 id="intro-title">Bem-vindo ao Astra Finanças</h2><p>Organize as receitas e despesas da sua empresa em poucos passos.</p><div class="intro-list"><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-plus"/></svg></span><div><b>Adicione seus lançamentos</b><span>Use o botão + para cadastrar receitas e despesas.</span></div></div><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-check"/></svg></span><div><b>Confirme para contabilizar</b><span>Depois de salvar, toque no círculo ao lado do lançamento para confirmar.</span></div></div><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-image"/></svg></span><div><b>Escolha o fundo do app</b><span>No Perfil, adicione uma imagem ou um vídeo de sua preferência.</span></div></div></div><button type="button" class="btn btn-primary" data-act="introclose">Começar</button></div></dialog>
+<dialog id="intro" aria-labelledby="intro-title"><div class="adm intro"><img class="mark" src="/astrafinancas-icon-512.png" alt="" aria-hidden="true" style="border-radius:22%;object-fit:cover"><h2 id="intro-title">Bem-vindo ao Astra Finanças</h2><p>Organize as receitas e despesas da sua empresa em poucos passos.</p><div class="intro-list"><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-plus"/></svg></span><div><b>Adicione seus lançamentos</b><span>Use o botão + para cadastrar receitas e despesas.</span></div></div><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-check"/></svg></span><div><b>Confirme para contabilizar</b><span>Depois de salvar, toque no círculo ao lado do lançamento para confirmar.</span></div></div><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-image"/></svg></span><div><b>Escolha o fundo do app</b><span>No Perfil, adicione uma imagem ou um vídeo de sua preferência.</span></div></div></div><button type="button" class="btn btn-primary" data-act="introclose">Começar</button></div></dialog>
 
 <dialog id="catd" aria-labelledby="catd-t"><div class="adm" style="padding-bottom:20px"><h2 id="catd-t" style="margin:6px 0 12px">Editar categoria</h2><input id="cd-name" class="input" maxlength="40" placeholder="Nome da categoria" style="width:100%;margin-bottom:14px"><div style="display:flex;gap:10px"><button type="button" class="btn btn-ghost pf-danger" style="flex:1" data-act="catdel">Excluir</button><button type="button" class="btn btn-primary" style="flex:1" data-act="catsave">Salvar</button></div><p class="adm-sub" style="margin:12px 0 0">Ao excluir, os lançamentos dela vão para "Outros".</p></div></dialog>
 <dialog id="sheet" data-type="despesa" aria-labelledby="sheet-title">
@@ -1062,7 +1062,7 @@ let gid = 0;
 function emptyHtml(title, text, act, label, boxed) {
   const btn = act && (act !== 'new' || S.canWrite)
     ? '<button type="button" class="btn ' + (act === 'new' ? 'btn-primary' : 'btn-ghost') + '" data-act="' + act + '">' + label + '</button>' : '';
-  return '<div class="empty' + (boxed ? ' rows' : '') + '"><svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><use href="#astra-mark"/></svg><h3>' + title + '</h3><p>' + text + '</p>' + btn + '</div>';
+  return '<div class="empty' + (boxed ? ' rows' : '') + '"><img class="mark" src="/astrafinancas-icon-512.png" alt="" aria-hidden="true" style="border-radius:22%;object-fit:cover"><h3>' + title + '</h3><p>' + text + '</p>' + btn + '</div>';
 }
 
 /* quantos lançamentos antigos ainda não estão na conta do proprietário */
@@ -1352,7 +1352,7 @@ async function renderAdm() {
 /* ---------- entrada: criar conta, entrar, sem permissão ---------- */
 let gateKey = '';
 function gateHtml(g) {
-  const mark = '<svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><use href="#astra-mark"/></svg>';
+  const mark = '<img class="mark" src="/astrafinancas-icon-512.png" alt="" aria-hidden="true" style="border-radius:22%;object-fit:cover">';
   if (g === 'welcome') {
     const me = S.me || {};
     const who = '<div class="who">' + (me.avatarUrl ? '<img class="av" src="' + esc(me.avatarUrl) + '" alt="" width="40" height="40">' : '<span class="av"></span>')
