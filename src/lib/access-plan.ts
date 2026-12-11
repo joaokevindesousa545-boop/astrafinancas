@@ -18,6 +18,14 @@ export function trialIsActive(expiresAt: number, now: number): boolean {
   return now < expiresAt;
 }
 
+export function financeUsage(access: { lifetime: boolean; trialStarted: boolean; expiresAt: number }, now: number) {
+  return {
+    canOpen: access.lifetime || access.trialStarted,
+    canAdd: access.lifetime || (access.trialStarted && trialIsActive(access.expiresAt, now)),
+    daysRemaining: access.trialStarted ? Math.max(0, Math.ceil((access.expiresAt - now) / 86400000)) : 0,
+  };
+}
+
 export function paymentIsConfirmed(status: string): boolean {
   return status === "paid";
 }

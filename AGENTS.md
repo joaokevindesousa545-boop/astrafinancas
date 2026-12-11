@@ -30,10 +30,10 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Keep public/astra.html intact; src/lib/astra-runtime.ts adapts window.claude to per-user IndexedDB via astra-device-store.ts, copying existing owned Cloud ledger documents once without deleting them — this preserves the original UI and stops ongoing ledger synchronization.
-- Mount AstraDeviceApp only after FinanceAccessGate allows access; keep auth and verified payments online, and attach backup/restore controls to the iframe profile without modifying the original HTML — local financial storage must not bypass access verification.
+- Mount AstraDeviceApp only after FinanceAccessGate verifies lifetime access or an explicitly started trial, including expired trials; share verified usage through FinanceUsageContext and mount purchase/backup controls in the iframe profile — expiration restricts new entries, not existing-data access.
 - Device backups are versioned and account-scoped; validate every document before an atomic merge, preserve IDs and fields, and exclude background media — this prevents cross-account restores and accidental loss of unrelated entries.
 - Keep payment catalog keys and offer configuration in src/lib/access-plan.ts; stable lookup keys must work in both test and live environments.
-- Keep access enforcement and checkout outside public/astra.html; enforce trials in docs RLS, grant paid access only after Stripe verification with test and live purchases separated, and allow manual lifetime grants only through the authenticated owner-only server action.
+- Keep access enforcement and checkout outside public/astra.html; verify entitlement before each new local ledger document, allow owned Cloud reads and account registration after expiry, retain trial restrictions on Cloud ledger inserts, grant paid access only after Stripe verification with test/live purchases separated, and keep manual grants owner-only — existing entries remain usable without allowing new unpaid entries.
 - Access checks must be read-only; start the trial only through the authenticated explicit-choice action and preserve existing start timestamps, so visits cannot consume or renew the trial.
 
 ## Design standard (all screens, all projects)

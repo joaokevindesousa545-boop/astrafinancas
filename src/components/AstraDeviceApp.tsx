@@ -1,8 +1,10 @@
 import { useEffect, useEffectEvent, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { User } from '@supabase/supabase-js';
-import { RefreshCw } from 'lucide-react';
+import { ChevronRight, CreditCard, RefreshCw, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { installAstraRuntime } from '@/lib/astra-runtime';
+import { useFinanceUsage } from '@/lib/finance-access-context';
 
 type Runtime = Awaited<ReturnType<typeof installAstraRuntime>>;
 
@@ -59,14 +61,30 @@ function addBackupControls(frame: HTMLIFrameElement, runtime: Runtime) {
 }
 
 export function AstraDeviceApp({ user, onSignOut }: { user: User; onSignOut: () => void }) {
+  const usage = useFinanceUsage();
+  const [profileSlot, setProfileSlot] = useState<HTMLElement | null>(null);
   const [runtime, setRuntime] = useState<Runtime | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const prepare = useEffectEvent(() => installAstraRuntime(user, onSignOut));
+  const prepare = useEffectEvent(() => installAstraRuntime(user, onSignOut, usage.requestPurchase));
+  const blockNewEntry = useEffectEvent((event: Event) => {
+    const target = event.target;
+    if (!target || typeof target !== 'object' || !('closest' in target)) return;
+    const element = target as Element;
+    if (usage.canAdd || !element.closest('[data-act="new"]')) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    usage.requestPurchase();
+  });
+  useEffect(() => {
+    const doc = profileSlot?.ownerDocument;
+    if (!doc) return;
+    doc.addEventListener('click', blockNewEntry, true);
+    return () => doc.removeEventListener('click', blockNewEntry, true);
+  }, [profileSlot]);
   useEffect(() => {
     let alive = true;
     let installed: Runtime | null = null;
-    setError(false); setRuntime(null);
+    setError(false); setRuntime(null); setProfileSlot(null);
     void prepare().then(value => {
       if (!alive) { value.dispose(); return; }
       value.activate(); installed = value; setRuntime(value);
@@ -77,5 +95,23 @@ export function AstraDeviceApp({ user, onSignOut }: { user: User; onSignOut: () 
     <p role={error ? 'alert' : 'status'} className="text-foreground">{error ? 'Não foi possível preparar os dados neste aparelho. Seus dados antigos não foram apagados. Confira a conexão e permita o armazenamento no navegador.' : 'Preparando seus lançamentos neste aparelho…'}</p>
     {error && <Button className="access-button mt-4" size="icon" title="Tentar novamente" aria-label="Tentar novamente" onClick={() => setAttempt(value => value + 1)}><RefreshCw /></Button>}
   </section></main>;
-  return <iframe src="/astra.html" title="Astra Finanças" className="fixed inset-0 h-full w-full border-0" onLoad={event => addBackupControls(event.currentTarget, runtime)} />;
+  return <><iframe src="/astra.html" title="Astra Finanças" className="fixed inset-0 h-full w-full border-0" onLoad={event => {
+    const frame = event.currentTarget;
+    addBackupControls(frame, runtime);
+    const doc = frame.contentDocument;
+    const list = doc?.querySelector('#prof .pf-list');
+    if (!doc || !list) return;
+    let slot = doc.getElementById('finance-access-profile');
+    if (!slot) { slot = doc.createElement('div'); slot.id = 'finance-access-profile'; list.prepend(slot); }
+    setProfileSlot(slot);
+  }} />{profileSlot && !usage.lifetime && createPortal(
+    <Button className="pf-row" onClick={() => {
+      const profile = profileSlot.ownerDocument.querySelector<HTMLDialogElement>('#prof');
+      profile?.close(); usage.requestPurchase();
+    }}>
+      <span className="pf-ic">{usage.canAdd ? <Timer className="i" /> : <CreditCard className="i" />}</span>
+      <span className="pf-t">{usage.canAdd ? `Teste grátis · ${usage.daysRemaining} ${usage.daysRemaining === 1 ? 'dia restante' : 'dias restantes'}` : 'Teste encerrado · Liberar lançamentos'}<br /><span className="adm-sub">Acesso vitalício · R$ 19,90</span></span>
+      <ChevronRight className="i chev" />
+    </Button>, profileSlot
+  )}</>;
 }

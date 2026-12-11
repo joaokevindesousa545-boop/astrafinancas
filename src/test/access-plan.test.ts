@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACCESS_PLAN, trialEndsAt, trialIsActive, paymentIsConfirmed } from "@/lib/access-plan";
+import { ACCESS_PLAN, trialEndsAt, trialIsActive, paymentIsConfirmed, financeUsage } from "@/lib/access-plan";
 
 describe("Preço confirmado do acesso", () => {
   it("custa R$ 19,90", () => {
@@ -29,5 +29,25 @@ describe("Preço confirmado do acesso", () => {
   it("só confirma acesso vitalício quando o pagamento está pago", () => {
     expect(paymentIsConfirmed("paid")).toBe(true);
     expect(paymentIsConfirmed("unpaid")).toBe(false);
+  });
+
+  it('mantém o app aberto após os 3 dias, bloqueando apenas novos lançamentos', () => {
+    const expiresAt = trialEndsAt('2026-12-08T20:13:00Z');
+    expect(financeUsage({ lifetime: false, trialStarted: true, expiresAt }, Date.parse('2026-12-11T20:13:00Z'))).toEqual({ canOpen: true, canAdd: false, daysRemaining: 0 });
+  });
+
+  it('informa os dias restantes no teste de 3 dias', () => {
+    const access = { lifetime: false, trialStarted: true, expiresAt: trialEndsAt('2026-12-08T20:13:00Z') };
+    expect(financeUsage(access, Date.parse('2026-12-08T20:13:00Z')).daysRemaining).toBe(3);
+    expect(financeUsage(access, Date.parse('2026-12-09T20:13:00Z')).daysRemaining).toBe(2);
+    expect(financeUsage(access, Date.parse('2026-12-10T20:13:00Z')).daysRemaining).toBe(1);
+  });
+
+  it('libera novos lançamentos com acesso vitalício mesmo após o prazo', () => {
+    expect(financeUsage({ lifetime: true, trialStarted: true, expiresAt: 0 }, 1000)).toEqual({ canOpen: true, canAdd: true, daysRemaining: 0 });
+  });
+
+  it('não abre nem libera lançamentos antes da escolha inicial', () => {
+    expect(financeUsage({ lifetime: false, trialStarted: false, expiresAt: 0 }, 1000)).toEqual({ canOpen: false, canAdd: false, daysRemaining: 0 });
   });
 });

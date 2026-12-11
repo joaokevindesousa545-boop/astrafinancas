@@ -1,0 +1,3 @@
+ALTER POLICY "read own or admin contas" ON public.docs USING (owner = (SELECT auth.uid()) OR (parent = 'contas' AND (SELECT public.has_role((SELECT auth.uid()), 'admin'::public.app_role))));
+ALTER POLICY "insert own" ON public.docs WITH CHECK (owner = (SELECT auth.uid()) AND ((path LIKE ('data/users/' || (SELECT auth.uid())::text || '/%') AND (SELECT public.has_finance_access())) OR path = ('contas/' || (SELECT auth.uid())::text)));
+ALTER POLICY "update own" ON public.docs USING (owner = (SELECT auth.uid()) AND (path = ('contas/' || (SELECT auth.uid())::text) OR (SELECT public.has_finance_access()))) WITH CHECK (owner = (SELECT auth.uid()) AND (path = ('contas/' || (SELECT auth.uid())::text) OR (SELECT public.has_finance_access())));

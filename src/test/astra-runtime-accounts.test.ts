@@ -5,12 +5,16 @@ const mocks = vi.hoisted(() => ({
   upsert: vi.fn(async () => ({ error: null })),
   set: vi.fn(async () => undefined),
   from: vi.fn(),
+  access: vi.fn(async () => ({ allowed: true })),
+  get: vi.fn(async (_path: string): Promise<{ path: string; data: Record<string, unknown> } | undefined> => undefined),
+  remove: vi.fn(async () => undefined),
 }));
 
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: { from: mocks.from },
 }));
 vi.mock('@/lib/access.functions', () => ({
+  getFinanceAccess: mocks.access,
   grantFinanceLifetime: vi.fn(),
   listFinanceLifetime: vi.fn(),
 }));
@@ -18,10 +22,10 @@ vi.mock('@/lib/astra-device-store', () => ({
   createDeviceStore: () => ({
     migrated: async () => true,
     close: async () => undefined,
-    get: async () => undefined,
+    get: mocks.get,
     collection: async () => [],
     set: mocks.set,
-    delete: async () => undefined,
+    delete: mocks.remove,
   }),
 }));
 
@@ -33,6 +37,9 @@ beforeEach(() => {
   mocks.upsert.mockClear();
   mocks.set.mockClear();
   mocks.from.mockReset();
+  mocks.access.mockReset(); mocks.access.mockResolvedValue({ allowed: true });
+  mocks.get.mockReset(); mocks.get.mockResolvedValue(undefined);
+  mocks.remove.mockClear();
   mocks.from.mockImplementation((table: string) => {
     if (table !== 'docs') throw new Error('Unexpected table');
     return { upsert: mocks.upsert };
@@ -56,6 +63,47 @@ describe('Cadastro on-line e lançamentos no aparelho', () => {
     await db.doc(`data/users/${user.id}/ledger/items/lancamento-teste`).set({ desc: 'Somente local', cents: 100 });
     expect(mocks.upsert).toHaveBeenCalledTimes(1);
     expect(mocks.set).toHaveBeenCalledTimes(2);
+    runtime.dispose();
+  });
+
+  it('bloqueia novos lançamentos após o teste sem gravar dados', async () => {
+    mocks.access.mockResolvedValue({ allowed: false });
+    const purchase = vi.fn();
+    const runtime = await installAstraRuntime(user, vi.fn(), purchase);
+    runtime.activate();
+    const api = Reflect.get(window, 'claude') as { use: (key: string) => Promise<{ doc: (path: string) => { set: (data: Record<string, unknown>) => Promise<void> } }> };
+    const db = await api.use('db');
+    await expect(db.doc(`data/users/${user.id}/ledger/items/new`).set({ cents: 100 })).rejects.toThrow('Seu teste terminou');
+    expect(mocks.set).not.toHaveBeenCalled();
+    expect(purchase).toHaveBeenCalledTimes(1);
+    runtime.dispose();
+  });
+
+  it('permite consultar, editar, confirmar e excluir lançamentos existentes após o teste', async () => {
+    mocks.access.mockResolvedValue({ allowed: false });
+    const path = `data/users/${user.id}/ledger/items/existing`;
+    mocks.get.mockResolvedValue({ path, data: { cents: 100, paid: false } });
+    const runtime = await installAstraRuntime(user, vi.fn());
+    runtime.activate();
+    const api = Reflect.get(window, 'claude') as { use: (key: string) => Promise<{ doc: (path: string) => { get: () => Promise<{ exists: boolean }>; set: (data: Record<string, unknown>) => Promise<void>; delete: () => Promise<void> } }> };
+    const db = await api.use('db'); const ref = db.doc(path);
+    expect((await ref.get()).exists).toBe(true);
+    await ref.set({ cents: 200, paid: false });
+    await ref.set({ cents: 200, paid: true });
+    await ref.delete();
+    expect(mocks.set).toHaveBeenCalledTimes(2);
+    expect(mocks.remove).toHaveBeenCalledWith(path);
+    expect(mocks.access).not.toHaveBeenCalled();
+    runtime.dispose();
+  });
+
+  it('consulta o acesso confirmado antes de salvar um novo lançamento', async () => {
+    const runtime = await installAstraRuntime(user, vi.fn()); runtime.activate();
+    const api = Reflect.get(window, 'claude') as { use: (key: string) => Promise<{ doc: (path: string) => { set: (data: Record<string, unknown>) => Promise<void> } }> };
+    const db = await api.use('db'); const path = `data/users/${user.id}/ledger/items/paid`;
+    await db.doc(path).set({ cents: 1990 });
+    expect(mocks.access).toHaveBeenCalledTimes(1);
+    expect(mocks.set).toHaveBeenCalledWith(path, { cents: 1990 });
     runtime.dispose();
   });
 });

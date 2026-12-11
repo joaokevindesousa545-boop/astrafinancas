@@ -22,3 +22,7 @@
 - [x] Implementar checkout e liberação por compra verificada, com separação entre teste e produção e rejeição de assinatura falsa.
 - [x] Concluir Pix sem cálculo automático de impostos e validar o formulário de pagamento de ponta a ponta na conta de teste (tela de bloqueio → modal → opção Pix sem erro).
 - [ ] Receber dinheiro real — depende de concluir a ativação da conta em Pagamentos; depois disso, validar uma compra Pix real de ponta a ponta.
+## Aviso no Perfil e fim do teste
+- [x] Mover o aviso e a compra para o Perfil, sem faixa fixa no topo; conferido em 414 × 765.
+- [x] Manter o app acessível após o teste e bloquear somente novos lançamentos até acesso vitalício confirmado; preservar leitura dos dados antigos e cadastro da empresa.
+- [x] Validar dias restantes, expiração, abertura do Pix, consultas, edição, confirmação e remoção do aviso com acesso vitalício; 34 testes passaram. Liberação vitalícia testada na conta temporária sem cobrança real, e dados de teste removidos.

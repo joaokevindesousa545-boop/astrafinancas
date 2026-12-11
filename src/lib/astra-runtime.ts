@@ -1,10 +1,10 @@
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { createDeviceStore, type AstraData, type AstraDocument } from '@/lib/astra-device-store';
-import { grantFinanceLifetime, listFinanceLifetime } from '@/lib/access.functions';
+import { getFinanceAccess, grantFinanceLifetime, listFinanceLifetime } from '@/lib/access.functions';
 import type { Json } from '@/integrations/supabase/types';
 
-export async function installAstraRuntime(user: User, onSignOut: () => void) {
+export async function installAstraRuntime(user: User, onSignOut: () => void, onPurchaseRequired: () => void = () => {}) {
   const store = createDeviceStore(user.id);
   try {
     if (!await store.migrated()) {
@@ -49,6 +49,15 @@ export async function installAstraRuntime(user: User, onSignOut: () => void) {
       get: () => getDoc(path),
       onSnapshot: (callback: (value: Awaited<ReturnType<typeof getDoc>>) => void, error?: (value: { code: string }) => void) => listen(() => getDoc(path), callback, error),
       set: async (data: AstraData) => {
+        if (path.startsWith(`data/users/${user.id}/ledger/items/`) && !await store.get(path)) {
+          const token = import.meta.env['VITE_PAYMENTS_CLIENT_TOKEN'];
+          const environment = token?.startsWith('pk_live_') ? 'live' : 'sandbox';
+          const access = await getFinanceAccess({ data: { environment } });
+          if (!access.allowed) {
+            onPurchaseRequired();
+            throw new Error('Seu teste terminou. Libere o acesso vitalício para adicionar lançamentos.');
+          }
+        }
         // Only the small account registration stays online so the owner can find it;
         // ledger documents remain exclusively on this device.
         if (path === `contas/${user.id}`) {

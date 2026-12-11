@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { createFinanceCheckout, getFinanceAccess, startFinanceTrial, verifyFinancePayment } from '@/lib/access.functions';
 import { getStripe, getStripeEnvironment } from '@/lib/stripe';
 import { supabase } from '@/integrations/supabase/client';
-import { trialIsActive } from '@/lib/access-plan';
+import { financeUsage } from '@/lib/access-plan';
+import { FinanceUsageContext } from '@/lib/finance-access-context';
 
 type Access = { allowed: boolean; lifetime: boolean; trialStarted: boolean; expiresAt: number; serverNow: number };
 
@@ -90,10 +91,8 @@ export function FinanceAccessGate({ children }: { children: ReactNode }) {
     window.addEventListener('focus', onFocus);
     return () => { window.clearInterval(id); window.removeEventListener('focus', onFocus); };
   }, [access, refresh]);
-  const allowed = !!access && (access.lifetime || trialIsActive(access.expiresAt, now));
-  const trial = !!access && !access.lifetime && allowed;
-  const days = access ? Math.max(0, Math.ceil((access.expiresAt - now) / 86400000)) : 0;
-  const pay = () => { setError(''); setCheckout(true); };
+  const usage = access ? financeUsage(access, now) : null;
+  const pay = useCallback(() => { setError(''); setCheckout(true); }, []);
   const chooseTrial = async () => {
     setBusy(true); setError('');
     try {
@@ -105,7 +104,7 @@ export function FinanceAccessGate({ children }: { children: ReactNode }) {
   };
 
   return <>
-    {allowed ? <div className={trial ? 'access-trial-app' : ''}>{children}</div> :
+    {access && usage?.canOpen ? <FinanceUsageContext.Provider value={{ canAdd: usage.canAdd, lifetime: access.lifetime, daysRemaining: usage.daysRemaining, requestPurchase: pay }}>{children}</FinanceUsageContext.Provider> :
       <main className="astra-bg flex min-h-dvh items-center justify-center px-5 py-8">
         <section className="access-glass w-full max-w-sm p-7 text-center">
           <img src="/astrafinancas-icon-192.png" alt="" className="mx-auto mb-4 h-16 w-16 rounded-2xl" />
@@ -125,10 +124,6 @@ export function FinanceAccessGate({ children }: { children: ReactNode }) {
           </div>
         </section>
       </main>}
-    {trial && <div className="access-glass fixed inset-x-0 top-0 z-40 flex h-12 items-center justify-between gap-3 rounded-none px-4">
-      <span className="text-sm text-foreground">Teste grátis · {days} {days === 1 ? 'dia restante' : 'dias restantes'}</span>
-      <Button className="access-button" size="icon" aria-label="Comprar acesso vitalício por R$ 19,90" title="Comprar acesso vitalício por R$ 19,90" onClick={pay}><CreditCard /></Button>
-    </div>}
     {checkout && <div className="checkout-overlay fixed inset-0 z-50 flex items-center justify-center bg-background/70 backdrop-blur-xl">
       <section role="dialog" aria-modal="true" aria-label="Pagamento Pix" className="access-glass access-modal checkout-modal max-w-2xl">
         <div className="checkout-head">

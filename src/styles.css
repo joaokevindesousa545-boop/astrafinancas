@@ -256,4 +256,3 @@ html.astra-solid {
   --access-rim: oklch(1 0 0 / .18);
 }
 html.astra-solid .access-glass { backdrop-filter: none; }
-.access-trial-app iframe { top: 48px; height: calc(100% - 48px); }

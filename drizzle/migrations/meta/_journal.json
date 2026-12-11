@@ -22,6 +22,13 @@
       "when": 1796681009737,
       "tag": "0002_allow_manual_lifetime_access_without_trial",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797020070567,
+      "tag": "0003_keep_owned_finance_data_accessible_after_trial",
+      "breakpoints": true
     }
   ]
 }
