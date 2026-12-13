@@ -26,3 +26,9 @@
 - [x] Mover o aviso e a compra para o Perfil, sem faixa fixa no topo; conferido em 414 × 765.
 - [x] Manter o app acessível após o teste e bloquear somente novos lançamentos até acesso vitalício confirmado; preservar leitura dos dados antigos e cadastro da empresa.
 - [x] Validar dias restantes, expiração, abertura do Pix, consultas, edição, confirmação e remoção do aviso com acesso vitalício; 34 testes passaram. Liberação vitalícia testada na conta temporária sem cobrança real, e dados de teste removidos.
+
+## Visual do gráfico e botão de adicionar
+- [x] Remover as duas linhas na parte inferior do gráfico (a linha da base no nível 0 e a linha acima do rodapé).
+- [x] Melhorar o gráfico: barras mais largas e arredondadas com brilho suave, linhas de grade mais discretas e destaque mais suave no mês selecionado.
+- [x] Deixar o botão de adicionar azul Facebook, mais firme e satisfatório ao tocar.
+- [x] Conferir no celular em 394 px: sem linhas na base, botão azul com ícone branco, 38 testes passaram.
