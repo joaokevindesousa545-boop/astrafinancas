@@ -638,6 +638,21 @@ html.solid .tile{background:#111!important}
 html.solid .bgp-t{background:#000!important}
 html.solid .bgp-t i{display:none}
 html.solid dialog::backdrop{background:rgba(0,0,0,.6);-webkit-backdrop-filter:none;backdrop-filter:none}
+/* categorias em grade organizada, data "Hoje", botão de adicionar premium */
+.cchips{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:212px;overflow-y:auto;padding:2px;scrollbar-width:none}
+.cchips::-webkit-scrollbar{display:none}
+.cchip{min-height:42px;padding:0 10px;border-radius:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.dwrap{position:relative}
+.dwrap .dtoday{display:none;position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none;font:600 16px var(--font);color:var(--text)}
+.dwrap.is-today .dtoday{display:block}
+.dwrap.is-today input::-webkit-datetime-edit{color:transparent}
+.dwrap.is-today input{color:transparent}
+.fab{background:radial-gradient(120% 90% at 30% 15%,rgba(255,248,215,.98),rgba(255,214,102,.92) 45%,rgba(226,160,20,.9))!important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 -6px 14px rgba(170,105,0,.28),0 0 0 6px rgba(245,194,66,.16),0 16px 34px -10px rgba(217,154,0,.75)!important;animation:fabGlow 3.2s ease-in-out infinite;transition:transform .35s var(--spring)}
+.fab::before{content:"";position:absolute;inset:-7px;border-radius:50%;border:1.5px solid rgba(245,194,66,.45);animation:fabRing 3.2s ease-out infinite;pointer-events:none}
+.fab:active{transform:scale(.88) rotate(90deg)!important}
+@keyframes fabGlow{50%{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 -6px 14px rgba(170,105,0,.28),0 0 0 9px rgba(245,194,66,.1),0 20px 40px -10px rgba(217,154,0,.9)}}
+@keyframes fabRing{0%{transform:scale(.9);opacity:.9}70%,100%{transform:scale(1.35);opacity:0}}
+@media (prefers-reduced-motion:reduce){.fab,.fab::before{animation:none}}
 @media (max-width:360px){.grp-h{grid-template-columns:minmax(0,1fr) auto!important}}
 </style>
 <script>try{if(localStorage.getItem('astra-transparent')==='0')document.documentElement.classList.add('solid')}catch(e){}</script>
@@ -782,7 +797,7 @@ html.solid dialog::backdrop{background:rgba(0,0,0,.6);-webkit-backdrop-filter:no
       <div class="field"><label for="f-val">Valor</label>
         <input id="f-val" class="input" inputmode="numeric" placeholder="R$ 0,00" maxlength="18" enterkeyhint="next"></div>
       <div class="field"><div class="lbl"><label for="f-date" style="min-height:0">Data</label><button type="button" class="link" data-act="nodate">Sem data</button></div>
-        <input id="f-date" class="input" type="date"></div>
+        <div class="dwrap"><input id="f-date" class="input" type="date"><span class="dtoday" aria-hidden="true">Hoje</span></div></div>
     </div>
     <div class="field" id="f-rep-w"><label for="f-rep">Repetir até o mês</label>
       <select id="f-rep" class="input"><option value="1">Não repetir</option></select></div>
@@ -1148,8 +1163,7 @@ function renderChart(T) {
   box.innerHTML = '<div class="yaxis">' + yax + '</div><div class="plot">' + gl + '<div class="cols" style="--n:' + n + '">' + cols + '</div><div class="tip" id="tip" hidden></div></div><div class="xaxis' + (n > 8 ? ' dense' : '') + '" style="--n:' + n + '">' + xs + '</div>' + tbl;
   S.anim = false;
   const ud = S.items.filter(i => !i.date).length;
-  foot.innerHTML = '<ul class="lg"><li><i class="dot r" aria-hidden="true"></i>Receitas</li><li><i class="dot e" aria-hidden="true"></i>Despesas</li>' + (series.some(s => s.fut) ? '<li><i class="dot o" aria-hidden="true"></i>Em aberto</li>' : '') + '<li class="u">valores em R$</li></ul>'
-    + (ud && hasSel ? '<button type="button" class="sdlink" data-act="sd">' + ud + (ud === 1 ? ' item sem data' : ' itens sem data') + ' ›</button>' : '');
+  foot.innerHTML = (ud && hasSel ? '<button type="button" class="sdlink" data-act="sd">' + ud + (ud === 1 ? ' item sem data' : ' itens sem data') + ' ›</button>' : '');
 }
 
 /* três cartões lado a lado: Receitas e Despesas abrem a lista logo abaixo; o Saldo é só leitura */
@@ -1494,6 +1508,7 @@ function openSheet(id) {
   if (!it) syncDesc();
   $('#f-val').value = it ? num(it.cents) : '';
   $('#f-date').value = it ? it.date : (S.sel && S.sel !== 'sd' && S.sel !== curYm() ? S.sel + '-01' : today());
+  paintToday();
   repOpts(); S.catEdit = false;
   const grp = it && it.series ? seriesFrom(it) : [];
   $('#f-scope-w').hidden = grp.length < 2; $('#f-scope').value = 'all';
@@ -1513,7 +1528,8 @@ $('#f-val').addEventListener('input', e => {
   e.target.value = d ? num(parseInt(d, 10)) : '';
   balPreview();
 });
-$('#f-date').addEventListener('input', balPreview);
+const paintToday = () => $('.dwrap').classList.toggle('is-today', $('#f-date').value === today());
+$('#f-date').addEventListener('input', () => { paintToday(); balPreview(); });
 $('#f-date').addEventListener('change', () => { balPreview(); repOpts(); });
 function repOpts() {
   const d = $('#f-date').value, m = validDate(d) ? +d.slice(5, 7) : 0, sel = $('#f-rep');
@@ -1795,7 +1811,7 @@ document.addEventListener('click', async e => {
     syncDesc(); markCat();
     if (!same && !S.editId) $('#f-val').focus();
   }
-  else if (a === 'nodate') { $('#f-date').value = ''; balPreview(); repOpts(); }
+  else if (a === 'nodate') { $('#f-date').value = ''; paintToday(); balPreview(); repOpts(); }
   else if (a === 'del') onDelete();
   else if (a === 'reload') location.reload();
   else if (a === 'prof') openProf();
