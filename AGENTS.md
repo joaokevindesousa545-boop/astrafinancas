@@ -62,4 +62,4 @@ edited screen must follow it:
 
 - Keep the onboarding start timestamp in device settings and backups, and never renew it on profile visits — the presentation shortcut expires consistently across reopening and restoration.
 
-- Keep summary amounts at their normal readable font size and expand the card grid when values overflow; never shrink or abbreviate the financial totals to fit.
+- Keep the three summary cards side by side; shrink an amount only as much as needed to keep the full value inside its card, never abbreviating it.

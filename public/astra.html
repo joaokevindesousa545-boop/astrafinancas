@@ -203,12 +203,6 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 /* ---------- três cartões: receitas, despesas e saldo ---------- */
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 0}
 .trio:empty{display:none}
-.trio.roomy{grid-template-columns:repeat(2,minmax(0,1fr))}
-.trio.roomy .kp.sal{grid-column:1/-1}
-.trio.stacked{grid-template-columns:minmax(0,1fr)}
-.trio.stacked .kp.sal{grid-column:auto}
-.trio.stacked .kv{max-width:100%;white-space:normal;flex-wrap:wrap}
-.trio.stacked .kv b{min-width:0;overflow-wrap:anywhere}
 .kp{--kc:var(--text-2);--kb:var(--nt1);display:grid;grid-template-rows:auto 1fr auto;gap:8px;min-width:0;min-height:108px;padding:13px 12px 11px;border:0;border-radius:var(--r-tile);text-align:left;color:var(--text);font:inherit;
   background:radial-gradient(140% 100% at 0% 0%,var(--sheen),transparent 58%),var(--g1);box-shadow:var(--shadow);transition:transform .35s var(--spring),box-shadow .3s}
 .kp.inc{--kc:var(--pos);--kb:var(--pos-tint)}
@@ -219,7 +213,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .kp-h{display:flex;align-items:center;gap:7px;min-width:0;font:700 12.5px/1.1 var(--font);letter-spacing:.005em;color:var(--text-2)}
 .kp-i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--kb);color:var(--kc);flex:none}
 .kp-i .i{width:12px;height:12px;stroke-width:3}
-.kp-v{display:flex;align-items:flex-end;min-width:0;overflow:visible}
+.kp-v{display:flex;align-items:flex-end;min-width:0;max-width:100%;overflow:hidden}
 .kv{display:inline-flex;align-items:baseline;gap:3px;white-space:nowrap;color:var(--kc);font:800 22px/1.1 var(--font-d);letter-spacing:-.025em;font-variant-numeric:tabular-nums;transform-origin:left center}
 .kv small{font-size:.62em;font-weight:700;letter-spacing:0;opacity:.9}
 .kv .ks{font-style:normal;font-size:.8em;margin-right:1px}
@@ -1176,22 +1170,19 @@ function renderChart(T) {
 /* três cartões lado a lado: Receitas e Despesas abrem a lista logo abaixo; o Saldo é só leitura */
 const kvHtml = (c, sign) => '<span class="kv">' + (sign ? '<i class="ks" aria-hidden="true">' + sign + '</i>' : '') + '<small>R$</small><b data-c="' + Math.abs(c) + '">' + num(c) + '</b></span>';
 
-/* Mantém os valores completos e legíveis: aumenta o espaço dos cartões em vez de diminuir a letra. */
+/* Mantém os três cartões lado a lado: o valor só diminui o necessário para ficar inteiro dentro do cartão. */
 function fitKpis() {
-  const trio = $('#trio');
-  if (!trio || !trio.clientWidth) return;
-  trio.classList.remove('roomy', 'stacked');
-  const boxes = [...trio.querySelectorAll('.kp-v')];
+  const boxes = [...document.querySelectorAll('#trio .kp-v')];
   boxes.forEach(box => {
     const el = box.firstElementChild, b = el && el.querySelector('b');
-    if (!el) return;
-    el.style.fontSize = '';
+    if (!el || !box.clientWidth) return;
     if (b) b.textContent = num(+b.dataset.c);
-    box.removeAttribute('title');
+    el.style.fontSize = '';
+    let fs = parseFloat(getComputedStyle(el).fontSize), guard = 0;
+    while (el.scrollWidth > box.clientWidth && fs > 12 && guard++ < 40) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
   });
-  const overflows = () => boxes.some(box => box.scrollWidth > box.clientWidth + 1);
-  if (overflows()) trio.classList.add('roomy');
-  if (overflows()) trio.classList.add('stacked');
+  const els = [...document.querySelectorAll('#trio .kp-v > .kv:not(.mask)')];
+  if (els.length > 1) { const m = Math.min(...els.map(e => parseFloat(getComputedStyle(e).fontSize))); els.forEach(e => { e.style.fontSize = m + 'px'; }); }
 }
 
 const HIDE = k => localStorage.getItem('astra-hide-' + k) === '1';
