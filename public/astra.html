@@ -999,7 +999,7 @@ const cmp = (a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt
 const perOf = it => ymOf(it.date) || 'sd';
 const eff = (type, c) => (type === 'receita' ? c : -c);
 /* lançamento em aberto/agendado: data depois de hoje (dia local); conta sozinho quando o dia chega */
-const isPend = it => !!it.date && it.date.slice(0, 7) >= curYm() && !it.paid;
+const isPend = it => !!it.date && it.date > today() && !it.paid;
 const saldoOf = per => S.items.reduce((a, it) => a + (perOf(it) === per && !isPend(it) ? eff(it.type, it.cents) : 0), 0);
 
 /* linha do tempo: do primeiro mês com lançamento até o último (sempre inclui o mês atual); mínimo de 6 e máximo de 12 meses no gráfico */
@@ -1158,7 +1158,7 @@ function renderChart(T) {
     return '<button type="button" class="col' + (isSel ? ' sel' : '') + (s.fut ? ' fut' : '') + '" style="--hi:' + hh(s.inc) + ';--he:' + hh(s.exp) + ';--i:' + i + '" data-act="month" data-m="' + s.ym + '" data-i="' + i + '" aria-pressed="' + isSel + '" aria-label="' + mLong(s.ym) + (s.fut ? ' (em aberto)' : '') + ': receitas ' + brl(s.inc) + ', despesas ' + brl(s.exp) + '"><span class="bar r">' + lab('inc') + '</span><span class="bar e">' + lab('exp') + '</span></button>';
   }).join('');
   let si = series.findIndex(s => s.ym === sel); if (si < 0) si = n - 1;
-  const xs = series.map((s, i) => { const p = s.ym.split('-'), on = hasSel && s.ym === sel; return '<span class="' + (on ? 'sel ' : '') + (i % 2 !== si % 2 ? 'alt' : '') + '"><b>' + MES3[+p[1] - 1] + '</b><em>' + (i === 0 || p[1] === '01' ? '’' + p[0].slice(2) : '&nbsp;') + '</em></span>'; }).join('');
+  const xs = series.map((s, i) => { const p = s.ym.split('-'), on = hasSel && s.ym === sel; return '<span class="' + (on ? 'sel ' : '') + (i % 2 !== si % 2 ? 'alt' : '') + '"><b>' + MES3[+p[1] - 1] + '</b><em>' + '&nbsp;' + '</em></span>'; }).join('');
   const tbl = '<div class="sr"><table><caption>Receitas e despesas por mês</caption><thead><tr><th scope="col">Mês</th><th scope="col">Receitas</th><th scope="col">Despesas</th><th scope="col">Saldo</th></tr></thead><tbody>' + series.map(s => '<tr><th scope="row">' + mLong(s.ym) + '</th><td>' + brl(s.inc) + '</td><td>' + brl(s.exp) + '</td><td>' + brl(s.inc - s.exp) + '</td></tr>').join('') + '</tbody></table></div>';
   box.className = 'mchart' + (hasSel ? ' has-sel' : '') + (S.anim ? ' anim' : '');
   box.innerHTML = '<div class="yaxis">' + yax + '</div><div class="plot">' + gl + '<div class="cols" style="--n:' + n + '">' + cols + '</div><div class="tip" id="tip" hidden></div></div><div class="xaxis' + (n > 8 ? ' dense' : '') + '" style="--n:' + n + '">' + xs + '</div>' + tbl;
@@ -1187,7 +1187,7 @@ function fitKpis() {
     const shrink = () => {
       el.style.fontSize = '';
       let fs = parseFloat(getComputedStyle(el).fontSize), guard = 0;
-      while (box.scrollWidth > box.clientWidth + 0.5 && fs > 8 && guard++ < 60) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+      while (box.scrollWidth > box.clientWidth - 2 && fs > 8 && guard++ < 60) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
     };
     shrink();
   });
@@ -1585,7 +1585,7 @@ $('#form').addEventListener('submit', async e => {
     S.q = ''; $('#q').value = ''; S.searchOpen = false;
     render();
     if (prev) toast('Alterações salvas' + (date ? '' : ' · sem data'));
-    else toast((data.type === 'receita' ? 'Receita adicionada' : 'Despesa adicionada') + (date ? '' : ' sem data') + '. Toque no círculo para confirmar e contabilizar.', false, 5600);
+    else toast((data.type === 'receita' ? 'Receita adicionada' : 'Despesa adicionada') + (date ? '' : ' sem data') + (date && date > today() ? '. Toque no círculo para confirmar e contabilizar.' : ' e já contabilizada.'), false, 5600);
   } catch (ex) {
     setBusy(false); ferr('Não foi possível salvar. Tente de novo.');
   }
@@ -1870,6 +1870,7 @@ mc.addEventListener('focusout', hideTip);
 let fitT = 0;
 window.addEventListener('resize', () => { cancelAnimationFrame(fitT); fitT = requestAnimationFrame(fitKpis); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitKpis).catch(() => {});
+if (window.ResizeObserver) { let kw = 0; new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width); if (w !== kw) { kw = w; cancelAnimationFrame(fitT); fitT = requestAnimationFrame(fitKpis); } }).observe(document.getElementById('trio')); }
 
 /* ---------- data ---------- */
 /* o proprietário lê a lista de contas; ninguém mais abre essa coleção */
