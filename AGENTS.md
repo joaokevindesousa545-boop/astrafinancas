@@ -61,3 +61,5 @@ edited screen must follow it:
 - Push small, focused commits to the synced branch so the change lands back in Lovable.
 
 - Keep the onboarding start timestamp in device settings and backups, and never renew it on profile visits — the presentation shortcut expires consistently across reopening and restoration.
+
+- Keep summary amounts at their normal readable font size and expand the card grid when values overflow; never shrink or abbreviate the financial totals to fit.

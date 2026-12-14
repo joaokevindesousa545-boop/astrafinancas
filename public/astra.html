@@ -203,6 +203,12 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 /* ---------- três cartões: receitas, despesas e saldo ---------- */
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 0}
 .trio:empty{display:none}
+.trio.roomy{grid-template-columns:repeat(2,minmax(0,1fr))}
+.trio.roomy .kp.sal{grid-column:1/-1}
+.trio.stacked{grid-template-columns:minmax(0,1fr)}
+.trio.stacked .kp.sal{grid-column:auto}
+.trio.stacked .kv{max-width:100%;white-space:normal;flex-wrap:wrap}
+.trio.stacked .kv b{min-width:0;overflow-wrap:anywhere}
 .kp{--kc:var(--text-2);--kb:var(--nt1);display:grid;grid-template-rows:auto 1fr auto;gap:8px;min-width:0;min-height:108px;padding:13px 12px 11px;border:0;border-radius:var(--r-tile);text-align:left;color:var(--text);font:inherit;
   background:radial-gradient(140% 100% at 0% 0%,var(--sheen),transparent 58%),var(--g1);box-shadow:var(--shadow);transition:transform .35s var(--spring),box-shadow .3s}
 .kp.inc{--kc:var(--pos);--kb:var(--pos-tint)}
@@ -1170,30 +1176,22 @@ function renderChart(T) {
 /* três cartões lado a lado: Receitas e Despesas abrem a lista logo abaixo; o Saldo é só leitura */
 const kvHtml = (c, sign) => '<span class="kv">' + (sign ? '<i class="ks" aria-hidden="true">' + sign + '</i>' : '') + '<small>R$</small><b data-c="' + Math.abs(c) + '">' + num(c) + '</b></span>';
 
-/* 1.235.006,89 -> "1,2 mi" (só usado quando nem o menor tamanho de letra deixa o valor inteiro caber) */
-function compact(c) {
-  const r = Math.abs(c) / 100;
-  const f = (v, u) => String(v >= 100 ? Math.round(v) : Math.round(v * 10) / 10).replace('.', ',') + u;
-  return r >= 1e9 ? f(r / 1e9, ' bi') : r >= 1e6 ? f(r / 1e6, ' mi') : f(r / 1e3, ' mil');
-}
-
-/* valores grandes encolhem até caber no cartão; se ainda assim não couberem, aparecem abreviados (o valor exato fica no nome acessível e na dica) */
+/* Mantém os valores completos e legíveis: aumenta o espaço dos cartões em vez de diminuir a letra. */
 function fitKpis() {
-  document.querySelectorAll('#trio .kp-v').forEach(box => {
+  const trio = $('#trio');
+  if (!trio || !trio.clientWidth) return;
+  trio.classList.remove('roomy', 'stacked');
+  const boxes = [...trio.querySelectorAll('.kp-v')];
+  boxes.forEach(box => {
     const el = box.firstElementChild, b = el && el.querySelector('b');
-    if (!el || !box.clientWidth) return;
-    const full = b ? +b.dataset.c : 0;
-    if (b) b.textContent = num(full); box.removeAttribute('title');
-    const shrink = () => {
-      el.style.fontSize = '';
-      let fs = parseFloat(getComputedStyle(el).fontSize), guard = 0;
-      while (box.scrollWidth > box.clientWidth - 2 && fs > 17 && guard++ < 60) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
-    };
-    shrink();
+    if (!el) return;
+    el.style.fontSize = '';
+    if (b) b.textContent = num(+b.dataset.c);
+    box.removeAttribute('title');
   });
-  /* os três valores ficam do mesmo tamanho: usa a menor letra que coube */
-  const els = [...document.querySelectorAll('#trio .kp-v > .kv:not(.mask)')];
-  if (els.length > 1) { const m = Math.min(...els.map(e => parseFloat(getComputedStyle(e).fontSize))); els.forEach(e => { e.style.fontSize = m + 'px'; }); }
+  const overflows = () => boxes.some(box => box.scrollWidth > box.clientWidth + 1);
+  if (overflows()) trio.classList.add('roomy');
+  if (overflows()) trio.classList.add('stacked');
 }
 
 const HIDE = k => localStorage.getItem('astra-hide-' + k) === '1';
