@@ -32,3 +32,9 @@
 - [x] Melhorar o gráfico: barras mais largas e arredondadas com brilho suave, linhas de grade mais discretas e destaque mais suave no mês selecionado.
 - [x] Deixar o botão de adicionar azul Facebook, mais firme e satisfatório ao tocar.
 - [x] Conferir no celular em 394 px: sem linhas na base, botão azul com ícone branco, 38 testes passaram.
+
+## Perfil e exclusão de dados
+- [x] Excluir todos os dados no Perfil, confirmando ao digitar "excluir"; testado na tela.
+- [x] Perfil organizado em seções, com todos os botões do mesmo tamanho.
+- [x] Subcategorias sem a observação do lançamento.
+- [x] Arquivo de exemplos refeito sem descrição e com repetição até maio.

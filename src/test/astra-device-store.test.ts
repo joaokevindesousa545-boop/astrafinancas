@@ -56,6 +56,19 @@ describe('Lançamentos guardados no aparelho', () => {
     expect(settings['astra-intro-started']).toBe('1796083200000');
     await store.close();
   });
+  it('exclui todos os lançamentos da conta sem tocar no cadastro nem em outra conta', async () => {
+    const store = createDeviceStore('wipe'); const other = createDeviceStore('wipe-other');
+    await store.set(path('wipe', 'one'), { cents: 100 });
+    await store.set(path('wipe', 'two'), { cents: 200 });
+    await store.set('contas/wipe', { empresa: 'Loja' });
+    await other.set(path('wipe-other', 'keep'), { cents: 300 });
+    await store.clearLedger();
+    expect(await store.collection('data/users/wipe/ledger/items')).toEqual([]);
+    expect((await store.get('contas/wipe'))?.data['empresa']).toBe('Loja');
+    expect(await store.migrated()).toBe(true);
+    expect((await other.get(path('wipe-other', 'keep')))?.data['cents']).toBe(300);
+    await store.close(); await other.close();
+  });
   it('rejeita integralmente uma cópia adulterada sem gravar dados parciais', async () => {
     const store = createDeviceStore('safe');
     const backup = await store.backup({});

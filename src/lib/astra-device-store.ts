@@ -31,6 +31,13 @@ export function createDeviceStore(userId: string) {
     async collection(path: string) { return (await (await db).getAll('documents')).filter(row => row.path.slice(0, row.path.lastIndexOf('/')) === path); },
     async set(path: string, data: AstraData) { const row = { path, data }; validate(row); await (await db).put('documents', row); },
     async delete(path: string) { if (!validPath(path)) throw new Error('Lançamento inválido.'); await (await db).delete('documents', path); },
+    async clearLedger() {
+      const tx = (await db).transaction(['documents', 'meta'], 'readwrite');
+      for (const key of await tx.objectStore('documents').getAllKeys()) if (key.startsWith(`${ledger}/items/`)) await tx.objectStore('documents').delete(key);
+      // Keep the copy marker so older online entries are not brought back.
+      await tx.objectStore('meta').put(true, 'cloud-copied');
+      await tx.done;
+    },
     async backup(settings: Record<string, string>) {
       return { format: 'astra-finances-device', version: 1, userId, createdAt: new Date().toISOString(), documents: await (await db).getAll('documents'), settings };
     },

@@ -98,6 +98,11 @@ export async function installAstraRuntime(user: User, onSignOut: () => void, onP
       const result = await listFinanceLifetime({ data: { userIds: ids, environment } });
       return result.lifetimeIds;
     },
+    wipeData: async () => {
+      await store.clearLedger(); notify();
+      // Best effort: also remove older online copies so they do not return on another device.
+      try { await supabase.from('docs').delete().eq('owner', user.id).like('path', `data/users/${user.id}/ledger/items/%`); } catch { /* device data is already removed */ }
+    },
     grantLifetime: async (userId: string) => {
       await grantFinanceLifetime({ data: { userId } });
     },

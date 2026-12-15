@@ -10,23 +10,25 @@ type Runtime = Awaited<ReturnType<typeof installAstraRuntime>>;
 
 function addBackupControls(frame: HTMLIFrameElement, runtime: Runtime) {
   const doc = frame.contentDocument;
-  const list = doc?.querySelector('#prof .pf-list');
+  const list = doc?.querySelector('#pf-backup') ?? doc?.querySelector('#prof .pf-list');
   if (!doc || !list || doc.getElementById('device-backup')) return;
   const note = doc.createElement('p');
-  note.className = 'adm-sub';
+  note.className = 'pf-note';
   note.textContent = 'Lançamentos salvos neste aparelho. Ao limpar os dados do navegador ou trocar de celular, restaure uma cópia de segurança. A imagem de fundo não está incluída.';
-  list.append(note);
   const controls = doc.createElement('div');
-  controls.className = 'pf-who';
+  controls.className = 'pf-list';
   controls.id = 'device-backup';
   const status = doc.createElement('p');
-  status.className = 'adm-sub';
+  status.className = 'pf-note';
   status.setAttribute('role', 'status');
   const settings = () => Object.fromEntries(Object.keys(localStorage).filter(k => k === 'astra-cats' || k === 'astra-transparent' || k === 'astra-onboarded' || k === 'astra-intro-started' || k.startsWith('astra-hide-')).map(k => [k, localStorage.getItem(k) || '']));
   const makeButton = (name: string, path: string) => {
     const button = doc.createElement('button');
-    button.type = 'button'; button.className = 'btn-ic'; button.title = name; button.setAttribute('aria-label', name);
+    button.type = 'button'; button.className = 'pf-row';
     button.innerHTML = `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+    const icon = doc.createElement('span'); icon.className = 'pf-ic'; icon.append(...Array.from(button.childNodes));
+    const label = doc.createElement('span'); label.className = 'pf-t'; label.textContent = name;
+    button.append(icon, label);
     controls.append(button);
     return button;
   };
@@ -57,7 +59,7 @@ function addBackupControls(frame: HTMLIFrameElement, runtime: Runtime) {
     } catch (error) { status.textContent = error instanceof Error ? error.message : 'Não foi possível restaurar a cópia.'; }
     finally { upload.disabled = false; input.value = ''; }
   };
-  list.append(controls, input, status);
+  list.append(controls, input, status, note);
 }
 
 export function AstraDeviceApp({ user, onSignOut }: { user: User; onSignOut: () => void }) {
