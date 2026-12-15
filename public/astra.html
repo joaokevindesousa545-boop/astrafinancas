@@ -578,35 +578,26 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
 .row:has(>.pay)>.mid{flex:1}
 .row:has(>.pay)>.tile{flex:none}
 
-/* categorias separadas em cartões de vidro; grupos empilhados como notificações do iPhone */
-.lst{background:none!important;box-shadow:none!important;overflow:visible!important;display:flex;flex-direction:column;gap:10px}
+/* categorias e subcategorias em vidro; a lista externa fica sem desfoque para não esconder o fundo */
+.lst{background:none!important;box-shadow:none!important;overflow:visible!important;display:flex;flex-direction:column;gap:10px;margin:12px 0 18px;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .lst-h,.lst-f{border-radius:22px;background:var(--g1);box-shadow:inset 0 0 0 1px var(--rim-2),0 10px 22px -16px rgba(14,40,90,.4);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
-.lst>.it{border:0!important;border-radius:22px;background:radial-gradient(130% 80% at 0% 0%,var(--sheen),transparent 55%),var(--g1);box-shadow:inset 0 0 0 1px var(--rim-2),0 12px 22px -16px rgba(14,40,90,.45);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+.lst>.it,.lst>.grp.open>.grp-h{border:0!important;border-radius:22px;background:radial-gradient(130% 80% at 0% 0%,var(--sheen),transparent 55%),color-mix(in srgb,var(--g-solid) 62%,transparent)!important;box-shadow:inset 0 0 0 1px var(--rim-2),0 12px 22px -16px rgba(14,40,90,.45);-webkit-backdrop-filter:blur(34px) saturate(1.9)!important;backdrop-filter:blur(34px) saturate(1.9)!important}
 .lst>.it+.it,.lst>*+.it{border-top:0!important}
 .lst>.grp{position:relative;overflow:visible;margin-bottom:0;transition:margin-bottom .35s var(--ease)}
-.lst>.grp:not(.open){margin-bottom:17px}
+.lst>.grp:not(.open){margin-bottom:20px}
 .lst>.grp>.grp-h{position:relative;z-index:2;border-radius:22px;background:inherit}
-.lst>.grp::before,.lst>.grp::after{content:"";position:absolute;left:10px;right:10px;bottom:-8px;height:8px;border-radius:0 0 16px 16px;clip-path:inset(0 -20px -20px -20px);background:linear-gradient(180deg,color-mix(in srgb,var(--g-solid) 72%,transparent),color-mix(in srgb,var(--g-solid) 52%,transparent));box-shadow:0 9px 18px -12px rgba(14,40,90,.55);border:0;-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);opacity:1;z-index:1;transition:opacity .3s,transform .35s var(--ease)}
-.lst>.grp::after{left:22px;right:22px;bottom:-15px;height:7px;background:linear-gradient(180deg,color-mix(in srgb,var(--g-solid) 58%,transparent),color-mix(in srgb,var(--g-solid) 40%,transparent));opacity:.88;z-index:0}
+.lst>.grp::before,.lst>.grp::after{content:"";position:absolute;top:auto;bottom:-11px;left:12px;right:12px;height:40px;border-radius:20px;clip-path:inset(29px -20px -30px -20px);background:linear-gradient(var(--g2),var(--g2)),color-mix(in srgb,var(--g-solid) 70%,transparent);border:0;box-shadow:0 10px 18px -12px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(34px) saturate(1.9);backdrop-filter:blur(34px) saturate(1.9);opacity:1;z-index:1;transition:opacity .3s,transform .35s var(--ease)}
+.lst>.grp::after{bottom:-21px;left:26px;right:26px;clip-path:inset(30px -20px -30px -20px);background:linear-gradient(var(--g2),var(--g2)),linear-gradient(var(--g2),var(--g2)),color-mix(in srgb,var(--g-solid) 55%,transparent);opacity:.9;z-index:0}
+.lst>.grp.open{background:none!important;box-shadow:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .lst>.grp.open::before,.lst>.grp.open::after{opacity:0;transform:translateY(-10px)}
 .grp-h{grid-template-columns:38px minmax(0,1fr) auto!important}
 .grp-h .chev{display:none!important}
 .grp-h .tile{position:relative;overflow:visible}
 .stk-n{position:absolute;top:-6px;left:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;display:grid;place-items:center;font:800 11px/1 var(--font);color:var(--text);background:var(--g-bar,var(--g2));box-shadow:inset 0 0 0 1px var(--rim-2),0 3px 8px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .grp>.acc-b>.acc-i{background:none!important;display:flex;flex-direction:column;gap:8px;padding-top:8px}
-.grp>.acc-b>.acc-i>.it{border:0!important;border-radius:18px;margin:0 6px;padding-left:14px!important;background:transparent;-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 0 0 1px rgba(232,190,92,.85),0 0 10px rgba(232,190,92,.35),inset 0 0 8px rgba(232,190,92,.12)}
-.lst>.grp.open{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-.lst>.grp.open>.grp-h{background:radial-gradient(130% 80% at 0% 0%,var(--sheen),transparent 55%),var(--g1);box-shadow:inset 0 0 0 1px var(--rim-2),0 12px 22px -16px rgba(14,40,90,.45)}
-/* pilha estilo notificações do iPhone: vidro mais embaçado e camadas visíveis só embaixo */
-.lst>.it,.lst>.grp.open>.grp-h{-webkit-backdrop-filter:blur(34px) saturate(1.9)!important;backdrop-filter:blur(34px) saturate(1.9)!important;background:radial-gradient(130% 80% at 0% 0%,var(--sheen),transparent 55%),color-mix(in srgb,var(--g-solid) 62%,transparent)!important}
-.lst>.grp.open{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-.lst>.grp:not(.open){margin-bottom:20px}
-.lst>.grp::before,.lst>.grp::after{top:auto;bottom:-11px;left:12px;right:12px;height:40px;border-radius:20px;clip-path:inset(29px -20px -30px -20px);background:linear-gradient(var(--g2),var(--g2)),color-mix(in srgb,var(--g-solid) 70%,transparent);border:0;box-shadow:0 10px 18px -12px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(34px) saturate(1.9);backdrop-filter:blur(34px) saturate(1.9);opacity:1}
-.lst>.grp::after{bottom:-21px;left:26px;right:26px;clip-path:inset(30px -20px -30px -20px);background:linear-gradient(var(--g2),var(--g2)),linear-gradient(var(--g2),var(--g2)),color-mix(in srgb,var(--g-solid) 55%,transparent);opacity:.9}
-.lst>.grp.open::before,.lst>.grp.open::after{opacity:0;transform:translateY(-10px)}
-.grp>.acc-b>.acc-i>.it{-webkit-backdrop-filter:blur(34px) saturate(1.9)!important;backdrop-filter:blur(34px) saturate(1.9)!important;background:color-mix(in srgb,var(--g-solid) 45%,transparent)!important}
-/* a lista que envolve as categorias não pode ter desfoque próprio: senão o desfoque dos cartões de dentro não enxerga o fundo do app */
-.lst{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.grp>.acc-b>.acc-i>.it,.sub-lst>.it:not(.grp){border:0!important;border-radius:18px;margin:0 6px;padding-left:14px!important;background:color-mix(in srgb,var(--g-solid) 45%,transparent)!important;-webkit-backdrop-filter:blur(34px) saturate(1.9)!important;backdrop-filter:blur(34px) saturate(1.9)!important;box-shadow:inset 0 0 0 1px rgba(232,190,92,.85),0 0 10px rgba(232,190,92,.35),inset 0 0 8px rgba(232,190,92,.12)}
+.sub-lst{margin:0;padding-bottom:8px;gap:8px}
+.sub-lst>.grp>.grp-h{grid-template-columns:minmax(0,1fr) auto!important;padding-left:14px}
 /* apresentação curta e orientação do perfil */
 #intro{max-width:440px;width:calc(100% - 24px)}
 .intro{text-align:center;padding-bottom:20px}
@@ -1242,19 +1233,48 @@ function rowHtml(it, o) {
 
 const isOpen = key => !!S.open[key];
 
+function groupWhen(items) {
+  const ds = items.map(i => i.date).filter(Boolean).sort();
+  if (!ds.length) return '';
+  const a = ds[0], b = ds[ds.length - 1];
+  return a === b ? dLabel(a) : (+a.slice(8, 10)) + '–' + dLabel(b);
+}
+
 /* mesma categoria no mesmo tipo e período: um grupo que abre e fecha (acordeão) */
 function groupHtml(u, per, type, tot, idx) {
-  const inc = type === 'receita', n = u.items.length;
-  const ds = u.items.map(i => i.date).filter(Boolean).sort();
-  let when = '';
-  if (ds.length) { const a = ds[0], b = ds[ds.length - 1]; when = a === b ? dLabel(a) : (+a.slice(8, 10)) + '–' + dLabel(b); }
+  const inc = type === 'receita', n = u.items.length, when = groupWhen(u.items);
   const key = per + '|' + type + '|' + u.key, open = isOpen(key), id = 'a' + (++gid);
+  const subs = subUnitsOf(u.items);
+  const rows = subs.map((sub, j) => sub.items.length > 1
+    ? subGroupHtml(sub, key, type, tot, j)
+    : rowHtml(sub.items[0], { sub: true, i: j, tot: tot })).join('');
   return '<div class="grp acc it' + (inc ? ' inc' : '') + (open ? ' open' : '') + '" style="--i:' + Math.min(idx, 7) + '">'
     + '<button type="button" class="row grp-h" data-act="toggle" data-g="' + esc(key) + '" aria-expanded="' + open + '" aria-controls="' + id + '">'
     + '<span class="tile"' + catStyle(u.cat) + '>' + iconSvg(u.cat) + '<span class="stk-n" aria-hidden="true">' + n + '</span></span>'
     + '<span class="mid"><span class="row-t">' + esc(u.cat) + '</span><span class="row-s">' + n + ' itens' + (when ? ' · <span class="nw">' + when + '</span>' : '') + '</span></span>'
     + '<span class="vals"><span class="row-v">' + sgn(u.total, type) + '</span><span class="row-p">' + pc(u.total, tot) + '</span></span>'
     + '<span class="chev" aria-hidden="true">' + ICON('i-chev') + '</span></button>'
+    + '<div class="acc-b" id="' + id + '"><div class="acc-i"><div class="lst sub-lst">' + rows + '</div></div></div></div>';
+}
+
+/* subcategorias repetidas formam outra pilha; o total fica na frente e cada venda abre embaixo */
+function subUnitsOf(list) {
+  const idx = {}, units = [];
+  list.forEach(it => {
+    const k = fold(it.desc);
+    if (idx[k] === undefined) { idx[k] = units.length; units.push({ key: k, desc: it.desc, items: [], total: 0 }); }
+    const u = units[idx[k]]; u.items.push(it); u.total += it.cents;
+  });
+  return units.sort((a, b) => b.total - a.total || a.desc.localeCompare(b.desc));
+}
+
+function subGroupHtml(u, parentKey, type, tot, idx) {
+  const inc = type === 'receita', n = u.items.length, when = groupWhen(u.items);
+  const key = parentKey + '|sub|' + u.key, open = isOpen(key), id = 'a' + (++gid);
+  return '<div class="grp sub-grp acc it' + (inc ? ' inc' : '') + (open ? ' open' : '') + '" style="--i:' + Math.min(idx, 7) + '">'
+    + '<button type="button" class="row grp-h" data-act="toggle" data-g="' + esc(key) + '" aria-expanded="' + open + '" aria-controls="' + id + '">'
+    + '<span class="mid"><span class="row-t">' + esc(u.desc) + '</span><span class="row-s">' + n + ' itens' + (when ? ' · <span class="nw">' + when + '</span>' : '') + '</span></span>'
+    + '<span class="vals"><span class="row-v">' + sgn(u.total, type) + '</span><span class="row-p">' + pc(u.total, tot) + '</span></span></button>'
     + '<div class="acc-b" id="' + id + '"><div class="acc-i">' + u.items.map((it, j) => rowHtml(it, { sub: true, i: j, tot: tot })).join('') + '</div></div></div>';
 }
 
