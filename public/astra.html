@@ -778,7 +778,7 @@ html.solid dialog::backdrop{background:rgba(0,0,0,.6);-webkit-backdrop-filter:no
 <button class="fab" id="fab" data-act="new" type="button" aria-label="Novo lançamento"><svg class="i"><use href="#i-plus"/></svg></button>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<dialog id="intro" aria-labelledby="intro-title"><div class="adm intro"><img class="mark" src="/astrafinancas-icon-512.png" alt="" aria-hidden="true" style="border-radius:22%;object-fit:cover"><h2 id="intro-title">Bem-vindo ao Astra Finanças</h2><p>Organize as receitas e despesas da sua empresa em poucos passos.</p><div class="intro-list"><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-plus"/></svg></span><div><b>Adicione seus lançamentos</b><span>Use o botão + para cadastrar receitas e despesas.</span></div></div><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-check"/></svg></span><div><b>Confirme para contabilizar</b><span>Depois de salvar, toque no círculo ao lado do lançamento para confirmar.</span></div></div><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-image"/></svg></span><div><b>Escolha o fundo do app</b><span>No Perfil, adicione uma imagem ou um vídeo de sua preferência.</span></div></div></div><button type="button" class="btn btn-primary" data-act="introclose">Começar</button></div></dialog>
+<dialog id="intro" aria-labelledby="intro-title"><div class="adm intro"><img class="mark" src="/astrafinancas-icon-512.png" alt="" aria-hidden="true" style="border-radius:22%;object-fit:cover"><h2 id="intro-title">Bem-vindo ao Astra Finanças</h2><p>Organize as receitas e despesas da sua empresa em poucos passos.</p><div class="intro-list"><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-plus"/></svg></span><div><b>Adicione seus lançamentos</b><span>Use o botão + para cadastrar receitas e despesas.</span></div></div><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-check"/></svg></span><div><b>Confirme lançamentos futuros</b><span>Hoje e datas passadas já entram confirmados. Para datas futuras, toque no círculo para confirmar.</span></div></div><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-image"/></svg></span><div><b>Escolha o fundo do app</b><span>No Perfil, adicione uma imagem ou um vídeo de sua preferência.</span></div></div></div><button type="button" class="btn btn-primary" data-act="introclose">Começar</button></div></dialog>
 
 <dialog id="catd" aria-labelledby="catd-t"><div class="adm" style="padding-bottom:20px"><h2 id="catd-t" style="margin:6px 0 12px">Editar categoria</h2><input id="cd-name" class="input" maxlength="40" placeholder="Nome da categoria" style="width:100%;margin-bottom:14px"><div style="display:flex;gap:10px"><button type="button" class="btn btn-ghost pf-danger" style="flex:1" data-act="catdel">Excluir</button><button type="button" class="btn btn-primary" style="flex:1" data-act="catsave">Salvar</button></div><p class="adm-sub" style="margin:12px 0 0">Ao excluir, os lançamentos dela vão para "Outros".</p></div></dialog>
 <dialog id="sheet" data-type="despesa" aria-labelledby="sheet-title">
@@ -1002,6 +1002,8 @@ const perOf = it => ymOf(it.date) || 'sd';
 const eff = (type, c) => (type === 'receita' ? c : -c);
 /* lançamento em aberto/agendado: data depois de hoje (dia local); conta sozinho quando o dia chega */
 const isPend = it => !!it.date && it.date > today() && !it.paid;
+/* hoje e datas passadas já nascem confirmados; uma confirmação antecipada de data futura é preservada */
+const paidOnSave = (date, previous) => !!date && date <= today() ? true : previous ? !!previous.paid : false;
 const saldoOf = per => S.items.reduce((a, it) => a + (perOf(it) === per && !isPend(it) ? eff(it.type, it.cents) : 0), 0);
 
 /* linha do tempo: do primeiro mês com lançamento até o último (sempre inclui o mês atual); mínimo de 6 e máximo de 12 meses no gráfico */
@@ -1545,7 +1547,7 @@ $('#form').addEventListener('submit', async e => {
   if (date && !validDate(date)) return ferr('Data inválida.', '#f-date');
   if (!COL) return ferr('Sem conexão com o banco de dados. Tente de novo.');
   const prev = S.editId ? S.items.find(i => i.id === S.editId) : null;
-  const data = { type: S.type, desc: desc, cents: cents, date: date || '', cat: cat, note: note, paid: prev ? !!prev.paid : false, createdAt: prev ? prev.createdAt : Date.now() };
+  const data = { type: S.type, desc: desc, cents: cents, date: date || '', cat: cat, note: note, paid: paidOnSave(date, prev), createdAt: prev ? prev.createdAt : Date.now() };
   ferr(''); setBusy(true);
   try {
     const rep = +$('#f-rep').value || 1;
@@ -1557,7 +1559,7 @@ $('#form').addEventListener('submit', async e => {
         const ym = addMonths(date.slice(0, 7), k), last = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate();
         const nd = ym + '-' + pad(Math.min(dd, last)), old = grp[k];
         if (k >= rep) { await COL.doc(old.id).delete(); continue; }
-        const row = Object.assign({}, data, { date: nd, series: prev.series, paid: old ? !!old.paid : false, createdAt: old ? old.createdAt : data.createdAt + k });
+        const row = Object.assign({}, data, { date: nd, series: prev.series, paid: paidOnSave(nd, old), createdAt: old ? old.createdAt : data.createdAt + k });
         if (old) await COL.doc(old.id).set(row); else await COL.add(row);
       }
     } else if (prev && prev.series && !grp) await COL.doc(prev.id).set(data);
@@ -1567,7 +1569,8 @@ $('#form').addEventListener('submit', async e => {
       if (prev) await COL.doc(prev.id).set(Object.assign({}, data, { series: sid }));
       for (let k = prev ? 1 : 0; k < rep; k++) {
         const ym = addMonths(date.slice(0, 7), k), last = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate();
-        await COL.add(Object.assign({}, data, { date: ym + '-' + pad(Math.min(dd, last)), series: sid, createdAt: data.createdAt + k }));
+        const nd = ym + '-' + pad(Math.min(dd, last));
+        await COL.add(Object.assign({}, data, { date: nd, series: sid, paid: paidOnSave(nd, null), createdAt: data.createdAt + k }));
       }
     } else if (!prev) await COL.add(data);
     setBusy(false); closeSheet();

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 const html = readFileSync(resolve(process.cwd(), 'public/astra.html'), 'utf8');
 const apps: JSDOM[] = [];
 
-function openAstra(saved: Record<string, string> = {}, signedIn = false, now = Date.now()) {
+function openAstra(saved: Record<string, string> = {}, signedIn = false, now = Date.now(), writes: Array<Record<string, unknown>> = []) {
   const errors: Error[] = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => errors.push(error));
@@ -34,7 +34,7 @@ function openAstra(saved: Record<string, string> = {}, signedIn = false, now = D
           },
           get: async () => snapshot,
           doc: (id: string) => documentRef(id),
-          add: async () => ({ id: 'new' }),
+          add: async (data: Record<string, unknown>) => { writes.push(data); return { id: 'new' }; },
         });
         const documentRef = (_id: string) => ({
           collection,
@@ -126,5 +126,62 @@ describe('Apresentação e aparência do Astra', () => {
     expect(painted).toContain('.lst>.it');
     expect(painted).toContain('.lst>.grp.open>.grp-h');
     expect(painted).toContain('.grp>.acc-b>.acc-i>.it');
+  });
+});
+
+describe('Confirmação automática por data', () => {
+  const dateFromToday = (offset: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() + offset);
+    const pad = (value: number) => String(value).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  };
+
+  async function saveEntry(dom: JSDOM, date: string, repeat = 1) {
+    await settled();
+    dom.window.document.querySelector<HTMLButtonElement>('#fab')?.click();
+    const category = dom.window.document.querySelector<HTMLInputElement>('#f-cat');
+    const value = dom.window.document.querySelector<HTMLInputElement>('#f-val');
+    const dateInput = dom.window.document.querySelector<HTMLInputElement>('#f-date');
+    const repeatInput = dom.window.document.querySelector<HTMLSelectElement>('#f-rep');
+    if (!category || !value || !dateInput || !repeatInput) throw new Error('Formulário não abriu');
+    category.value = 'Vendas';
+    value.value = '1000';
+    dateInput.value = date;
+    dateInput.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    repeatInput.value = String(repeat);
+    dom.window.document.querySelector('#form')?.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+    await settled();
+  }
+
+  it('confirma automaticamente um lançamento de hoje', async () => {
+    const writes: Array<Record<string, unknown>> = [];
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), writes);
+    await saveEntry(dom, dateFromToday(0));
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({ date: dateFromToday(0), paid: true });
+    expect(errors).toEqual([]);
+  });
+
+  it('confirma automaticamente um lançamento de data passada', async () => {
+    const writes: Array<Record<string, unknown>> = [];
+    const { dom } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), writes);
+    await saveEntry(dom, dateFromToday(-1));
+    expect(writes[0]).toMatchObject({ date: dateFromToday(-1), paid: true });
+  });
+
+  it('mantém um lançamento futuro sem confirmação', async () => {
+    const writes: Array<Record<string, unknown>> = [];
+    const { dom } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), writes);
+    await saveEntry(dom, dateFromToday(1));
+    expect(writes[0]).toMatchObject({ date: dateFromToday(1), paid: false });
+  });
+
+  it('confirma só o lançamento de hoje ao repetir para os próximos meses', async () => {
+    const writes: Array<Record<string, unknown>> = [];
+    const { dom } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), writes);
+    await saveEntry(dom, dateFromToday(0), 3);
+    expect(writes).toHaveLength(3);
+    expect(writes.map(entry => entry['paid'])).toEqual([true, false, false]);
   });
 });
