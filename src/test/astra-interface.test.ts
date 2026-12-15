@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 const html = readFileSync(resolve(process.cwd(), 'public/astra.html'), 'utf8');
 const apps: JSDOM[] = [];
 
-function openAstra(saved: Record<string, string> = {}, signedIn = false, now = Date.now(), writes: Array<Record<string, unknown>> = []) {
+function openAstra(saved: Record<string, string> = {}, signedIn = false, now = Date.now(), writes: Array<Record<string, unknown>> = [], stored: Array<{ id: string; data: Record<string, unknown> }> = [], sets: Array<{ id: string; data: Record<string, unknown> }> = []) {
   const errors: Error[] = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => errors.push(error));
@@ -26,7 +26,7 @@ function openAstra(saved: Record<string, string> = {}, signedIn = false, now = D
       window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
       window.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); this.dispatchEvent(new window.Event('close')); };
       if (signedIn) {
-        const snapshot = { docs: [], metadata: { fromCache: false } };
+        const snapshot = { docs: stored.map(row => ({ id: row.id, exists: true, data: () => ({ ...row.data }) })), metadata: { fromCache: false } };
         const collection = () => ({
           onSnapshot(callback: (value: typeof snapshot) => void) {
             queueMicrotask(() => callback(snapshot));
@@ -36,11 +36,11 @@ function openAstra(saved: Record<string, string> = {}, signedIn = false, now = D
           doc: (id: string) => documentRef(id),
           add: async (data: Record<string, unknown>) => { writes.push(data); return { id: 'new' }; },
         });
-        const documentRef = (_id: string) => ({
+        const documentRef = (id: string) => ({
           collection,
           get: async () => ({ exists: true, data: () => ({ imported: true }), metadata: { fromCache: false } }),
           onSnapshot: () => () => {},
-          set: async () => {},
+          set: async (data: Record<string, unknown>) => { sets.push({ id, data }); },
           delete: async () => {},
         });
         Object.defineProperty(window, 'claude', { value: {
@@ -183,5 +183,25 @@ describe('Confirmação automática por data', () => {
     await saveEntry(dom, dateFromToday(0), 3);
     expect(writes).toHaveLength(3);
     expect(writes.map(entry => entry['paid'])).toEqual([true, false, false]);
+  });
+
+  it('exclui uma categoria com lançamento, que vai para Outros', async () => {
+    const sets: Array<{ id: string; data: Record<string, unknown> }> = [];
+    const entry = { type: 'despesa', desc: 'Aula', cents: 1000, date: dateFromToday(0), cat: 'Cursos', note: '', paid: true, createdAt: 1 };
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], [{ id: 'a', data: entry }], sets);
+    const doc = dom.window.document;
+    const chip = () => doc.querySelector<HTMLButtonElement>('#cat-chips [data-c="Cursos"]');
+    await settled();
+    doc.querySelector<HTMLButtonElement>('#fab')?.click();
+    doc.querySelector<HTMLButtonElement>('#cat-ed')?.click();
+    expect(chip()?.dataset['act']).toBe('catmod');
+    chip()?.click();
+    expect(doc.querySelector('#cd-info')?.textContent).toContain('1 lançamento vai');
+    doc.querySelector<HTMLButtonElement>('#cd-del')?.click();
+    await settled();
+    expect(sets).toHaveLength(1);
+    expect(sets[0]).toMatchObject({ id: 'a', data: { cat: 'Outros', cents: 1000, paid: true } });
+    expect(chip()).toBeNull();
+    expect(errors).toEqual([]);
   });
 });

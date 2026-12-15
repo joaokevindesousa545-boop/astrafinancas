@@ -644,6 +644,27 @@ html.solid dialog::backdrop{background:rgba(0,0,0,.6);-webkit-backdrop-filter:no
 .cchips{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:212px;overflow-y:auto;padding:2px;scrollbar-width:none}
 .cchips::-webkit-scrollbar{display:none}
 .cchip{min-height:42px;padding:0 10px;border-radius:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.cat-ed{flex:none;display:grid;place-items:center;width:34px;height:34px;margin:-7px -2px -7px 0;padding:0;border:0;border-radius:50%;background:var(--g2);box-shadow:inset 0 0 0 1px var(--rim-2);color:var(--text-2);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);transition:background-color .2s,color .2s,transform .3s var(--spring)}
+.cat-ed:active{transform:scale(.92)}
+.cat-ed .i{width:16px;height:16px}
+.cat-ed[aria-pressed="true"]{background:var(--acc-btn,var(--btn));color:#fff;box-shadow:none}
+.cat-hint{margin:8px 2px 2px;font-size:12.5px;line-height:1.35;color:var(--text-3)}
+.cchips.editing .cchip{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 8px 0 12px;text-align:left;border-style:dashed}
+.cchips.editing .cchip span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cchips.editing .cchip .i{width:14px;height:14px;opacity:.7}
+#catd{margin:14vh auto auto;width:calc(100% - 32px);max-width:380px;border-radius:28px}
+.catd-h{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 14px}
+.catd-h h2{margin:0}
+#catd .adm::before{display:none}
+.catd-l{display:block;margin:0 2px 6px;font-size:13px;font-weight:700;color:var(--text-2)}
+.catd-f{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}
+.catd-f .btn-ic{width:52px;height:52px}
+.catd-f .btn-ic .i{width:22px;height:22px}
+.catd-f .btn-ic:disabled{opacity:.35}
+.catd-del{color:var(--danger)}
+.catd-ok{background:var(--acc-btn,var(--btn));color:#fff;box-shadow:none}
+html.solid .cat-ed{-webkit-backdrop-filter:none;backdrop-filter:none;background:#000}
+html.solid .cat-ed[aria-pressed="true"],html.solid .catd-ok{background:var(--acc-btn,var(--btn))!important}
 .dwrap{position:relative}
 .dwrap .dtoday{display:none;position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none;font:600 16px var(--font);color:var(--text)}
 .dwrap.is-today .dtoday{display:block}
@@ -722,6 +743,8 @@ html.solid dialog::backdrop{background:rgba(0,0,0,.6);-webkit-backdrop-filter:no
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
 <symbol id="i-today" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.2"/></symbol>
 <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.3"/><path d="M3.5 19v-1a4.5 4.5 0 0 1 4.5-4.5h3A4.5 4.5 0 0 1 15.5 18v1M15.8 4.9a3.3 3.3 0 0 1 0 6.2M20.5 19v-1a4.5 4.5 0 0 0-3-4.2"/></symbol>
@@ -780,7 +803,7 @@ html.solid dialog::backdrop{background:rgba(0,0,0,.6);-webkit-backdrop-filter:no
 
 <dialog id="intro" aria-labelledby="intro-title"><div class="adm intro"><img class="mark" src="/astrafinancas-icon-512.png" alt="" aria-hidden="true" style="border-radius:22%;object-fit:cover"><h2 id="intro-title">Bem-vindo ao Astra Finanças</h2><p>Organize as receitas e despesas da sua empresa em poucos passos.</p><div class="intro-list"><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-plus"/></svg></span><div><b>Adicione seus lançamentos</b><span>Use o botão + para cadastrar receitas e despesas.</span></div></div><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-check"/></svg></span><div><b>Confirme lançamentos futuros</b><span>Hoje e datas passadas já entram confirmados. Para datas futuras, toque no círculo para confirmar.</span></div></div><div class="intro-item"><span class="pf-ic"><svg class="i"><use href="#i-image"/></svg></span><div><b>Escolha o fundo do app</b><span>No Perfil, adicione uma imagem ou um vídeo de sua preferência.</span></div></div></div><button type="button" class="btn btn-primary" data-act="introclose">Começar</button></div></dialog>
 
-<dialog id="catd" aria-labelledby="catd-t"><div class="adm" style="padding-bottom:20px"><h2 id="catd-t" style="margin:6px 0 12px">Editar categoria</h2><input id="cd-name" class="input" maxlength="40" placeholder="Nome da categoria" style="width:100%;margin-bottom:14px"><div style="display:flex;gap:10px"><button type="button" class="btn btn-ghost pf-danger" style="flex:1" data-act="catdel">Excluir</button><button type="button" class="btn btn-primary" style="flex:1" data-act="catsave">Salvar</button></div><p class="adm-sub" style="margin:12px 0 0">Ao excluir, os lançamentos dela vão para "Outros".</p></div></dialog>
+<dialog id="catd" aria-labelledby="catd-t"><div class="adm" style="padding:18px"><div class="catd-h"><h2 id="catd-t">Editar categoria</h2><button type="button" class="x" style="margin:0" data-act="catno" aria-label="Fechar" title="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div><label class="catd-l" for="cd-name">Nome</label><input id="cd-name" class="input" maxlength="40" placeholder="Nome da categoria" enterkeyhint="done" autocomplete="off"><p class="adm-sub" id="cd-info" style="margin:10px 2px 0"></p><div class="catd-f"><button type="button" class="btn-ic catd-del" id="cd-del" data-act="catdel" aria-label="Excluir categoria" title="Excluir categoria"><svg class="i"><use href="#i-trash"/></svg></button><button type="button" class="btn-ic catd-ok" data-act="catsave" aria-label="Salvar nome" title="Salvar nome"><svg class="i"><use href="#i-check"/></svg></button></div></div></dialog>
 <dialog id="sheet" data-type="despesa" aria-labelledby="sheet-title">
   <form id="form" class="sheet" novalidate autocomplete="off">
     <div class="sheet-h">
@@ -791,8 +814,9 @@ html.solid dialog::backdrop{background:rgba(0,0,0,.6);-webkit-backdrop-filter:no
       <button type="button" data-act="type" data-t="despesa" aria-pressed="true"><span class="sg" aria-hidden="true"><svg class="i"><use href="#i-minus"/></svg></span>Despesa</button>
       <button type="button" data-act="type" data-t="receita" aria-pressed="false"><span class="sg" aria-hidden="true"><svg class="i"><use href="#i-plus"/></svg></span>Receita</button>
     </div>
-    <div class="field"><div class="lbl"><label for="f-cat" style="min-height:0">Categoria</label><button type="button" class="link" data-act="catedit" aria-label="Editar categorias">✎</button></div>
+    <div class="field"><div class="lbl"><label for="f-cat" style="min-height:0">Categoria</label><button type="button" class="cat-ed" id="cat-ed" data-act="catedit" aria-label="Editar categorias" title="Editar categorias" aria-pressed="false"><svg class="i"><use href="#i-pen"/></svg></button></div>
       <div class="cchips" id="cat-chips" role="group" aria-label="Categorias"></div>
+      <p class="cat-hint" id="cat-hint" hidden>Toque em uma categoria para mudar o nome ou excluir.</p>
       <input id="f-cat" class="input" maxlength="40" placeholder="Ou digite uma categoria nova" enterkeyhint="next"></div>
     <div class="field"><label for="f-desc">Subcategoria</label>
       <input id="f-desc" class="input" maxlength="80" placeholder="Ex.: Assinatura Lovable" enterkeyhint="next"></div>
@@ -1451,7 +1475,11 @@ function catList(type) {
 }
 function fillCats() {
   const cur = fold($('#f-cat').value.trim());
-  $('#cat-chips').innerHTML = catList(S.type).map(c => '<button type="button" class="cchip" data-act="' + (S.catEdit ? 'catmod' : 'pickcat') + '" data-c="' + esc(c) + '" aria-pressed="' + (!!cur && fold(c) === cur) + '">' + esc(c) + (S.catEdit ? ' ✎' : '') + '</button>').join('');
+  const ed = !!S.catEdit, box = $('#cat-chips'), tog = $('#cat-ed');
+  box.classList.toggle('editing', ed); $('#cat-hint').hidden = !ed;
+  tog.setAttribute('aria-pressed', String(ed)); tog.innerHTML = ICON(ed ? 'i-check' : 'i-pen');
+  tog.setAttribute('aria-label', ed ? 'Concluir edição das categorias' : 'Editar categorias'); tog.title = ed ? 'Concluir' : 'Editar categorias';
+  box.innerHTML = catList(S.type).map(c => '<button type="button" class="cchip" data-act="' + (ed ? 'catmod' : 'pickcat') + '" data-c="' + esc(c) + '"' + (ed ? ' aria-label="Editar categoria ' + esc(c) + '"' : '') + ' aria-pressed="' + (!!cur && fold(c) === cur) + '">' + (ed ? '<span>' + esc(c) + '</span>' + ICON('i-pen') : esc(c)) + '</button>').join('');
 }
 function markCat() {
   const cur = fold($('#f-cat').value.trim());
@@ -1700,6 +1728,8 @@ function openProf() {
 const wipeOk = () => $('#wipe-in').value.trim().toLowerCase() === 'excluir';
 $('#wipe-in').addEventListener('input', () => { $('#wipe-go').disabled = !wipeOk(); });
 $('#wipe').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$('#catd').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$('#cd-name').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#catd [data-act="catsave"]').click(); } });
 async function wipeAll() {
   const go = $('#wipe-go');
   if (!wipeOk() || go.disabled) return;
@@ -1801,19 +1831,30 @@ document.addEventListener('click', async e => {
   else if (a === 'close') closeSheet();
   else if (a === 'type') setType(t.dataset.t);
   else if (a === 'catedit') { S.catEdit = !S.catEdit; fillCats(); }
-  else if (a === 'catmod') { S.catOld = t.dataset.c; $('#cd-name').value = S.catOld; $('#catd').showModal(); $('#cd-name').focus(); }
+  else if (a === 'catmod') {
+    S.catOld = t.dataset.c; $('#cd-name').value = S.catOld;
+    const cnt = S.items.filter(i => fold(i.cat) === fold(S.catOld)).length, locked = fold(S.catOld) === 'outros' && cnt > 0;
+    $('#cd-del').disabled = locked;
+    $('#cd-info').textContent = locked ? '“Outros” tem lançamentos e por isso não pode ser excluída. Você pode mudar o nome.' : cnt ? 'Ao excluir, ' + (cnt === 1 ? '1 lançamento vai' : cnt + ' lançamentos vão') + ' para “Outros”.' : 'Nenhum lançamento usa esta categoria.';
+    $('#catd').showModal();
+  }
+  else if (a === 'catno') $('#catd').close();
   else if (a === 'catsave' || a === 'catdel') {
     const old = S.catOld; if (!old) { $('#catd').close(); return; }
     const n = a === 'catdel' ? '' : $('#cd-name').value.trim();
     if (a === 'catsave' && !n) { toast('Digite um nome para a categoria', true); return; }
     $('#catd').close();
+    if (n === old) return;
     const X = CATX(); X.hidden = X.hidden || []; X.extra = (X.extra || []).filter(c => fold(c) !== fold(old));
-    X.hidden.push(fold(old)); if (n) { X.hidden = X.hidden.filter(k => k !== fold(n)); X.extra.push(n); }
+    X.hidden.push(fold(old)); if (n) { X.hidden = X.hidden.filter(k => k !== fold(n)); X.extra = X.extra.filter(c => fold(c) !== fold(n)); X.extra.push(n); }
     setCATX(X);
-    const to = n || 'Outros';
-    for (const it of S.items.filter(i => fold(i.cat) === fold(old))) { const d = Object.assign({}, it); delete d.id; d.cat = to; try { await COL.doc(it.id).set(d); } catch (e) {} }
+    const to = n || 'Outros', moved = {}; let fail = 0;
+    for (const it of S.items.filter(i => fold(i.cat) === fold(old))) { const d = Object.assign({}, it); delete d.id; d.cat = to; try { await COL.doc(it.id).set(d); moved[it.id] = 1; } catch (e) { fail++; } }
+    /* a lista pode ainda não ter recebido a última gravação: aplica aqui para a categoria sumir na hora */
+    S.items.forEach(i => { if (moved[i.id]) i.cat = to; });
     if (fold($('#f-cat').value.trim()) === fold(old)) $('#f-cat').value = n;
-    fillCats(); render(); toast(n ? 'Categoria renomeada' : 'Categoria excluída');
+    fillCats(); render();
+    toast(fail ? 'Não foi possível mover todos os lançamentos. Tente de novo.' : n ? 'Categoria renomeada' : 'Categoria excluída', !!fail);
   }
   else if (a === 'pickcat') {
     const c = t.dataset.c, same = fold($('#f-cat').value.trim()) === fold(c);
@@ -1973,6 +2014,7 @@ function startLedger(db) {
     if (!snap.metadata || !snap.metadata.fromCache) { clearTimeout(timer); S.slow = false; }
     legacySettle();
     render();
+    if (sheet.open) fillCats();
     maybeIntro();
   }, e => {
     clearTimeout(timer); S.err = (e && e.code) || 'unavailable'; S.ready = true; render();
