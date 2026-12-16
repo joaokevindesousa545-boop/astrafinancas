@@ -27,14 +27,22 @@ function openAstra(saved: Record<string, string> = {}, signedIn = false, now = D
       window.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); this.dispatchEvent(new window.Event('close')); };
       if (signedIn) {
         const snapshot = { docs: stored.map(row => ({ id: row.id, exists: true, data: () => ({ ...row.data }) })), metadata: { fromCache: false } };
+        const watchers: Array<(value: typeof snapshot) => void> = [];
         const collection = () => ({
           onSnapshot(callback: (value: typeof snapshot) => void) {
+            watchers.push(callback);
             queueMicrotask(() => callback(snapshot));
             return () => {};
           },
           get: async () => snapshot,
           doc: (id: string) => documentRef(id),
-          add: async (data: Record<string, unknown>) => { writes.push(data); return { id: 'new' }; },
+          add: async (data: Record<string, unknown>) => {
+            writes.push(data);
+            const id = `new${writes.length}`;
+            snapshot.docs.push({ id, exists: true, data: () => ({ ...data }) });
+            watchers.forEach(run => run(snapshot));
+            return { id };
+          },
         });
         const documentRef = (id: string) => ({
           collection,
@@ -153,6 +161,17 @@ describe('Confirmação automática por data', () => {
     dom.window.document.querySelector('#form')?.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
     await settled();
   }
+
+  it('mantém Receitas fechada após um lançamento e termina no valor novo', async () => {
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true);
+    await saveEntry(dom, dateFromToday(0));
+    const card = dom.window.document.querySelector('#trio .kp[data-act="sec"]');
+    expect(card?.getAttribute('aria-expanded')).toBe('false');
+    await new Promise(resolve => setTimeout(resolve, 1200));
+    const shown = [...dom.window.document.querySelectorAll('#trio .kp:not(.none) .kv b')].map(node => node.textContent);
+    expect(shown).toEqual(['10,00', '10,00']);
+    expect(errors).toEqual([]);
+  });
 
   it('confirma automaticamente um lançamento de hoje', async () => {
     const writes: Array<Record<string, unknown>> = [];

@@ -227,6 +227,11 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .kp.none .kv{color:var(--text-3)}
 .kp.sal.flash .kv{animation:pop .8s var(--ease)}
 @keyframes pop{0%{transform:scale(1)}28%{transform:scale(1.16)}100%{transform:scale(1)}}
+.kp.bump{--bd:1;animation:kbump .95s var(--spring)}
+.kp.bump.dn{--bd:-1}
+.kp.bump .kv{animation:kroll .75s cubic-bezier(.2,.9,.25,1.2)}
+@keyframes kbump{0%{transform:perspective(700px) rotateX(0deg) scale(1)}28%{transform:perspective(700px) rotateX(calc(var(--bd)*16deg)) translateY(calc(var(--bd)*-6px)) scale(1.05)}62%{transform:perspective(700px) rotateX(calc(var(--bd)*-6deg)) scale(.99)}100%{transform:perspective(700px) rotateX(0deg) scale(1)}}
+@keyframes kroll{0%{transform:perspective(420px) rotateX(calc(var(--bd)*-82deg)) translateY(calc(var(--bd)*12px));opacity:0}60%{transform:perspective(420px) rotateX(calc(var(--bd)*12deg));opacity:1}100%{transform:perspective(420px) rotateX(0deg);opacity:1}}
 .trio.anim .kp{animation:rise .65s var(--ease) backwards;animation-delay:calc(var(--i)*80ms + 120ms)}
 .sk-kp{background:linear-gradient(90deg,var(--g2),var(--g3),var(--g2));background-size:200% 100%;animation:sk 1.3s linear infinite}
 .sk-kp::after{display:none}
@@ -978,7 +983,7 @@ const S = {
   sel: null,          /* 'AAAA-MM' do mês aberto, ou 'sd' (lançamentos sem data) */
   winStart: null,     /* primeiro mês do gráfico */
   back: null,         /* mês de onde se foi para "sem data" */
-  open: {}, flash: false, drawnSel: null, liveSel: undefined, headSel: undefined,
+  open: {}, bump: null, drawnSel: null, liveSel: undefined, headSel: undefined,
   editId: null, type: 'despesa', descAuto: true, armed: false, armT: 0, series: [],
   owner: false,       /* só o proprietário do app vê o painel de contas e a visualização no celular */
   uid: null,          /* id da conta de quem está usando (os dados de cada um ficam em data/users/<id>) */
@@ -1204,10 +1209,12 @@ function fitKpis() {
   boxes.forEach(box => {
     const el = box.firstElementChild, b = el && el.querySelector('b');
     if (!el || !box.clientWidth) return;
-    if (b) b.textContent = num(+b.dataset.c);
+    const fin = b ? num(+b.dataset.c) : '', fr = b && b.dataset.f != null ? num(+b.dataset.f) : fin;
+    if (b) b.textContent = fr.length > fin.length ? fr : fin;
     el.style.fontSize = '';
     let fs = parseFloat(getComputedStyle(el).fontSize), guard = 0;
     while (el.scrollWidth > box.clientWidth && fs > 12 && guard++ < 40) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+    if (b) b.textContent = b.dataset.f != null ? (b.dataset.cur || fr) : fin;
   });
   const els = [...document.querySelectorAll('#trio .kp-v > .kv:not(.mask)')];
   if (els.length > 1) { const m = Math.min(...els.map(e => parseFloat(getComputedStyle(e).fontSize))); els.forEach(e => { e.style.fontSize = m + 'px'; }); }
@@ -1217,6 +1224,46 @@ const HIDE = k => localStorage.getItem('astra-hide-' + k) === '1';
 const MASK = '<span class="kv mask">R$ •••••</span>';
 const EYE = k => '<span class="eye" role="button" tabindex="0" data-act="eye" data-k="' + k + '" aria-label="' + (HIDE(k) ? 'Mostrar valor' : 'Ocultar valor') + '" title="' + (HIDE(k) ? 'Mostrar valor' : 'Ocultar valor') + '"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (HIDE(k) ? '<path d="M3 3l18 18"/>' : '') + '</svg></span>';
 const canPay = it => !!it.date && it.date.slice(0, 7) >= curYm();
+/* totais do período, iguais aos mostrados nos três cartões */
+function trioTotals(per) {
+  const list = S.items.filter(it => perOf(it) === per);
+  const fut = per !== 'sd' && per > curYm() && list.some(isPend);
+  const real = fut ? list : list.filter(i => !isPend(i));
+  const receita = sum(real, 'receita'), despesa = sum(real, 'despesa');
+  return { receita, despesa, saldo: receita - despesa };
+}
+/* depois de salvar: o número gira em 3D e conta do valor antigo até o novo, sem abrir a lista */
+function bumpTrio(per) {
+  const B = S.bump; if (!B || B.per !== per) return null;
+  const D = 950, now = performance.now(), tot = trioTotals(per), keys = ['receita', 'despesa', 'saldo'];
+  if (!B.start) {
+    if (Date.now() - B.t > 6000) { S.bump = null; return null; }
+    if (!keys.some(k => B.from[k] !== tot[k])) return null;
+    B.start = now; B.fresh = true;
+  }
+  let still = false; try { still = bgReduced(); } catch (e) {}
+  if (still || now - B.start >= D) { S.bump = null; return null; }
+  const gen = B.gen = (B.gen || 0) + 1, cls = { receita: 'inc', despesa: 'exp', saldo: 'sal' }, list = [];
+  keys.forEach(k => {
+    const from = B.from[k], to = tot[k], el = document.querySelector('#trio .kp.' + cls[k]), b = el && el.querySelector('.kv b');
+    if (!b || from === to) return;
+    const a = from * to < 0 ? 0 : Math.abs(from), z = Math.abs(to);
+    b.dataset.f = a; b.dataset.cur = num(a);
+    el.classList.add('bump', to > from ? 'up' : 'dn');
+    if (!B.fresh) { const d = '-' + Math.round(now - B.start) + 'ms'; el.style.animationDelay = d; b.parentNode.style.animationDelay = d; }
+    list.push({ b, a, z });
+  });
+  B.fresh = false;
+  const raf = window.requestAnimationFrame ? f => requestAnimationFrame(f) : f => setTimeout(f, 16);
+  const step = () => {
+    if (S.bump !== B || B.gen !== gen) return;
+    const p = Math.min(1, (performance.now() - B.start) / D), e = 1 - Math.pow(1 - p, 3);
+    list.forEach(o => { const t = num(Math.round(o.a + (o.z - o.a) * e)); o.b.dataset.cur = t; o.b.textContent = t; });
+    if (p < 1) raf(step);
+    else { S.bump = null; list.forEach(o => { delete o.b.dataset.f; delete o.b.dataset.cur; o.b.textContent = num(o.z); }); fitKpis(); }
+  };
+  return () => raf(step);
+}
 function renderTrio() {
   const box = $('#trio');
   if (!S.ready) { box.className = 'trio'; box.innerHTML = '<div class="kp sk-kp" aria-hidden="true"></div><div class="kp sk-kp" aria-hidden="true"></div><div class="kp sk-kp" aria-hidden="true"></div>'; return; }
@@ -1239,13 +1286,14 @@ function renderTrio() {
       + head + val + '<span class="kp-s">' + EYE(type) + '<span style="flex:1"></span><span class="kp-c" aria-hidden="true">' + ICON('i-chev') + '</span></span></button>';
   };
   const st = fut ? 'Agendado' : sal > 0 ? 'Positivo' : sal < 0 ? 'Negativo' : 'Zerado';
-  const saldo = '<div class="kp sal ' + balCls(sal) + (fut ? ' pend' : '') + (S.flash ? ' flash' : '') + '" style="--i:2" role="group" aria-label="Saldo, ' + balStr(sal) + ', ' + st.toLowerCase() + '">'
+  const saldo = '<div class="kp sal ' + balCls(sal) + (fut ? ' pend' : '') + '" style="--i:2" role="group" aria-label="Saldo, ' + balStr(sal) + ', ' + st.toLowerCase() + '">'
     + '<span class="kp-h"><span class="kp-i" aria-hidden="true">' + ICON('i-eq') + '</span>' + (fut ? 'Saldo previsto' : 'Saldo') + '</span>'
     + '<span class="kp-v">' + (HIDE('saldo') ? MASK : kvHtml(Math.abs(sal), sal > 0 ? '+' : sal < 0 ? '−' : '')) + '</span><span class="kp-s">' + EYE('saldo') + '</span></div>';
   box.className = 'trio' + (S.animT ? ' anim' : ''); S.animT = false;
   box.innerHTML = card('receita', inc, ti) + card('despesa', exp, te) + saldo;
-  S.flash = false;
+  const run = bumpTrio(per);
   fitKpis();
+  if (run) run();
 }
 
 /* uma linha (lançamento) — clicar abre a edição */
@@ -1577,6 +1625,8 @@ $('#form').addEventListener('submit', async e => {
   const prev = S.editId ? S.items.find(i => i.id === S.editId) : null;
   const data = { type: S.type, desc: desc, cents: cents, date: date || '', cat: cat, note: note, paid: paidOnSave(date, prev), createdAt: prev ? prev.createdAt : Date.now() };
   ferr(''); setBusy(true);
+  /* guarda os totais de antes para o número contar do valor antigo até o novo */
+  S.bump = date ? { per: date.slice(0, 7), from: trioTotals(date.slice(0, 7)), t: Date.now() } : null;
   try {
     const rep = +$('#f-rep').value || 1;
     const grp = prev && prev.series && !$('#f-scope-w').hidden && $('#f-scope').value === 'all' ? seriesFrom(prev) : null;
@@ -1602,14 +1652,14 @@ $('#form').addEventListener('submit', async e => {
       }
     } else if (!prev) await COL.add(data);
     setBusy(false); closeSheet();
-    /* mostra onde o lançamento ficou: abre o mês dele e o saldo se atualiza */
-    if (date) { S.sel = date.slice(0, 7); S.open['s:' + data.type] = true; S.flash = true; }
+    /* mostra o mês do lançamento com os cartões fechados; os valores se atualizam com movimento */
+    if (date) { S.sel = date.slice(0, 7); }
     S.q = ''; $('#q').value = ''; S.searchOpen = false;
     render();
     if (prev) toast('Alterações salvas' + (date ? '' : ' · sem data'));
     else toast((data.type === 'receita' ? 'Receita adicionada' : 'Despesa adicionada') + (date ? '' : ' sem data') + (date && date > today() ? '. Toque no círculo para confirmar e contabilizar.' : ' e já contabilizada.'), false, 5600);
   } catch (ex) {
-    setBusy(false); ferr('Não foi possível salvar. Tente de novo.');
+    S.bump = null; setBusy(false); ferr('Não foi possível salvar. Tente de novo.');
   }
 });
 
