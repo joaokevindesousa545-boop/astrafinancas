@@ -598,8 +598,8 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
 .grp-h .chev{display:none!important}
 .grp-h .tile{position:relative;overflow:visible}
 .stk-n{position:absolute;top:-6px;left:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;display:grid;place-items:center;font:800 11px/1 var(--font);color:var(--text);background:var(--g-bar,var(--g2));box-shadow:inset 0 0 0 1px var(--rim-2),0 3px 8px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.grp>.acc-b>.acc-i{background:none!important;display:flex;flex-direction:column;gap:8px;padding-top:8px}
-.grp>.acc-b>.acc-i>.it{border:0!important;border-radius:18px;margin:0 6px;padding-left:14px!important;background:transparent;-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 0 0 1px rgba(232,190,92,.85),0 0 10px rgba(232,190,92,.35),inset 0 0 8px rgba(232,190,92,.12)}
+.grp>.acc-b>.acc-i{background:none!important;display:flex;flex-direction:column;gap:8px;padding:10px 0 0}
+.grp>.acc-b>.acc-i>.it{border:0!important;border-radius:18px;margin:0;padding-left:14px!important;background:transparent;-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 0 0 1px var(--rim-2)}
 .lst>.grp.open{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 .lst>.grp.open>.grp-h{background:radial-gradient(130% 80% at 0% 0%,var(--sheen),transparent 55%),var(--g1);box-shadow:inset 0 0 0 1px var(--rim-2),0 12px 22px -16px rgba(14,40,90,.45)}
 /* pilha estilo notificações do iPhone: vidro mais embaçado e camadas visíveis só embaixo */
@@ -610,6 +610,12 @@ dialog::backdrop{background:rgba(8,16,36,.14);-webkit-backdrop-filter:blur(6px);
 .lst>.grp::after{bottom:-21px;left:26px;right:26px;clip-path:inset(30px -20px -30px -20px);background:linear-gradient(var(--g2),var(--g2)),linear-gradient(var(--g2),var(--g2)),color-mix(in srgb,var(--g-solid) 55%,transparent);opacity:.9}
 .lst>.grp.open::before,.lst>.grp.open::after{opacity:0;transform:translateY(-10px)}
 .grp>.acc-b>.acc-i>.it{-webkit-backdrop-filter:blur(34px) saturate(1.9)!important;backdrop-filter:blur(34px) saturate(1.9)!important;background:color-mix(in srgb,var(--g-solid) 45%,transparent)!important}
+/* Um único contorno dourado abraça a categoria aberta e suas subcategorias. */
+.sec>.acc-b>.acc-i{padding:0 6px}
+.lst>.grp.open{padding:10px;border-radius:30px;box-shadow:inset 0 0 0 1px var(--gold),0 0 12px var(--gold-soft),inset 0 0 12px var(--gold-soft)}
+.lst .row .tile{background:none!important;border:0;border-radius:0;box-shadow:none}
+.lst .row .tile .i{width:26px;height:26px;stroke-width:1.8;filter:drop-shadow(0 2px 4px color-mix(in srgb,currentColor 22%,transparent))}
+.grp-h .stk-n{top:-3px;left:-3px}
 /* a lista que envolve as categorias não pode ter desfoque próprio: senão o desfoque dos cartões de dentro não enxerga o fundo do app */
 .lst{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 /* apresentação curta e orientação do perfil */
