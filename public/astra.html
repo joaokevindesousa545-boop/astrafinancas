@@ -161,6 +161,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .mchart{display:grid;grid-template-columns:auto 1fr;column-gap:10px;--plot-h:190px}
 .yaxis{position:relative;height:var(--plot-h);min-width:32px}
 .yaxis span{position:absolute;right:0;transform:translateY(50%);font-size:11px;line-height:1;color:var(--text-3);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.yaxis span.ysz{position:static;display:block;height:0;overflow:hidden;visibility:hidden;transform:none;white-space:nowrap}
 .plot{position:relative;height:var(--plot-h)}
 .gl{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--hair) 12%,var(--hair) 88%,transparent);opacity:.65}
 .cols{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
@@ -1188,7 +1189,8 @@ function renderChart(T) {
   const mx = Math.max.apply(null, series.map(s => Math.max(s.exp, s.inc))), sc = niceScale(mx);
   let peak = null;
   series.forEach((s, i) => ['inc', 'exp'].forEach(k => { if (s[k] > 0 && (!peak || s[k] > series[peak.i][peak.k])) peak = { i: i, k: k }; }));
-  const yax = sc.ticks.map(v => '<span style="bottom:' + (v / sc.top * 100) + '%">' + tickLabel(v) + '</span>').join('');
+  const yax = sc.ticks.map(v => '<span style="bottom:' + (v / sc.top * 100) + '%">' + tickLabel(v) + '</span>').join('')
+    + '<span class="ysz" aria-hidden="true">' + sc.ticks.map(tickLabel).reduce((a, t) => t.length > a.length ? t : a, '') + '</span>';
   const gl = sc.ticks.filter(v => v > 0).map(v => { const p = v / sc.top * 100; return '<i class="gl" style="bottom:calc(' + p + '% - ' + (p >= 100 ? 1 : 0) + 'px)"></i>'; }).join('');
   const hh = v => (v / (sc.top * 100) * 100).toFixed(2);
   const cols = series.map((s, i) => {
@@ -1219,7 +1221,7 @@ function fitKpis() {
     if (b) b.textContent = fr.length > fin.length ? fr : fin;
     el.style.fontSize = '';
     let fs = parseFloat(getComputedStyle(el).fontSize), guard = 0;
-    while (el.scrollWidth > box.clientWidth && fs > 12 && guard++ < 40) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
+    while (el.scrollWidth > box.clientWidth && fs > 9 && guard++ < 60) { fs -= 0.5; el.style.fontSize = fs + 'px'; }
     if (b) b.textContent = b.dataset.f != null ? (b.dataset.cur || fr) : fin;
   });
   const els = [...document.querySelectorAll('#trio .kp-v > .kv:not(.mask)')];
