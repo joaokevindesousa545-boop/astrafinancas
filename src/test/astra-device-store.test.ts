@@ -76,4 +76,28 @@ describe('Lançamentos guardados no aparelho', () => {
     expect(await store.get(path('safe', 'good'))).toBeUndefined();
     await store.close();
   });
+  it('guarda na fila da cópia da conta o que foi criado, alterado e excluído', async () => {
+    const store = createDeviceStore('queue');
+    await store.set(path('queue', 'kept'), { cents: 100 });
+    await store.set(path('queue', 'gone'), { cents: 200 });
+    await store.delete(path('queue', 'gone'));
+    const changes = await store.pendingChanges();
+    expect(changes.map(change => [change.path, change.data])).toEqual([[path('queue', 'gone'), undefined], [path('queue', 'kept'), { cents: 100 }]]);
+    await store.set(path('queue', 'kept'), { cents: 150 });
+    await store.settle(changes);
+    expect((await store.pendingChanges()).map(change => change.data)).toEqual([{ cents: 150 }]);
+    await store.close();
+  });
+  it('recupera a cópia da conta em aparelho vazio, mas não depois de excluir tudo', async () => {
+    const store = createDeviceStore('fresh');
+    expect(await store.needsCloudPull()).toBe(true);
+    await store.migrate([]);
+    expect(await store.needsCloudPull()).toBe(true);
+    await store.migrate([{ path: path('fresh', 'old'), data: { cents: 100 } }]);
+    expect(await store.needsCloudPull()).toBe(false);
+    expect(await store.pendingChanges()).toEqual([]);
+    await store.clearLedger();
+    expect(await store.needsCloudPull()).toBe(false);
+    await store.close();
+  });
 });

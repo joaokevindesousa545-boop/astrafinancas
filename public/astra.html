@@ -689,7 +689,7 @@ html.solid .cat-ed[aria-pressed="true"],html.solid .catd-ok{background:var(--acc
 @media (prefers-reduced-motion:reduce){.fab,.fab::before{animation:none}}
 @media (max-width:360px){.grp-h{grid-template-columns:minmax(0,1fr) auto!important}}
 </style>
-<script>try{if(localStorage.getItem('astra-transparent')==='0')document.documentElement.classList.add('solid')}catch(e){}</script>
+<script>try{if(localStorage.getItem('astra-transparent')!=='1')document.documentElement.classList.add('solid')}catch(e){}</script>
 <div id="bg" aria-hidden="true">
 <i class="b-a"></i><i class="b-r"></i>
 <svg class="b-c" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><path d="M11 6.5 L19 12.5 L27 8 L36 14.5 L43 9.5M88 9 L80 17 L86 25 L93 31M5 41 L13 47 L9 56M83 63 L91 70 L86 78 L96 88M14 78 L24 83 L35 80 L46 90"/></svg>
@@ -990,7 +990,7 @@ const S = {
   winStart: null,     /* primeiro mês do gráfico */
   back: null,         /* mês de onde se foi para "sem data" */
   open: {}, bump: null, drawnSel: null, liveSel: undefined, headSel: undefined,
-  editId: null, type: 'despesa', descAuto: true, armed: false, armT: 0, series: [],
+  editId: null, type: 'receita', descAuto: true, armed: false, armT: 0, series: [],
   owner: false,       /* só o proprietário do app vê o painel de contas e a visualização no celular */
   uid: null,          /* id da conta de quem está usando (os dados de cada um ficam em data/users/<id>) */
   me: null,           /* nome, foto e e-mail desta conta, só para mostrar na tela de entrada */
@@ -1590,7 +1590,7 @@ function openSheet(id) {
   $('#f-scope-w').hidden = grp.length < 2; $('#f-scope').value = 'all';
   if (grp.length > 1) { const o = $('#f-rep').querySelector('option[value="' + grp.length + '"]'); if (o) $('#f-rep').value = String(grp.length); }
   $('#f-note').value = it ? it.note : '';
-  setType(it ? it.type : 'despesa');
+  setType(it ? it.type : 'receita');
   ferr(''); disarm(); setBusy(false);
   $('#btn-del').hidden = !it;
   if (!sheet.open) sheet.showModal();
@@ -1754,7 +1754,7 @@ function maybeIntro() {
 }
 $('#intro').addEventListener('close', () => { try { localStorage.setItem(INTRO_KEY, '1'); } catch (e) {} });
 $('#intro').addEventListener('click', e => { if (e.target === e.currentTarget) finishIntro(); });
-function transparencyOn() { try { return localStorage.getItem(TRANSPARENCY_KEY) !== '0'; } catch (e) { return true; } }
+function transparencyOn() { try { return localStorage.getItem(TRANSPARENCY_KEY) === '1'; } catch (e) { return false; } }
 function paintTransparency() {
   const on = transparencyOn();
   document.documentElement.classList.toggle('solid', !on);

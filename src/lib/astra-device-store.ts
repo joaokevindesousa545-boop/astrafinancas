@@ -5,22 +5,40 @@ export type AstraDocument = { path: string; data: AstraData };
 interface DeviceSchema extends DBSchema {
   documents: { key: string; value: AstraDocument };
   meta: { key: string; value: boolean };
+  pending: { key: string; value: number };
 }
 
 export function createDeviceStore(userId: string) {
   const ledger = `data/users/${userId}/ledger`;
   const validPath = (path: string) => path === `contas/${userId}` || path === ledger || (path.startsWith(`${ledger}/items/`) && !path.slice(`${ledger}/items/`.length).includes('/'));
-  const db = openDB<DeviceSchema>(`astra-finances-device-${userId}`, 1, {
-    upgrade(database) { database.createObjectStore('documents', { keyPath: 'path' }); database.createObjectStore('meta'); },
+  const db = openDB<DeviceSchema>(`astra-finances-device-${userId}`, 2, {
+    upgrade(database, oldVersion) {
+      if (oldVersion < 1) { database.createObjectStore('documents', { keyPath: 'path' }); database.createObjectStore('meta'); }
+      // Changes waiting to reach the account's online safety copy.
+      if (oldVersion < 2) database.createObjectStore('pending');
+    },
+    blocking(_current, _blocked, event) { (event.target as IDBDatabase).close(); },
   });
+  const inLedger = (path: string) => path === ledger || path.startsWith(`${ledger}/items/`);
+  const stamp = () => Date.now() + Math.random();
   function validate(row: AstraDocument) {
     if (!row || typeof row.path !== 'string' || !validPath(row.path) || !row.data || typeof row.data !== 'object' || Array.isArray(row.data)) throw new Error('Cópia de segurança inválida ou de outra conta.');
   }
   return {
     async migrated() { return !!await (await db).get('meta', 'cloud-copied'); },
+    // A device with no entries (new install, cleared browser) fetches the online copy,
+    // unless the owner deliberately erased everything here.
+    async needsCloudPull() {
+      const database = await db;
+      if (!await database.get('meta', 'cloud-copied')) return true;
+      if (await database.get('meta', 'wiped')) return false;
+      return !(await database.getAllKeys('documents')).some(key => key.startsWith(`${ledger}/items/`));
+    },
     async migrate(rows: AstraDocument[]) {
       rows.forEach(validate);
       const tx = (await db).transaction(['documents', 'meta'], 'readwrite');
+      // Nothing local yet means nothing here is missing from the online copy.
+      if (!(await tx.objectStore('documents').getAllKeys()).some(inLedger)) await tx.objectStore('meta').put(true, 'backup-seeded');
       for (const row of rows) {
         if (!await tx.objectStore('documents').get(row.path)) await tx.objectStore('documents').put(row);
       }
@@ -29,13 +47,49 @@ export function createDeviceStore(userId: string) {
     },
     async get(path: string) { return (await db).get('documents', path); },
     async collection(path: string) { return (await (await db).getAll('documents')).filter(row => row.path.slice(0, row.path.lastIndexOf('/')) === path); },
-    async set(path: string, data: AstraData) { const row = { path, data }; validate(row); await (await db).put('documents', row); },
-    async delete(path: string) { if (!validPath(path)) throw new Error('Lançamento inválido.'); await (await db).delete('documents', path); },
+    async set(path: string, data: AstraData) {
+      const row = { path, data }; validate(row);
+      const tx = (await db).transaction(['documents', 'pending'], 'readwrite');
+      await tx.objectStore('documents').put(row);
+      if (inLedger(path)) await tx.objectStore('pending').put(stamp(), path);
+      await tx.done;
+    },
+    async delete(path: string) {
+      if (!validPath(path)) throw new Error('Lançamento inválido.');
+      const tx = (await db).transaction(['documents', 'pending'], 'readwrite');
+      await tx.objectStore('documents').delete(path);
+      if (inLedger(path)) await tx.objectStore('pending').put(stamp(), path);
+      await tx.done;
+    },
     async clearLedger() {
-      const tx = (await db).transaction(['documents', 'meta'], 'readwrite');
+      const tx = (await db).transaction(['documents', 'meta', 'pending'], 'readwrite');
       for (const key of await tx.objectStore('documents').getAllKeys()) if (key.startsWith(`${ledger}/items/`)) await tx.objectStore('documents').delete(key);
-      // Keep the copy marker so older online entries are not brought back.
+      for (const key of await tx.objectStore('pending').getAllKeys()) if (key.startsWith(`${ledger}/items/`)) await tx.objectStore('pending').delete(key);
+      // Keep the markers so older online entries are not brought back.
       await tx.objectStore('meta').put(true, 'cloud-copied');
+      await tx.objectStore('meta').put(true, 'wiped');
+      await tx.done;
+    },
+    // Changes not yet in the online copy; the first call queues everything already on the device.
+    async pendingChanges() {
+      const tx = (await db).transaction(['documents', 'meta', 'pending'], 'readwrite');
+      if (!await tx.objectStore('meta').get('backup-seeded')) {
+        for (const key of await tx.objectStore('documents').getAllKeys()) if (inLedger(key) && !await tx.objectStore('pending').get(key)) await tx.objectStore('pending').put(stamp(), key);
+        await tx.objectStore('meta').put(true, 'backup-seeded');
+      }
+      const changes: { path: string; stamp: number; data?: AstraData }[] = [];
+      for (const path of await tx.objectStore('pending').getAllKeys()) {
+        const mark = await tx.objectStore('pending').get(path);
+        const row = await tx.objectStore('documents').get(path);
+        if (mark !== undefined) changes.push(row ? { path, stamp: mark, data: row.data } : { path, stamp: mark });
+      }
+      await tx.done;
+      return changes;
+    },
+    // Forget a change only if nothing newer touched the same entry meanwhile.
+    async settle(done: { path: string; stamp: number }[]) {
+      const tx = (await db).transaction('pending', 'readwrite');
+      for (const item of done) if (await tx.store.get(item.path) === item.stamp) await tx.store.delete(item.path);
       await tx.done;
     },
     async backup(settings: Record<string, string>) {
@@ -54,9 +108,13 @@ export function createDeviceStore(userId: string) {
         }
       }
       // Merge intentionally: importing a backup must never erase unrelated entries.
-      const tx = (await db).transaction(['documents', 'meta'], 'readwrite');
-      for (const row of rows) await tx.objectStore('documents').put(row);
+      const tx = (await db).transaction(['documents', 'meta', 'pending'], 'readwrite');
+      for (const row of rows) {
+        await tx.objectStore('documents').put(row);
+        if (inLedger(row.path)) await tx.objectStore('pending').put(stamp(), row.path);
+      }
       await tx.objectStore('meta').put(true, 'cloud-copied');
+      await tx.objectStore('meta').delete('wiped');
       await tx.done;
       return settings;
     },

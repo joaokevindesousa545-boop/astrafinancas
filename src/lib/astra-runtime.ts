@@ -7,7 +7,7 @@ import type { Json } from '@/integrations/supabase/types';
 export async function installAstraRuntime(user: User, onSignOut: () => void, onPurchaseRequired: () => void = () => {}) {
   const store = createDeviceStore(user.id);
   try {
-    if (!await store.migrated()) {
+    if (await store.needsCloudPull()) {
       const rows: AstraDocument[] = [];
       const ledger = `data/users/${user.id}/ledger`;
       for (let offset = 0; ; offset += 500) {
@@ -22,6 +22,39 @@ export async function installAstraRuntime(user: User, onSignOut: () => void, onP
       await store.migrate(rows);
     }
   } catch (error) { await store.close(); throw error; }
+
+  // Safety copy: every change made on this device is also sent to the account, so a
+  // reinstall or a new phone gets the entries back. The device stays the source of truth.
+  let syncing = false, again = false, disposed = false;
+  async function sync() {
+    if (disposed) return;
+    if (syncing) { again = true; return; }
+    syncing = true;
+    try {
+      do {
+        again = false;
+        const changes = await store.pendingChanges();
+        const sets = changes.filter(change => change.data);
+        const gone = changes.filter(change => !change.data);
+        for (let i = 0; i < sets.length; i += 100) {
+          const part = sets.slice(i, i + 100);
+          const { error } = await supabase.from('docs').upsert(part.map(change => ({ path: change.path, parent: change.path.slice(0, change.path.lastIndexOf('/')), owner: user.id, data: change.data as NonNullable<Json> })));
+          if (error) break;
+          await store.settle(part);
+        }
+        for (let i = 0; i < gone.length; i += 40) {
+          const part = gone.slice(i, i + 40);
+          const { error } = await supabase.from('docs').delete().eq('owner', user.id).in('path', part.map(change => change.path));
+          if (error) break;
+          await store.settle(part);
+        }
+      } while (again && !disposed);
+    } catch { /* stays queued on the device and is retried on the next change or opening */ }
+    finally { syncing = false; }
+  }
+  const retry = () => { void sync(); };
+  window.addEventListener('online', retry);
+  void sync();
 
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach(run => run());
@@ -58,15 +91,14 @@ export async function installAstraRuntime(user: User, onSignOut: () => void, onP
             throw new Error('Seu teste terminou. Libere o acesso vitalício para adicionar lançamentos.');
           }
         }
-        // Only the small account registration stays online so the owner can find it;
-        // ledger documents remain exclusively on this device.
+        // The account registration is saved online right away so the owner can find it.
         if (path === `contas/${user.id}`) {
           const { error } = await supabase.from('docs').upsert({ path, parent: 'contas', owner: user.id, data: data as NonNullable<Json> });
           if (error) throw error;
         }
-        await store.set(path, data); notify();
+        await store.set(path, data); notify(); void sync();
       },
-      delete: async () => { await store.delete(path); notify(); },
+      delete: async () => { await store.delete(path); notify(); void sync(); },
       collection: (name: string) => colRef(`${path}/${name}`),
     };
   }
@@ -113,5 +145,5 @@ export async function installAstraRuntime(user: User, onSignOut: () => void, onP
   };
   const host = window as Window & { claude?: typeof api };
   void navigator.storage?.persist?.().catch(() => {});
-  return { store, notify, activate: () => { host.claude = api; }, dispose: () => { listeners.clear(); if (host.claude === api) delete host.claude; void store.close(); } };
+  return { store, notify, sync, activate: () => { host.claude = api; }, dispose: () => { disposed = true; window.removeEventListener('online', retry); listeners.clear(); if (host.claude === api) delete host.claude; void store.close(); } };
 }

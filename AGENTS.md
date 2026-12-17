@@ -29,7 +29,7 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-- Keep public/astra.html intact; src/lib/astra-runtime.ts adapts window.claude to per-user IndexedDB via astra-device-store.ts, copying existing owned Cloud ledger documents once without deleting them — this preserves the original UI and stops ongoing ledger synchronization.
+- Keep public/astra.html intact; src/lib/astra-runtime.ts adapts window.claude to per-user IndexedDB via astra-device-store.ts, which stays the source of truth; every local ledger change is queued and pushed to the owner's Cloud docs as a safety copy, and a device with no entries pulls that copy unless the user wiped it — a reinstall or cleared browser must never lose entries, and there is no live sync between devices.
 - Mount AstraDeviceApp only after FinanceAccessGate verifies lifetime access or an explicitly started trial, including expired trials; share verified usage through FinanceUsageContext and mount purchase/backup controls in the iframe profile — expiration restricts new entries, not existing-data access.
 - Device backups are versioned and account-scoped; validate every document before an atomic merge, preserve IDs and fields, and exclude background media — this prevents cross-account restores and accidental loss of unrelated entries.
 - Keep payment catalog keys and offer configuration in src/lib/access-plan.ts; stable lookup keys must work in both test and live environments.

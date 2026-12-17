@@ -8,6 +8,9 @@ const mocks = vi.hoisted(() => ({
   access: vi.fn(async () => ({ allowed: true })),
   get: vi.fn(async (_path: string): Promise<{ path: string; data: Record<string, unknown> } | undefined> => undefined),
   remove: vi.fn(async () => undefined),
+  pending: vi.fn(async (): Promise<{ path: string; stamp: number; data?: Record<string, unknown> }[]> => []),
+  settle: vi.fn(async (_done: { path: string }[]) => undefined),
+  cloudDelete: vi.fn(async (_column: string, _paths: string[]) => ({ error: null })),
 }));
 
 vi.mock('@/integrations/supabase/client', () => ({
@@ -21,6 +24,9 @@ vi.mock('@/lib/access.functions', () => ({
 vi.mock('@/lib/astra-device-store', () => ({
   createDeviceStore: () => ({
     migrated: async () => true,
+    needsCloudPull: async () => false,
+    pendingChanges: mocks.pending,
+    settle: mocks.settle,
     close: async () => undefined,
     get: mocks.get,
     collection: async () => [],
@@ -40,9 +46,11 @@ beforeEach(() => {
   mocks.access.mockReset(); mocks.access.mockResolvedValue({ allowed: true });
   mocks.get.mockReset(); mocks.get.mockResolvedValue(undefined);
   mocks.remove.mockClear();
+  mocks.pending.mockReset(); mocks.pending.mockResolvedValue([]);
+  mocks.settle.mockClear(); mocks.cloudDelete.mockClear();
   mocks.from.mockImplementation((table: string) => {
     if (table !== 'docs') throw new Error('Unexpected table');
-    return { upsert: mocks.upsert };
+    return { upsert: mocks.upsert, delete: () => ({ eq: () => ({ in: mocks.cloudDelete }) }) };
   });
 });
 
@@ -94,6 +102,25 @@ describe('Cadastro on-line e lançamentos no aparelho', () => {
     expect(mocks.set).toHaveBeenCalledTimes(2);
     expect(mocks.remove).toHaveBeenCalledWith(path);
     expect(mocks.access).not.toHaveBeenCalled();
+    runtime.dispose();
+  });
+
+  it('envia para a cópia da conta os lançamentos e exclusões feitos no aparelho', async () => {
+    const saved = `data/users/${user.id}/ledger/items/saved`, removed = `data/users/${user.id}/ledger/items/removed`;
+    mocks.pending.mockResolvedValueOnce([{ path: saved, stamp: 1, data: { cents: 1990 } }, { path: removed, stamp: 2 }]);
+    const runtime = await installAstraRuntime(user, vi.fn());
+    await vi.waitFor(() => expect(mocks.settle).toHaveBeenCalledTimes(2));
+    expect(mocks.upsert).toHaveBeenCalledWith([{ path: saved, parent: `data/users/${user.id}/ledger/items`, owner: user.id, data: { cents: 1990 } }]);
+    expect(mocks.cloudDelete).toHaveBeenCalledWith('path', [removed]);
+    runtime.dispose();
+  });
+
+  it('mantém na fila o que não chegou à cópia da conta', async () => {
+    mocks.pending.mockResolvedValueOnce([{ path: `data/users/${user.id}/ledger/items/offline`, stamp: 1, data: { cents: 100 } }]);
+    mocks.upsert.mockResolvedValueOnce({ error: { message: 'offline' } } as never);
+    const runtime = await installAstraRuntime(user, vi.fn());
+    await vi.waitFor(() => expect(mocks.upsert).toHaveBeenCalledTimes(1));
+    expect(mocks.settle).not.toHaveBeenCalled();
     runtime.dispose();
   });
 

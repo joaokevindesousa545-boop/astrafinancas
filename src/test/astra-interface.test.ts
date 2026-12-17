@@ -71,20 +71,20 @@ async function settled() { await new Promise(resolve => setTimeout(resolve, 20))
 afterEach(() => { while (apps.length) apps.pop()?.window.close(); });
 
 describe('Apresentação e aparência do Astra', () => {
-  it('usa fundo transparente por padrão', () => {
+  it('vem sem fundo transparente por padrão', () => {
     const { dom, errors } = openAstra();
-    expect(dom.window.document.documentElement.classList.contains('solid')).toBe(false);
-    expect(dom.window.document.querySelector('#transbtn')?.getAttribute('aria-checked')).toBe('true');
+    expect(dom.window.document.documentElement.classList.contains('solid')).toBe(true);
+    expect(dom.window.document.querySelector('#transbtn')?.getAttribute('aria-checked')).toBe('false');
     expect(errors).toEqual([]);
   });
 
-  it('desativa a transparência e preserva a escolha', () => {
+  it('ativa a transparência e preserva a escolha', () => {
     const { dom } = openAstra();
     const button = dom.window.document.querySelector<HTMLButtonElement>('#transbtn');
     button?.click();
-    expect(dom.window.document.documentElement.classList.contains('solid')).toBe(true);
-    expect(dom.window.localStorage.getItem('astra-transparent')).toBe('0');
-    expect(button?.getAttribute('aria-checked')).toBe('false');
+    expect(dom.window.document.documentElement.classList.contains('solid')).toBe(false);
+    expect(dom.window.localStorage.getItem('astra-transparent')).toBe('1');
+    expect(button?.getAttribute('aria-checked')).toBe('true');
   });
 
   it('abre a apresentação no primeiro acesso liberado', async () => {

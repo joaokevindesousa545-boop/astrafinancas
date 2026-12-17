@@ -14,7 +14,7 @@ function addBackupControls(frame: HTMLIFrameElement, runtime: Runtime) {
   if (!doc || !list || doc.getElementById('device-backup')) return;
   const note = doc.createElement('p');
   note.className = 'pf-note';
-  note.textContent = 'Lançamentos salvos neste aparelho. Ao limpar os dados do navegador ou trocar de celular, restaure uma cópia de segurança. A imagem de fundo não está incluída.';
+  note.textContent = 'Seus lançamentos ficam neste aparelho e têm uma cópia automática na sua conta. Ao reinstalar o app ou trocar de celular, eles voltam quando você entrar. A imagem de fundo não está incluída.';
   const controls = doc.createElement('div');
   controls.className = 'pf-list';
   controls.id = 'device-backup';
@@ -55,7 +55,7 @@ function addBackupControls(frame: HTMLIFrameElement, runtime: Runtime) {
       const restored = await runtime.store.restore(JSON.parse(await file.text()));
       Object.entries(restored).forEach(([key, value]) => localStorage.setItem(key, value));
       frame.contentWindow?.dispatchEvent(new Event('astra-settings-restored'));
-      runtime.notify(); status.textContent = 'Cópia restaurada. Seus outros lançamentos foram preservados.';
+      runtime.notify(); void runtime.sync(); status.textContent = 'Cópia restaurada. Seus outros lançamentos foram preservados.';
     } catch (error) { status.textContent = error instanceof Error ? error.message : 'Não foi possível restaurar a cópia.'; }
     finally { upload.disabled = false; input.value = ''; }
   };
