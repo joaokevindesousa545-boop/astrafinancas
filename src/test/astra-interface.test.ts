@@ -137,6 +137,26 @@ describe('Apresentação e aparência do Astra', () => {
   });
 });
 
+describe('Ordem dos campos do lançamento', () => {
+  it.each([['#f-cat', '#f-desc'], ['#f-desc', '#f-val']])('Seguinte em %s avança para %s sem salvar', async (from, to) => {
+    const writes: Array<Record<string, unknown>> = [];
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), writes);
+    await settled();
+    const doc = dom.window.document;
+    doc.querySelector<HTMLButtonElement>('#fab')?.click();
+    const field = doc.querySelector<HTMLInputElement>(from);
+    if (!field) throw new Error('Campo não encontrado');
+    field.focus();
+    const event = new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    field.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(doc.activeElement).toBe(doc.querySelector(to));
+    expect(writes).toEqual([]);
+    expect(doc.querySelector('#f-err')?.hasAttribute('hidden')).toBe(true);
+    expect(errors).toEqual([]);
+  });
+});
+
 describe('Confirmação automática por data', () => {
   const dateFromToday = (offset: number) => {
     const date = new Date();

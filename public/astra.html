@@ -1617,6 +1617,13 @@ function repOpts() {
   sel.innerHTML = h; sel.value = '1'; $('#f-rep-w').hidden = !m;
 }
 $('#f-cat').addEventListener('input', () => { syncDesc(); markCat(); });
+[['#f-cat', '#f-desc'], ['#f-desc', '#f-val']].forEach(([from, to]) => {
+  $(from).addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    $(to).focus();
+  });
+});
 $('#f-desc').addEventListener('input', e => {
   const v = e.target.value.trim();
   S.descAuto = v === '' || fold(v) === fold($('#f-cat').value.trim());
