@@ -353,9 +353,9 @@ dialog[open]::backdrop{animation:fade .35s ease-out}
 /* saldo antes e depois deste lançamento */
 .bal{display:grid;gap:3px;margin:0 0 14px;padding:11px 16px;border-radius:20px;background:var(--nt1);box-shadow:inset 0 0 0 1px var(--line)}
 .bl{font-size:13px;font-weight:700;color:var(--text-2)}
-.br{display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.br .bn{font-size:14px;font-weight:700;color:var(--text-3)}
-.br .i{width:16px;height:16px;color:var(--text-3)}
+.br{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-width:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.br .bprev{font-size:14px;font-weight:700;color:var(--text-3)}
+.br .i{flex:none;width:16px;height:16px;color:var(--text-3)}
 .br strong{font-size:17px;font-weight:800}
 .br .pos{color:var(--pos)}
 .br .neg{color:var(--danger)}
@@ -1553,7 +1553,7 @@ function balPreview() {
   const after = cur - (prev && perOf(prev) === per ? eff(prev.type, prev.cents) : 0) + eff(S.type, cents);
   const changed = after !== cur;
   $('#bal-l').textContent = per === 'sd' ? 'Saldo sem data' : 'Saldo de ' + mName(per) + (per.slice(0, 4) === curYm().slice(0, 4) ? '' : ' de ' + per.slice(0, 4));
-  $('#bal-r').innerHTML = (changed ? '<span class="bn">' + balStr(cur) + '</span> ' + ICON('i-arrow') + ' <span class="sr">depois: </span>' : '')
+  $('#bal-r').innerHTML = (changed ? '<span class="bprev">' + balStr(cur) + '</span> ' + ICON('i-arrow') + ' <span class="sr">depois: </span>' : '')
     + '<strong class="' + balCls(after) + '">' + balStr(after) + '</strong>';
 }
 
