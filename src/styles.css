@@ -256,3 +256,14 @@ html.astra-solid {
   --access-rim: oklch(1 0 0 / .18);
 }
 html.astra-solid .access-glass { backdrop-filter: none; }
+
+/* Public purchase entry uses the same glass and semantic palette as access. */
+.sales-page { color: var(--foreground); }
+.sales-grid { display: grid; gap: 28px; align-items: center; }
+.sales-offer { min-width: 0; }
+.sales-benefit { display: flex; gap: 14px; align-items: flex-start; }
+.sales-benefit > svg { flex: none; width: 25px; height: 25px; margin-top: 2px; color: var(--primary); }
+.sales-benefit strong { font-size: 16px; }
+.sales-benefit p { margin-top: 3px; font-size: 14px; line-height: 1.5; color: var(--muted-foreground); }
+.sales-page .access-primary { background: color-mix(in oklch, var(--primary) 92%, transparent); backdrop-filter: blur(18px) saturate(1.6); }
+@media (min-width: 800px) { .sales-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 56px; } }

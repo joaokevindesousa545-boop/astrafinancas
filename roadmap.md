@@ -21,7 +21,7 @@
 - [x] Implementar e testar os 3 dias grátis, expiração sem reinício e preservação das contas e dados existentes.
 - [x] Implementar checkout e liberação por compra verificada, com separação entre teste e produção e rejeição de assinatura falsa.
 - [x] Concluir Pix sem cálculo automático de impostos e validar o formulário de pagamento de ponta a ponta na conta de teste (tela de bloqueio → modal → opção Pix sem erro).
-- [ ] Receber dinheiro real — depende de concluir a ativação da conta em Pagamentos; depois disso, validar uma compra Pix real de ponta a ponta.
+- [ ] Validar uma compra Pix real de ponta a ponta — aguarda compra real autorizada; não efetuada nesta etapa.
 ## Aviso no Perfil e fim do teste
 - [x] Mover o aviso e a compra para o Perfil, sem faixa fixa no topo; conferido em 414 × 765.
 - [x] Manter o app acessível após o teste e bloquear somente novos lançamentos até acesso vitalício confirmado; preservar leitura dos dados antigos e cadastro da empresa.
@@ -38,3 +38,8 @@
 - [x] Perfil organizado em seções, com todos os botões do mesmo tamanho.
 - [x] Subcategorias sem a observação do lançamento.
 - [x] Arquivo de exemplos refeito sem descrição e com repetição até maio.
+
+## Venda direta e entrada do anúncio
+- [x] Retirar novos testes no app e na conta, preservando prazos e dados existentes.
+- [x] Mostrar benefícios e oferta antes do cadastro, sem quiz, com caminho para o Pix.
+- [x] Conferir a entrada em 360, 414 e 1280 px, cadastro e login, conta existente e 55 testes de acesso/interface.

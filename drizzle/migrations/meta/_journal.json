@@ -29,6 +29,13 @@
       "when": 1797020070567,
       "tag": "0003_keep_owned_finance_data_accessible_after_trial",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797704800128,
+      "tag": "0004_retire_new_finance_trials",
+      "breakpoints": true
     }
   ]
 }

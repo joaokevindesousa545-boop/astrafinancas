@@ -34,7 +34,7 @@ use the editor.
 - Device backups are versioned and account-scoped; validate every document before an atomic merge, preserve IDs and fields, and exclude background media — this prevents cross-account restores and accidental loss of unrelated entries.
 - Keep payment catalog keys and offer configuration in src/lib/access-plan.ts; stable lookup keys must work in both test and live environments.
 - Keep access enforcement and checkout outside public/astra.html; verify entitlement before each new local ledger document, allow owned Cloud reads and account registration after expiry, retain trial restrictions on Cloud ledger inserts, grant paid access only after Stripe verification with test/live purchases separated, and keep manual grants owner-only — existing entries remain usable without allowing new unpaid entries.
-- Access checks must be read-only; start the trial only through the authenticated explicit-choice action and preserve existing start timestamps, so visits cannot consume or renew the trial.
+- Access checks must be read-only; reject new trials in both the compatibility server action and database RPC, preserve existing trial timestamps and expiry access, and keep the public sales entry outside public/astra.html — retiring the offer must not erase or strand existing data.
 
 ## Design standard (all screens, all projects)
 

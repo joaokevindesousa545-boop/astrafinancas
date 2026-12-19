@@ -53,13 +53,11 @@ export const getFinanceAccess = createServerFn({ method: 'POST' })
     return { allowed: lifetime || trialIsActive(expiresAt, serverNow), lifetime, trialStarted: !!started, expiresAt, serverNow };
   });
 
-// Only this explicit user action starts the trial; the RPC preserves its original start.
+// Compatibility endpoint: new trials are retired; existing timestamps stay intact.
 export const startFinanceTrial = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { error } = await context.supabase.rpc('start_finance_trial');
-    if (error) throw error;
-    return { started: true };
+  .handler(async () => {
+    throw new Error('O teste grátis não está mais disponível. Adquira o acesso vitalício por R$ 19,90.');
   });
 
 async function assertFinanceAdmin(supabase: SupabaseClient<Database>, userId: string) {

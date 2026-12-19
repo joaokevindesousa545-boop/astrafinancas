@@ -46,7 +46,7 @@ type TestAccount = ReturnType<typeof account>;
 const read = getFinanceAccess as unknown as (args: { data: { environment: 'live' }; context: TestAccount['context'] }) => Promise<{ allowed: boolean; lifetime: boolean; trialStarted: boolean; expiresAt: number }>;
 const choose = startFinanceTrial as unknown as (args: { context: TestAccount['context'] }) => Promise<{ started: boolean }>;
 
-describe('Escolha opcional do teste gratuito', () => {
+describe('Venda direta sem novos testes gratuitos', () => {
   it('consultar acesso não inicia o teste nem libera uma conta nova', async () => {
     const user = account();
     const access = await read({ data: { environment: 'live' }, context: user.context });
@@ -56,25 +56,32 @@ describe('Escolha opcional do teste gratuito', () => {
     expect(user.rpc).not.toHaveBeenCalledWith('start_finance_trial');
   });
 
-  it('a escolha explícita inicia exatamente 3 dias de teste', async () => {
+  it('recusa iniciar um novo teste sem criar prazo nem chamar o RPC', async () => {
+    const user = account();
+    await expect(choose({ context: user.context })).rejects.toThrow('O teste grátis não está mais disponível.');
+    expect(user.state.started).toBeNull();
+    expect(user.rpc).not.toHaveBeenCalled();
+  });
+
+  it('preserva o prazo de um teste existente sem permitir renovação', async () => {
+    const user = account('2020-01-01T00:00:00Z');
+    await expect(choose({ context: user.context })).rejects.toThrow('O teste grátis não está mais disponível.');
+    const access = await read({ data: { environment: 'live' }, context: user.context });
+    expect(access.allowed).toBe(false);
+    expect(user.state.started).toBe('2020-01-01T00:00:00Z');
+    expect(access.expiresAt).toBe(Date.parse('2020-01-04T00:00:00Z'));
+  });
+
+  it('honra até o vencimento o teste que já tinha sido iniciado', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-05T16:34:00Z'));
     try {
-      const user = account();
-      await choose({ context: user.context });
+      const user = account('2026-12-05T16:34:00Z');
       const access = await read({ data: { environment: 'live' }, context: user.context });
-      expect(user.rpc).toHaveBeenCalledWith('start_finance_trial');
       expect(access.allowed).toBe(true);
       expect(access.expiresAt).toBe(Date.parse('2026-12-08T16:34:00Z'));
+      expect(user.rpc).not.toHaveBeenCalledWith('start_finance_trial');
     } finally { vi.useRealTimers(); }
-  });
-
-  it('uma nova escolha não renova um teste já vencido', async () => {
-    const user = account('2020-01-01T00:00:00Z');
-    await choose({ context: user.context });
-    const access = await read({ data: { environment: 'live' }, context: user.context });
-    expect(access.allowed).toBe(false);
-    expect(access.expiresAt).toBe(Date.parse('2020-01-04T00:00:00Z'));
   });
 
   it('preserva acesso vitalício sem exigir teste', async () => {

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from '@stripe/react-stripe-js';
 import { useServerFn } from '@tanstack/react-start';
-import { CreditCard, LogOut, RefreshCw, Timer, X } from 'lucide-react';
+import { CreditCard, LogOut, RefreshCw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { createFinanceCheckout, getFinanceAccess, startFinanceTrial, verifyFinancePayment } from '@/lib/access.functions';
+import { createFinanceCheckout, getFinanceAccess, verifyFinancePayment } from '@/lib/access.functions';
 import { getStripe, getStripeEnvironment } from '@/lib/stripe';
 import { supabase } from '@/integrations/supabase/client';
 import { financeUsage } from '@/lib/access-plan';
@@ -54,7 +54,6 @@ function Checkout({ onPaid }: { onPaid: () => void }) {
 
 export function FinanceAccessGate({ children }: { children: ReactNode }) {
   const getAccess = useServerFn(getFinanceAccess);
-  const startTrial = useServerFn(startFinanceTrial);
   const verifyPayment = useServerFn(verifyFinancePayment);
   const [access, setAccess] = useState<Access | null>(null);
   const [error, setError] = useState('');
@@ -93,15 +92,7 @@ export function FinanceAccessGate({ children }: { children: ReactNode }) {
   }, [access, refresh]);
   const usage = access ? financeUsage(access, now) : null;
   const pay = useCallback(() => { setError(''); setCheckout(true); }, []);
-  const chooseTrial = async () => {
-    setBusy(true); setError('');
-    try {
-      await startTrial();
-      await refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Não foi possível iniciar seu teste.');
-    } finally { setBusy(false); }
-  };
+
 
   return <>
     {access && usage?.canOpen ? <FinanceUsageContext.Provider value={{ canAdd: usage.canAdd, lifetime: access.lifetime, daysRemaining: usage.daysRemaining, requestPurchase: pay }}>{children}</FinanceUsageContext.Provider> :
@@ -110,12 +101,11 @@ export function FinanceAccessGate({ children }: { children: ReactNode }) {
           <img src="/astrafinancas-icon-192.png" alt="" className="mx-auto mb-4 h-16 w-16 rounded-2xl" />
           <h1 className="text-2xl font-bold text-foreground">Astra Finanças</h1>
           {!access ? <p className="mt-4 text-sm text-muted-foreground">{error || 'Consultando seu acesso…'}</p> : <>
-            <p className="mt-4 text-muted-foreground">{access.trialStarted ? 'Seu teste grátis de 3 dias terminou.' : 'Escolha como quer começar.'}</p>
+            <p className="mt-4 text-muted-foreground">Organize o dinheiro da sua empresa em um só lugar.</p>
             <p className="mt-4 text-3xl font-bold text-foreground">R$ 19,90</p>
             <p className="mt-2 text-sm text-muted-foreground">Pagamento único · acesso vitalício</p>
-            <p className="mt-3 text-sm text-muted-foreground">{access.trialStarted ? 'Seus lançamentos continuam salvos. Não há cobrança automática.' : 'Você também pode testar grátis por 3 dias, sem cobrança automática.'}</p>
+            <p className="mt-3 text-sm text-muted-foreground">Sem mensalidade. Pague uma vez com Pix e libere seus lançamentos após a confirmação.</p>
             <Button onClick={pay} className="access-button access-primary mt-6 h-12 w-full"><CreditCard />Pagar com Pix</Button>
-            {!access.trialStarted && <Button disabled={busy} onClick={() => void chooseTrial()} className="access-button mt-3 h-12 w-full"><Timer />Testar grátis por 3 dias</Button>}
           </>}
           {error && access && <p role="alert" className="mt-3 break-words text-sm text-destructive">{error}</p>}
           <div className="mt-5 flex justify-center gap-3">
