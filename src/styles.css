@@ -259,6 +259,28 @@ html.astra-solid .access-glass { backdrop-filter: none; }
 
 /* Public purchase entry uses the same glass and semantic palette as access. */
 .sales-page { color: var(--foreground); }
+.astra-loading {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+}
+.astra-loading-content { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.astra-loading-icon { padding: 16px; border-radius: 30px; }
+.astra-loading-icon img { display: block; border-radius: 22px; }
+.astra-loading h1 { margin-top: 24px; font-size: 26px; line-height: 1.25; letter-spacing: -.04em; font-weight: 750; }
+.astra-loading p { margin-top: 8px; font-size: 15px; color: var(--muted-foreground); }
+.astra-loading-spinner {
+  margin-top: 32px;
+  width: 22px;
+  height: 22px;
+  border: 2px solid color-mix(in oklch, var(--primary) 15%, transparent);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: astra-loading-turn 1s linear infinite;
+}
+@keyframes astra-loading-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .astra-loading-spinner { animation: none; } }
 .sales-grid { display: grid; gap: 28px; align-items: center; }
 .sales-offer { min-width: 0; }
 .sales-benefit { display: flex; gap: 14px; align-items: flex-start; }

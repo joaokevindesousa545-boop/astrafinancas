@@ -40,6 +40,7 @@
 - [x] Arquivo de exemplos refeito sem descrição e com repetição até maio.
 
 ## Venda direta e entrada do anúncio
+- [x] Manter a mesma espera discreta ao verificar conta, acesso e aparelho, sem mostrar a página de vendas antes de resolver a sessão.
 - [x] Retirar novos testes no app e na conta, preservando prazos e dados existentes.
 - [x] Mostrar benefícios e oferta antes do cadastro, sem quiz, com caminho para o Pix.
 - [x] Conferir a entrada em 360, 414 e 1280 px, cadastro e login, conta existente e 55 testes de acesso/interface.

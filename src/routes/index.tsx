@@ -5,6 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { signInWithGoogle } from "@/lib/google-signin";
 import { AstraDeviceApp } from "@/components/AstraDeviceApp";
+import { AstraLoading } from "@/components/AstraLoading";
 import { FinanceAccessGate } from "@/components/FinanceAccessGate";
 import { Button } from "@/components/ui/button";
 
@@ -33,6 +34,7 @@ function Index() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  if (session === undefined) return <AstraLoading />;
   if (!session) return entry ? <Login initialMode={entry} onBack={() => setEntry(null)} /> : <SalesEntry onBuy={() => setEntry("up")} onLogin={() => setEntry("in")} />;
   return <FinanceAccessGate key={session.user.id}><AstraDeviceApp user={session.user} onSignOut={onSignOut} /></FinanceAccessGate>;
 }

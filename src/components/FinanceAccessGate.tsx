@@ -8,6 +8,7 @@ import { getStripe, getStripeEnvironment } from '@/lib/stripe';
 import { supabase } from '@/integrations/supabase/client';
 import { financeUsage } from '@/lib/access-plan';
 import { FinanceUsageContext } from '@/lib/finance-access-context';
+import { AstraLoading } from '@/components/AstraLoading';
 
 type Access = { allowed: boolean; lifetime: boolean; trialStarted: boolean; expiresAt: number; serverNow: number };
 
@@ -93,6 +94,7 @@ export function FinanceAccessGate({ children }: { children: ReactNode }) {
   const usage = access ? financeUsage(access, now) : null;
   const pay = useCallback(() => { setError(''); setCheckout(true); }, []);
 
+  if (!access && !error) return <AstraLoading />;
 
   return <>
     {access && usage?.canOpen ? <FinanceUsageContext.Provider value={{ canAdd: usage.canAdd, lifetime: access.lifetime, daysRemaining: usage.daysRemaining, requestPurchase: pay }}>{children}</FinanceUsageContext.Provider> :

@@ -5,6 +5,7 @@ import { ChevronRight, CreditCard, RefreshCw, Timer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { installAstraRuntime } from '@/lib/astra-runtime';
 import { useFinanceUsage } from '@/lib/finance-access-context';
+import { AstraLoading } from '@/components/AstraLoading';
 
 type Runtime = Awaited<ReturnType<typeof installAstraRuntime>>;
 
@@ -68,6 +69,7 @@ export function AstraDeviceApp({ user, onSignOut }: { user: User; onSignOut: () 
   const [runtime, setRuntime] = useState<Runtime | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [frameReady, setFrameReady] = useState(false);
   const prepare = useEffectEvent(() => installAstraRuntime(user, onSignOut, usage.requestPurchase));
   const blockNewEntry = useEffectEvent((event: Event) => {
     const target = event.target;
@@ -86,19 +88,21 @@ export function AstraDeviceApp({ user, onSignOut }: { user: User; onSignOut: () 
   useEffect(() => {
     let alive = true;
     let installed: Runtime | null = null;
-    setError(false); setRuntime(null); setProfileSlot(null);
+    setError(false); setRuntime(null); setProfileSlot(null); setFrameReady(false);
     void prepare().then(value => {
       if (!alive) { value.dispose(); return; }
       value.activate(); installed = value; setRuntime(value);
     }, () => { if (alive) setError(true); });
     return () => { alive = false; installed?.dispose(); };
   }, [user.id, attempt]);
+  if (!runtime && !error) return <AstraLoading />;
   if (!runtime) return <main className="astra-bg flex min-h-dvh items-center justify-center px-5"><section className="access-glass max-w-sm p-7 text-center">
     <p role={error ? 'alert' : 'status'} className="text-foreground">{error ? 'Não foi possível preparar os dados neste aparelho. Seus dados antigos não foram apagados. Confira a conexão e permita o armazenamento no navegador.' : 'Preparando seus lançamentos neste aparelho…'}</p>
     {error && <Button className="access-button mt-4" size="icon" title="Tentar novamente" aria-label="Tentar novamente" onClick={() => setAttempt(value => value + 1)}><RefreshCw /></Button>}
   </section></main>;
-  return <><iframe src="/astra.html" title="Astra Finanças" className="fixed inset-0 h-full w-full border-0" onLoad={event => {
+  return <><iframe src="/astra.html" title="Astra Finanças" className="fixed inset-0 h-full w-full border-0" style={{ visibility: frameReady ? 'visible' : 'hidden' }} onLoad={event => {
     const frame = event.currentTarget;
+    setFrameReady(true);
     addBackupControls(frame, runtime);
     const doc = frame.contentDocument;
     const list = doc?.querySelector('#prof .pf-list');
@@ -106,7 +110,7 @@ export function AstraDeviceApp({ user, onSignOut }: { user: User; onSignOut: () 
     let slot = doc.getElementById('finance-access-profile');
     if (!slot) { slot = doc.createElement('div'); slot.id = 'finance-access-profile'; list.prepend(slot); }
     setProfileSlot(slot);
-  }} />{profileSlot && !usage.lifetime && createPortal(
+  }} />{!frameReady && <AstraLoading />}{profileSlot && !usage.lifetime && createPortal(
     <Button className="pf-row" onClick={() => {
       const profile = profileSlot.ownerDocument.querySelector<HTMLDialogElement>('#prof');
       profile?.close(); usage.requestPurchase();
