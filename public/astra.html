@@ -322,6 +322,8 @@ dialog[data-type="despesa"]{--acc:var(--exp-fill);--acc-btn:var(--exp-btn);--acc
 dialog[data-type="receita"]{--acc:var(--pos-fill);--acc-btn:var(--pos-btn);--acc-txt:var(--pos);--focus:var(--pos-fill)}
 dialog::backdrop{background:rgba(8,16,36,.22);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 dialog[open]{animation:sheet .45s var(--ease)}
+/* O campo precisa estar visível e sem deslocamento ao receber o toque no iPhone. */
+#sheet[open]{animation:fade .2s ease-out}
 dialog[open]::backdrop{animation:fade .35s ease-out}
 @keyframes sheet{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
@@ -1600,7 +1602,8 @@ function openSheet(id) {
   ferr(''); disarm(); setBusy(false);
   $('#btn-del').hidden = !it;
   if (!sheet.open) sheet.showModal();
-  if (!it) { const b = document.querySelector('#sheet .seg [aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); }
+  /* Foco no mesmo toque que abre a tela, sem timer: o iPhone exige esse gesto para abrir o teclado. */
+  $('#f-cat').focus();
 }
 function seriesFrom(it) { return S.items.filter(i => i.series === it.series && (i.date || '') >= (it.date || '')).sort((a, b) => a.date < b.date ? -1 : 1); }
 function closeSheet() { disarm(); if (sheet.open) sheet.close(); }

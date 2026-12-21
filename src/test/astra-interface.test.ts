@@ -138,6 +138,36 @@ describe('Apresentação e aparência do Astra', () => {
 });
 
 describe('Ordem dos campos do lançamento', () => {
+  it('foca Categoria no próprio toque de abrir e ao reabrir, sem apagar os campos durante a digitação', async () => {
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true);
+    await settled();
+    const doc = dom.window.document;
+    const category = doc.querySelector<HTMLInputElement>('#f-cat');
+    if (!category) throw new Error('Campo não encontrado');
+    for (let i = 0; i < 3; i++) {
+      doc.querySelector<HTMLButtonElement>('#fab')?.click();
+      expect(doc.activeElement).toBe(category);
+      category.value = 'Vendas';
+      category.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+      expect(doc.activeElement).toBe(category);
+      expect(category.value).toBe('Vendas');
+      doc.querySelector<HTMLButtonElement>('#sheet [data-act="close"]')?.click();
+    }
+    expect(errors).toEqual([]);
+  });
+
+  it('foca Categoria ao editar sem mudar o lançamento', async () => {
+    const entry = { type: 'receita', desc: 'Instagram', cat: 'Vendas', cents: 1000, date: '2026-12-21', paid: true, note: '', createdAt: 1 };
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], [{ id: 'a', data: entry }]);
+    await settled();
+    const doc = dom.window.document;
+    doc.querySelector<HTMLElement>('[data-act="edit"][data-id="a"]')?.click();
+    expect(doc.activeElement).toBe(doc.querySelector('#f-cat'));
+    expect(doc.querySelector<HTMLInputElement>('#f-cat')?.value).toBe('Vendas');
+    expect(doc.querySelector<HTMLInputElement>('#f-desc')?.value).toBe('Instagram');
+    expect(errors).toEqual([]);
+  });
+
   it.each([['#f-cat', '#f-desc'], ['#f-desc', '#f-val']])('Seguinte em %s avança para %s sem salvar', async (from, to) => {
     const writes: Array<Record<string, unknown>> = [];
     const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), writes);
