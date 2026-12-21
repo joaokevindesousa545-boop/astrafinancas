@@ -224,6 +224,39 @@ describe('Confirmação automática por data', () => {
     expect(writes.map(entry => entry['paid'])).toEqual([true, false, false]);
   });
 
+  it('não soma no mês futuro o lançamento que ainda não foi confirmado', async () => {
+    const next = new Date(); next.setDate(1); next.setMonth(next.getMonth() + 1);
+    const date = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-10`;
+    const base = { type: 'receita', desc: '', cat: 'Vendas', note: '', date };
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], [
+      { id: 'open', data: { ...base, cents: 50000, paid: false, createdAt: 1 } },
+      { id: 'done', data: { ...base, cents: 10000, paid: true, createdAt: 2 } },
+    ]);
+    await settled();
+    dom.window.document.querySelector<HTMLElement>(`[data-act="month"][data-m="${date.slice(0, 7)}"]`)?.click();
+    await settled();
+    const shown = [...dom.window.document.querySelectorAll('#trio .kp .kv b')].map(node => node.textContent);
+    expect(shown).toEqual(['100,00', '0,00', '100,00']);
+    expect(dom.window.document.querySelector('#trio .kp.inc')?.getAttribute('aria-label')).toContain('1 em aberto');
+    expect(errors).toEqual([]);
+  });
+
+  it('tira a confirmação automática ao mudar um lançamento de hoje para uma data futura', async () => {
+    const sets: Array<{ id: string; data: Record<string, unknown> }> = [];
+    const entry = { type: 'receita', desc: '', cents: 1000, date: dateFromToday(0), cat: 'Vendas', note: '', paid: true, createdAt: 1 };
+    const { dom } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], [{ id: 'a', data: entry }], sets);
+    await settled();
+    const doc = dom.window.document;
+    doc.querySelector<HTMLElement>('[data-act="edit"][data-id="a"]')?.click();
+    const dateInput = doc.querySelector<HTMLInputElement>('#f-date');
+    if (!dateInput) throw new Error('Formulário não abriu');
+    dateInput.value = dateFromToday(40);
+    dateInput.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    doc.querySelector('#form')?.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+    await settled();
+    expect(sets.at(-1)?.data).toMatchObject({ date: dateFromToday(40), paid: false });
+  });
+
   it('exclui uma categoria com lançamento, que vai para Outros', async () => {
     const sets: Array<{ id: string; data: Record<string, unknown> }> = [];
     const entry = { type: 'despesa', desc: 'Aula', cents: 1000, date: dateFromToday(0), cat: 'Cursos', note: '', paid: true, createdAt: 1 };

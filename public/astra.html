@@ -1038,8 +1038,8 @@ const perOf = it => ymOf(it.date) || 'sd';
 const eff = (type, c) => (type === 'receita' ? c : -c);
 /* lançamento em aberto/agendado: data depois de hoje (dia local); conta sozinho quando o dia chega */
 const isPend = it => !!it.date && it.date > today() && !it.paid;
-/* hoje e datas passadas já nascem confirmados; uma confirmação antecipada de data futura é preservada */
-const paidOnSave = (date, previous) => !!date && date <= today() ? true : previous ? !!previous.paid : false;
+/* hoje e datas passadas já nascem confirmados; no futuro só vale a confirmação feita à mão em um lançamento que já era futuro */
+const paidOnSave = (date, previous) => !!date && date <= today() ? true : previous && previous.date > today() ? !!previous.paid : false;
 const saldoOf = per => S.items.reduce((a, it) => a + (perOf(it) === per && !isPend(it) ? eff(it.type, it.cents) : 0), 0);
 
 /* linha do tempo: do primeiro mês com lançamento até o último (sempre inclui o mês atual); mínimo de 6 e máximo de 12 meses no gráfico */
@@ -1082,7 +1082,7 @@ function chartWindow(T) {
   });
   const cur = curYm();
   const out = [];
-  for (let i = 0; i < T.W; i++) { const ym = addMonths(st, i), o = map[ym] || { inc: 0, exp: 0, pi: 0, pe: 0 }, fut = ym > cur && (o.pi + o.pe) > 0; out.push({ ym: ym, inc: fut ? o.pi : o.inc, exp: fut ? o.pe : o.exp, fut: fut }); }
+  for (let i = 0; i < T.W; i++) { const ym = addMonths(st, i), o = map[ym] || { inc: 0, exp: 0, pi: 0, pe: 0 }, fut = false; out.push({ ym: ym, inc: o.inc, exp: o.exp, fut: fut }); }
   return out;
 }
 
@@ -1235,7 +1235,7 @@ const canPay = it => !!it.date && it.date.slice(0, 7) >= curYm();
 /* totais do período, iguais aos mostrados nos três cartões */
 function trioTotals(per) {
   const list = S.items.filter(it => perOf(it) === per);
-  const fut = per !== 'sd' && per > curYm() && list.some(isPend);
+  const fut = false; /* mês futuro também só conta o que já foi confirmado */
   const real = fut ? list : list.filter(i => !isPend(i));
   const receita = sum(real, 'receita'), despesa = sum(real, 'despesa');
   return { receita, despesa, saldo: receita - despesa };
@@ -1277,7 +1277,7 @@ function renderTrio() {
   if (!S.ready) { box.className = 'trio'; box.innerHTML = '<div class="kp sk-kp" aria-hidden="true"></div><div class="kp sk-kp" aria-hidden="true"></div><div class="kp sk-kp" aria-hidden="true"></div>'; return; }
   if (!S.items.length) { box.className = 'trio'; box.innerHTML = ''; return; }
   const per = S.sel, list = S.items.filter(it => perOf(it) === per);
-  const fut = per !== 'sd' && per > curYm() && list.some(isPend);
+  const fut = false; /* mês futuro também só conta o que já foi confirmado */
   const real = fut ? list : list.filter(i => !isPend(i)), np = list.length - real.length;
   const inc = list.filter(i => i.type === 'receita'), exp = list.filter(i => i.type !== 'receita');
   const ti = sum(real, 'receita'), te = sum(real, 'despesa'), sal = ti - te;
