@@ -44,3 +44,7 @@
 - [x] Retirar novos testes no app e na conta, preservando prazos e dados existentes.
 - [x] Mostrar benefícios e oferta antes do cadastro, sem quiz, com caminho para o Pix.
 - [x] Conferir a entrada em 360, 414 e 1280 px, cadastro e login, conta existente e 55 testes de acesso/interface.
+
+## Teclado no iPhone
+- [x] Conferir a reativação pelo toque direto em Subcategoria e nos demais campos, sem apagar texto ou seleção; testes e toques repetidos na tela interna passaram.
+- [ ] Confirmar a abertura do teclado no iPhone físico pelo ícone da tela inicial — aguarda o proprietário testar após publicar; ele já reiniciou o app várias vezes.

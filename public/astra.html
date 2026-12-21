@@ -1608,6 +1608,14 @@ function openSheet(id) {
 function seriesFrom(it) { return S.items.filter(i => i.series === it.series && (i.date || '') >= (it.date || '')).sort((a, b) => a.date < b.date ? -1 : 1); }
 function closeSheet() { disarm(); if (sheet.open) sheet.close(); }
 
+/* No iPhone um campo pode continuar focado com o teclado fechado.
+   Reativa no toque real, inclusive no mesmo campo, sem blur, timer ou cancelar o toque nativo. */
+sheet.addEventListener('click', e => {
+  const field = e.target;
+  if (!(field instanceof HTMLInputElement) || !field.matches('#f-cat, #f-desc, #f-val, #f-note') || field.disabled || field.readOnly) return;
+  field.focus({ preventScroll: true });
+});
+
 $('#f-val').addEventListener('input', e => {
   const d = e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 11);
   e.target.value = d ? num(parseInt(d, 10)) : '';

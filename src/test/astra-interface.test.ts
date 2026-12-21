@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { JSDOM, VirtualConsole } from 'jsdom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const html = readFileSync(resolve(process.cwd(), 'public/astra.html'), 'utf8');
 const apps: JSDOM[] = [];
@@ -138,6 +138,33 @@ describe('Apresentação e aparência do Astra', () => {
 });
 
 describe('Ordem dos campos do lançamento', () => {
+  it.each(['#f-cat', '#f-desc', '#f-val', '#f-note'])('reativa %s no toque mesmo se já estiver focado, sem perder texto ou seleção', async selector => {
+    const writes: Array<Record<string, unknown>> = [];
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), writes);
+    await settled();
+    const doc = dom.window.document;
+    doc.querySelector<HTMLButtonElement>('#fab')?.click();
+    const field = doc.querySelector<HTMLInputElement>(selector);
+    if (!field) throw new Error('Campo não encontrado');
+    field.value = selector === '#f-val' ? '100,00' : 'Instagram';
+    field.focus();
+    field.setSelectionRange(1, 3);
+    const focus = vi.spyOn(field, 'focus');
+    let blurs = 0;
+    field.addEventListener('blur', () => blurs++);
+    const tap = new dom.window.MouseEvent('click', { bubbles: true, cancelable: true });
+    field.dispatchEvent(tap);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(doc.activeElement).toBe(field);
+    expect(field.value).toBe(selector === '#f-val' ? '100,00' : 'Instagram');
+    expect([field.selectionStart, field.selectionEnd]).toEqual([1, 3]);
+    expect(blurs).toBe(0);
+    expect(tap.defaultPrevented).toBe(false);
+    expect(writes).toEqual([]);
+    expect(errors).toEqual([]);
+    focus.mockRestore();
+  });
+
   it('foca Categoria no próprio toque de abrir e ao reabrir, sem apagar os campos durante a digitação', async () => {
     const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true);
     await settled();
