@@ -1082,7 +1082,11 @@ function chartWindow(T) {
   });
   const cur = curYm();
   const out = [];
-  for (let i = 0; i < T.W; i++) { const ym = addMonths(st, i), o = map[ym] || { inc: 0, exp: 0, pi: 0, pe: 0 }, fut = false; out.push({ ym: ym, inc: o.inc, exp: o.exp, fut: fut }); }
+  for (let i = 0; i < T.W; i++) {
+    const ym = addMonths(st, i), o = map[ym] || { inc: 0, exp: 0, pi: 0, pe: 0 }, futureMonth = ym > cur;
+    /* As barras futuras mostram a previsão inteira; os cartões continuam contando só os confirmados. */
+    out.push({ ym: ym, inc: o.inc + (futureMonth ? o.pi : 0), exp: o.exp + (futureMonth ? o.pe : 0), fut: futureMonth && (o.pi + o.pe) > 0 });
+  }
   return out;
 }
 

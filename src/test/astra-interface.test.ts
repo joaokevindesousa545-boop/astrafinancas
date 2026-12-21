@@ -241,6 +241,44 @@ describe('Confirmação automática por data', () => {
     expect(errors).toEqual([]);
   });
 
+  it('mostra agendados e confirmados nas barras futuras sem somar agendados nos cartões', async () => {
+    const next = new Date(); next.setDate(1); next.setMonth(next.getMonth() + 1);
+    const month = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+    const base = { desc: '', cat: 'Vendas', note: '', date: `${month}-10`, createdAt: 1 };
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], [
+      { id: 'open', data: { ...base, type: 'receita', cents: 9700, paid: false } },
+      { id: 'done', data: { ...base, type: 'receita', cents: 10000, paid: true } },
+      { id: 'expense', data: { ...base, type: 'despesa', cents: 50100, paid: false } },
+    ]);
+    await settled();
+    const column = dom.window.document.querySelector<HTMLButtonElement>(`#mchart [data-m="${month}"]`);
+    expect(column?.getAttribute('aria-label')).toContain('receitas R$ 197,00, despesas R$ 501,00');
+    expect(Number(column?.style.getPropertyValue('--hi'))).toBeGreaterThan(0);
+    expect(Number(column?.style.getPropertyValue('--he'))).toBeGreaterThan(0);
+    column?.click();
+    const hover = new dom.window.Event('pointerover', { bubbles: true });
+    Object.defineProperty(hover, 'pointerType', { value: 'mouse' });
+    dom.window.document.querySelector(`#mchart [data-m="${month}"]`)?.dispatchEvent(hover);
+    expect(dom.window.document.querySelector('#tip')?.textContent).toContain('197,00');
+    expect([...dom.window.document.querySelectorAll('#trio .kp .kv b')].map(node => node.textContent)).toEqual(['100,00', '0,00', '100,00']);
+    expect(errors).toEqual([]);
+  });
+
+  it('mantém a barra do mês atual contando só confirmados', async () => {
+    const todayDate = dateFromToday(0), month = todayDate.slice(0, 7);
+    const next = new Date(); next.setDate(1); next.setMonth(next.getMonth() + 1);
+    const futureDay = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-10`;
+    const base = { type: 'receita', desc: '', cat: 'Vendas', note: '', createdAt: 1 };
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], [
+      { id: 'done', data: { ...base, date: todayDate, cents: 10000, paid: true } },
+      { id: 'open', data: { ...base, date: futureDay, cents: 9700, paid: false } },
+    ]);
+    await settled();
+    const column = dom.window.document.querySelector(`#mchart [data-m="${month}"]`);
+    expect(column?.getAttribute('aria-label')).toContain('receitas R$ 100,00');
+    expect(errors).toEqual([]);
+  });
+
   it('tira a confirmação automática ao mudar um lançamento de hoje para uma data futura', async () => {
     const sets: Array<{ id: string; data: Record<string, unknown> }> = [];
     const entry = { type: 'receita', desc: '', cents: 1000, date: dateFromToday(0), cat: 'Vendas', note: '', paid: true, createdAt: 1 };
