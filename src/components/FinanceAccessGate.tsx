@@ -101,7 +101,7 @@ export function FinanceAccessGate({ children }: { children: ReactNode }) {
       <main className="astra-bg flex min-h-dvh items-center justify-center px-5 py-8">
         <section className="access-glass w-full max-w-sm p-7 text-center">
           <img src="/astrafinancas-icon-192.png" alt="" className="mx-auto mb-4 h-16 w-16 rounded-2xl" />
-          <h1 className="text-2xl font-bold text-foreground">Astra Finanças</h1>
+          <h1 className="text-2xl font-bold text-foreground">Finanças Max</h1>
           {!access ? <p className="mt-4 text-sm text-muted-foreground">{error || 'Consultando seu acesso…'}</p> : <>
             <p className="mt-4 text-muted-foreground">Organize o dinheiro da sua empresa em um só lugar.</p>
             <p className="mt-4 text-3xl font-bold text-foreground">R$ 19,90</p>

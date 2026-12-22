@@ -12,9 +12,9 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Astra Finanças — acesso vitalício por R$ 19,90" },
+      { title: "Finanças Max — acesso vitalício por R$ 19,90" },
       { name: "description", content: "Organize receitas, despesas e saldo da sua empresa. Acesso vitalício por R$ 19,90 no Pix, sem mensalidade." },
-      { property: "og:title", content: "Astra Finanças" },
+      { property: "og:title", content: "Finanças Max" },
       { property: "og:description", content: "Organize receitas, despesas e saldo da sua empresa. Acesso vitalício por R$ 19,90 no Pix, sem mensalidade." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -43,7 +43,7 @@ function SalesEntry({ onBuy, onLogin }: { onBuy: () => void; onLogin: () => void
   return <main className="astra-bg sales-page min-h-dvh px-5 py-6 sm:py-10">
     <div className="mx-auto w-full max-w-5xl">
       <header className="mb-10 flex items-center justify-between gap-4">
-        <span className="text-lg font-bold tracking-tight">Astra Finanças</span>
+        <span className="text-lg font-bold tracking-tight">Finanças Max</span>
         <Button className="access-button px-5" onClick={onLogin}>Já tenho conta</Button>
       </header>
       <div className="sales-grid">
@@ -68,7 +68,7 @@ function SalesEntry({ onBuy, onLogin }: { onBuy: () => void; onLogin: () => void
           <p className="mt-4 text-center text-sm leading-relaxed text-muted-foreground">Crie sua conta e pague com Pix.<br />Acesso liberado após a confirmação do pagamento.</p>
         </section>
       </div>
-      <p className="mt-9 text-center text-sm text-muted-foreground">Astra Finanças · Finanças da sua empresa</p>
+      <p className="mt-9 text-center text-sm text-muted-foreground">Finanças Max · Finanças da sua empresa</p>
     </div>
   </main>;
 }
@@ -101,7 +101,7 @@ function Login({ initialMode, onBack }: { initialMode: "in" | "up"; onBack: () =
     <main className="astra-bg flex min-h-screen items-center justify-center px-5 py-8">
       <div className="access-glass w-full max-w-sm p-8">
         <img src="/astrafinancas-icon-192.png" alt="" className="mx-auto mb-5 h-14 w-14 rounded-2xl shadow-[0_8px_18px_-8px_rgba(14,40,90,.45)]" />
-        <h1 className="text-center text-2xl font-bold tracking-tight text-foreground">Astra Finanças</h1>
+        <h1 className="text-center text-2xl font-bold tracking-tight text-foreground">Finanças Max</h1>
         <p className="mt-1 text-center text-sm text-muted-foreground">{mode === "in" ? "Entre para organizar as finanças da sua empresa." : "Crie sua conta para adquirir o acesso vitalício."}</p>
         <p className="mt-3 text-center text-sm font-semibold text-primary">R$ 19,90 · pagamento único · sem mensalidade</p>
         <form onSubmit={submit} className="mt-6 space-y-3">

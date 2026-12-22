@@ -18,7 +18,7 @@ describe('Abertura sem mostrar vendas durante a verificação', () => {
     mocks.subscribe.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } });
     const Component = Route.options.component!;
     render(<Component />);
-    expect(screen.getByRole('status', { name: 'Abrindo Astra Finanças' })).toBeVisible();
+    expect(screen.getByRole('status', { name: 'Abrindo Finanças Max' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Comprar acesso vitalício' })).not.toBeInTheDocument();
     await act(async () => resolve({ data: { session: connected ? { user: { id: 'opening-test' } } as Session : null } }));
     if (connected) {

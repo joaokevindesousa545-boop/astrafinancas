@@ -100,7 +100,7 @@ export function AstraDeviceApp({ user, onSignOut }: { user: User; onSignOut: () 
     <p role={error ? 'alert' : 'status'} className="text-foreground">{error ? 'Não foi possível preparar os dados neste aparelho. Seus dados antigos não foram apagados. Confira a conexão e permita o armazenamento no navegador.' : 'Preparando seus lançamentos neste aparelho…'}</p>
     {error && <Button className="access-button mt-4" size="icon" title="Tentar novamente" aria-label="Tentar novamente" onClick={() => setAttempt(value => value + 1)}><RefreshCw /></Button>}
   </section></main>;
-  return <><iframe src="/astra.html" title="Astra Finanças" className="fixed inset-0 h-full w-full border-0" style={{ visibility: frameReady ? 'visible' : 'hidden' }} onLoad={event => {
+  return <><iframe src="/astra.html" title="Finanças Max" className="fixed inset-0 h-full w-full border-0" style={{ visibility: frameReady ? 'visible' : 'hidden' }} onLoad={event => {
     const frame = event.currentTarget;
     setFrameReady(true);
     addBackupControls(frame, runtime);
