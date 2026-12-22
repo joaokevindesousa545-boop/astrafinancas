@@ -7,6 +7,9 @@
 - [x] Testar eventos, formulário, páginas e registrar o que ainda depende da Meta.
 - [ ] Confirmar PageView e Purchase reais no Gerenciador de Eventos — a Meta bloqueia o navegador automatizado de teste; aguarda visitantes reais e uma compra autorizada, sem simular venda.
 
+- [x] Montar a campanha da Meta pausada (Vendas, R$ 20/dia, Brasil, Facebook e Instagram, vídeo e texto aprovados); conferida por leitura.
+- [ ] Ligar a campanha com término em 4 dias — aguarda a aprovação do dono para começar a gastar.
+
 ## Concluído nesta etapa
 - [x] Criar apresentação só no primeiro acesso, com opção de rever no Perfil, aviso para confirmar lançamentos e orientação para adicionar fundo; validado no celular.
 - [x] Adicionar Fundo transparente ativado por padrão e modo preto totalmente opaco ao desativar, incluindo a faixa do teste grátis; escolha incluída nas cópias de segurança.
