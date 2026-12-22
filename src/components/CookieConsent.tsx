@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { needsAnswer, onConsentChange, readChoice, saveChoices, type Choice, type Purpose } from "@/lib/consent";
+import { canTrack, needsAnswer, onConsentChange, saveChoices, type Choice, type Purpose } from "@/lib/consent";
 
 const PURPOSES: Purpose[] = ["analytics", "advertising"];
 
@@ -18,16 +18,17 @@ export function CookieConsent() {
   const [advertising, setAdvertising] = useState<Choice>("denied");
   const [gpc, setGpc] = useState(false);
 
+  // Each switch shows what is in effect: where no permission is required, measurement is on until refused.
+  const loadSwitches = () => {
+    setGpc(globalPrivacyControl());
+    void canTrack("analytics").then((on) => setAnalytics(on ? "granted" : "denied"));
+    void canTrack("advertising").then((on) => setAdvertising(on ? "granted" : "denied"));
+  };
+
   useEffect(() => {
     let alive = true;
     void needsAnswer(PURPOSES).then((needed) => { if (alive && needed) setShow(true); });
-    const open = () => {
-      setAnalytics(readChoice("analytics") === "granted" ? "granted" : "denied");
-      setAdvertising(readChoice("advertising") === "granted" ? "granted" : "denied");
-      setGpc(globalPrivacyControl());
-      setSettings(true);
-      setShow(true);
-    };
+    const open = () => { loadSwitches(); setSettings(true); setShow(true); };
     window.addEventListener("open-cookie-settings", open);
     return () => { alive = false; window.removeEventListener("open-cookie-settings", open); };
   }, []);
@@ -76,15 +77,7 @@ export function CookieConsent() {
     setShow(false);
     setSettings(false);
   };
-  const settingsButton = <button type="button" className="cookie-settings-link" onClick={() => {
-    setAnalytics(readChoice("analytics") === "granted" ? "granted" : "denied");
-    setAdvertising(readChoice("advertising") === "granted" ? "granted" : "denied");
-    setGpc(globalPrivacyControl());
-    setSettings(true);
-    setShow(true);
-  }}>Configurações de cookies</button>;
-
-  if (!show) return settingsButton;
+  if (!show) return null;
   return <>
     {!plain && <div className="fixed inset-0 z-[90] bg-background/60 backdrop-blur-sm" aria-hidden="true" />}
     <section ref={panel} role={plain ? "region" : "dialog"} aria-modal={plain ? undefined : true} aria-label="Preferências de privacidade" className={plain ? "cookie-panel access-glass" : "cookie-panel cookie-modal access-glass"}>
@@ -96,12 +89,7 @@ export function CookieConsent() {
           <button type="button" className="access-button min-h-11 px-3" onClick={() => save({ analytics: "denied", advertising: "denied" })}>Rejeitar tudo</button>
           <button type="button" className="access-button min-h-11 px-3" onClick={() => save({ analytics: "granted", advertising: "granted" })}>Aceitar tudo</button>
         </div>
-        <button type="button" className="mt-4 w-full text-sm font-medium text-primary" onClick={() => {
-          setAnalytics(readChoice("analytics") === "granted" ? "granted" : "denied");
-          setAdvertising(readChoice("advertising") === "granted" ? "granted" : "denied");
-          setGpc(globalPrivacyControl());
-          setSettings(true);
-        }}>Configurações de cookies</button>
+        <button type="button" className="mt-4 w-full text-sm font-medium text-primary" onClick={() => { loadSwitches(); setSettings(true); }}>Configurações de cookies</button>
       </> : <>
         <h2 className="text-xl font-bold">Configurações de cookies</h2>
         {gpc && <p className="mt-3 text-sm text-muted-foreground">O sinal de privacidade do seu navegador está ativo. As medições opcionais permanecem desativadas.</p>}
@@ -114,6 +102,11 @@ export function CookieConsent() {
       </>}
     </section>
   </>;
+}
+
+/** Quiet link that reopens the cookie choices; sits beside the Privacidade and Suporte links. */
+export function CookieSettingsLink({ className }: { className?: string }) {
+  return <button type="button" className={className} onClick={() => window.dispatchEvent(new Event("open-cookie-settings"))}>Cookies</button>;
 }
 
 function CookieChoice({ title, description, checked, disabled, onChange }: { title: string; description: string; checked: boolean; disabled: boolean; onChange: (checked: boolean) => void }) {

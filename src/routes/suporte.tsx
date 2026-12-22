@@ -1,3 +1,4 @@
+import { CookieSettingsLink } from "@/components/CookieConsent";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -50,7 +51,7 @@ function SupportPage() {
   return <main className="astra-bg legal-page min-h-dvh px-5 py-6 sm:py-10">
     <div className="mx-auto w-full max-w-2xl">
       <section className="access-glass p-6 sm:p-9">
-        <nav className="mb-8 flex items-center justify-between gap-4 text-sm"><Link to="/" className="font-bold">Finanças Max</Link><Link to="/privacidade" className="text-primary">Privacidade</Link></nav>
+        <nav className="mb-8 flex items-center justify-between gap-4 text-sm"><Link to="/" className="font-bold">Finanças Max</Link><span className="flex gap-4"><Link to="/privacidade" className="text-primary">Privacidade</Link><CookieSettingsLink className="text-primary" /></span></nav>
         <h1 className="text-3xl font-bold tracking-tight">Como podemos ajudar?</h1>
         <p className="mt-3 leading-relaxed text-muted-foreground">Envie sua dúvida sobre conta, pagamento ou dados. Não informe senha nem dados bancários.</p>
         <form className="mt-6 space-y-4" onSubmit={(event) => {

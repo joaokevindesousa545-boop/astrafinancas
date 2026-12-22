@@ -12,7 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { CookieConsent } from "../components/CookieConsent";
+import { CookieConsent, CookieSettingsLink } from "../components/CookieConsent";
 import { MetaPixel } from "../components/MetaPixel";
 
 const CONSENT_DEFAULTS = String.raw`window.consentAskEverywhere = false;
@@ -81,6 +81,7 @@ function NotFoundComponent() {
             Go home
           </Link>
         </div>
+        <CookieSettingsLink className="mt-6 text-xs text-muted-foreground underline" />
       </div>
     </div>
   );
@@ -119,6 +120,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             Go home
           </a>
         </div>
+        <CookieSettingsLink className="mt-6 text-xs text-muted-foreground underline" />
       </div>
     </div>
   );

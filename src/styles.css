@@ -302,12 +302,6 @@ html.astra-solid .access-glass { backdrop-filter: none; }
 }
 .support-field textarea { resize: vertical; min-height: 140px; }
 .support-field input:focus, .support-field textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 18%, transparent); }
-.cookie-settings-link {
-  position: fixed; z-index: 80; left: 12px; bottom: max(12px, env(safe-area-inset-bottom));
-  border: 1px solid var(--access-rim); border-radius: 999px; padding: 8px 11px;
-  background: var(--access-glass); backdrop-filter: blur(18px) saturate(1.6);
-  color: var(--muted-foreground); box-shadow: var(--access-shadow); font-size: 11px; font-weight: 650;
-}
 .cookie-panel {
   position: fixed; z-index: 100; left: 50%; bottom: 0; transform: translateX(-50%);
   width: min(calc(100% - 24px), 520px); max-height: calc(100dvh - 24px); overflow: auto;
@@ -326,4 +320,4 @@ html.astra-solid .access-glass { backdrop-filter: none; }
 .cookie-switch[data-checked="true"] { background: var(--primary); }
 .cookie-switch[data-checked="true"] span { transform: translateX(18px); background: var(--primary-foreground); }
 .cookie-switch:disabled { opacity: .55; }
-@media (max-width: 640px) { .cookie-panel { padding: 20px; } .cookie-settings-link { font-size: 10px; } }
+@media (max-width: 640px) { .cookie-panel { padding: 20px; } }

@@ -1,3 +1,4 @@
+import { CookieSettingsLink } from "@/components/CookieConsent";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, ChartNoAxesCombined, Layers, Wallet } from "lucide-react";
@@ -68,7 +69,7 @@ function SalesEntry({ onBuy, onLogin }: { onBuy: () => void; onLogin: () => void
           <p className="mt-4 text-center text-sm leading-relaxed text-muted-foreground">Crie sua conta e pague com Pix.<br />Acesso liberado após a confirmação do pagamento.</p>
         </section>
       </div>
-      <footer className="mt-9 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center text-sm text-muted-foreground"><span>Finanças Max · Finanças da sua empresa</span><Link to="/privacidade" className="text-primary">Privacidade</Link><Link to="/suporte" className="text-primary">Suporte</Link></footer>
+      <footer className="mt-9 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center text-sm text-muted-foreground"><span>Finanças Max · Finanças da sua empresa</span><Link to="/privacidade" className="text-primary">Privacidade</Link><Link to="/suporte" className="text-primary">Suporte</Link><CookieSettingsLink className="text-primary" /></footer>
     </div>
   </main>;
 }
@@ -118,7 +119,7 @@ function Login({ initialMode, onBack }: { initialMode: "in" | "up"; onBack: () =
           {mode === "in" ? "Não tem conta? Criar conta" : "Já tem conta? Entrar"}
         </button>
         <button type="button" onClick={onBack} className="mt-4 w-full text-center text-sm text-muted-foreground">Voltar para a oferta</button>
-        <div className="mt-3 flex justify-center gap-4 text-xs text-muted-foreground"><Link to="/privacidade">Privacidade</Link><Link to="/suporte">Suporte</Link></div>
+        <div className="mt-3 flex justify-center gap-4 text-xs text-muted-foreground"><Link to="/privacidade">Privacidade</Link><Link to="/suporte">Suporte</Link><CookieSettingsLink /></div>
       </div>
     </main>
   );
