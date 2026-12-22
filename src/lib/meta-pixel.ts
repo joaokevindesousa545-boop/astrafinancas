@@ -5,7 +5,7 @@ const CONSENT_NOTICE = "financasmax-privacidade-2026-12-22";
 
 type MetaFbq = ((...args: unknown[]) => void) & {
   callMethod?: (...args: unknown[]) => void;
-  queue: unknown[][];
+  queue: ArrayLike<unknown>[];
   push: MetaFbq;
   loaded: boolean;
   version: string;
@@ -49,24 +49,26 @@ export async function installMetaPixel(): Promise<boolean> {
     host.fbq("consent", "grant");
     return true;
   }
-  const fbq = function (...args: unknown[]) {
-    if (fbq.callMethod) fbq.callMethod.apply(fbq, args);
-    else fbq.queue.push(args);
+  const fbq = function () {
+    if (fbq.callMethod) fbq.callMethod.apply(fbq, arguments as unknown as unknown[]);
+    else fbq.queue.push(arguments);
   } as MetaFbq;
   fbq.push = fbq;
-  fbq.queue = [];
   fbq.loaded = true;
   fbq.version = "2.0";
+  fbq.queue = [];
   host.fbq = fbq;
   host._fbq = fbq;
   host.__financeMetaPixelReady = true;
-  fbq("init", PIXEL_ID, {}, { agent: "lovable" });
-  fbq("track", "PageView");
   const script = document.createElement("script");
   script.async = true;
   script.src = "https://connect.facebook.net/en_US/fbevents.js";
   script.dataset["financeMetaPixel"] = PIXEL_ID;
-  document.head.append(script);
+  const firstScript = document.getElementsByTagName("script")[0];
+  if (firstScript?.parentNode) firstScript.parentNode.insertBefore(script, firstScript);
+  else document.head.append(script);
+  fbq("init", PIXEL_ID, {}, { agent: "lovable" });
+  fbq("track", "PageView");
   return true;
 }
 

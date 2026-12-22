@@ -1,10 +1,11 @@
 # Venda do acesso ao Finanças Max
 
 ## Preparação obrigatória para os anúncios
-- [ ] Instalar pixel e compra confirmada com navegador e servidor sem duplicação.
-- [ ] Adicionar escolha de cookies e bloqueio por privacidade do navegador.
-- [ ] Publicar política de privacidade e suporte com mensagens entregues ao dono.
-- [ ] Testar eventos, formulário, páginas e registrar o que ainda depende da Meta.
+- [x] Instalar pixel e compra confirmada com navegador e servidor sem duplicação.
+- [x] Adicionar escolha de cookies e bloqueio por privacidade do navegador.
+- [x] Publicar política de privacidade e suporte com mensagens entregues ao dono.
+- [x] Testar eventos, formulário, páginas e registrar o que ainda depende da Meta.
+- [ ] Confirmar PageView e Purchase reais no Gerenciador de Eventos — a Meta bloqueia o navegador automatizado de teste; aguarda visitantes reais e uma compra autorizada, sem simular venda.
 
 ## Concluído nesta etapa
 - [x] Criar apresentação só no primeiro acesso, com opção de rever no Perfil, aviso para confirmar lançamentos e orientação para adicionar fundo; validado no celular.

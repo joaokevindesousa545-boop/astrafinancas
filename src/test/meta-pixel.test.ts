@@ -64,7 +64,7 @@ describe("Medição de compras com privacidade", () => {
     localStorage.setItem("cookie_consent_advertising", JSON.stringify({ choice: "granted", at: 1234 }));
     await installMetaPixel();
     const host = window as TestWindow;
-    const init = host.fbq?.queue?.find((call) => call[0] === "init");
+    const init = host.fbq?.queue ? Array.from(host.fbq.queue).find((call) => call[0] === "init") : undefined;
     expect(init?.[2]).toEqual({});
     expect(init?.[3]).toEqual({ agent: "lovable" });
 
