@@ -132,7 +132,16 @@ export const createFinanceCheckout = createServerFn({ method: 'POST' })
 
 export const verifyFinancePayment = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ environment, sessionId: z.string().regex(/^cs_[a-zA-Z0-9_]+$/) }).parse(input))
+  .inputValidator((input: unknown) => z.object({
+    environment,
+    sessionId: z.string().regex(/^cs_[a-zA-Z0-9_]+$/),
+    consent: z.object({
+      allowed: z.boolean(),
+      choice: z.enum(['granted', 'denied', 'not_required', 'unanswered']),
+      at: z.number().int().positive().nullable(),
+      notice: z.string().min(1).max(100),
+    }),
+  }).parse(input))
   .handler(async ({ data, context }) => {
     try {
       const stripe = createStripeClient(data.environment);
@@ -142,6 +151,13 @@ export const verifyFinancePayment = createServerFn({ method: 'POST' })
       const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
       const { error } = await supabaseAdmin.from('finance_purchases').upsert({ session_id: session.id, user_id: context.userId, environment: data.environment, paid: true });
       if (error) throw error;
+      try {
+        const { reportFinancePurchaseConversion } = await import('@/lib/meta-conversion.server');
+        await reportFinancePurchaseConversion({ sessionId: session.id, userId: context.userId, environment: data.environment, consent: data.consent });
+      } catch (conversionError) {
+        // Payment access never depends on an advertising provider being available.
+        console.error('Purchase conversion could not be recorded', conversionError);
+      }
       return { paid: true };
     } catch (error) { return { error: getStripeErrorMessage(error) }; }
   });

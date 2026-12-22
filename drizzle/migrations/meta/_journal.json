@@ -36,6 +36,13 @@
       "when": 1797704800128,
       "tag": "0004_retire_new_finance_trials",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797965089327,
+      "tag": "0005_add_launch_support_and_ad_measurement",
+      "breakpoints": true
     }
   ]
 }

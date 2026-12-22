@@ -58,6 +58,52 @@ export type Database = {
         }
         Relationships: []
       }
+      finance_ad_conversions: {
+        Row: {
+          claimed_at: string | null
+          consent_at: string | null
+          consent_choice: string
+          created_at: string
+          environment: string
+          event_time: number
+          notice: string
+          sent_at: string | null
+          session_id: string
+          source_url: string
+          user_agent: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string | null
+          consent_at?: string | null
+          consent_choice: string
+          created_at?: string
+          environment: string
+          event_time: number
+          notice: string
+          sent_at?: string | null
+          session_id: string
+          source_url: string
+          user_agent: string
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string | null
+          consent_at?: string | null
+          consent_choice?: string
+          created_at?: string
+          environment?: string
+          event_time?: number
+          notice?: string
+          sent_at?: string | null
+          session_id?: string
+          source_url?: string
+          user_agent?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       finance_purchases: {
         Row: {
           environment: string
@@ -102,6 +148,31 @@ export type Database = {
           email?: string | null
           id?: string
           name?: string | null
+        }
+        Relationships: []
+      }
+      support_messages: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          message: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id: string
+          message: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          message?: string
+          name?: string
         }
         Relationships: []
       }

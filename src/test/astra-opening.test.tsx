@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Session } from '@supabase/supabase-js';
 
 const mocks = vi.hoisted(() => ({ session: vi.fn(), subscribe: vi.fn() }));
-vi.mock('@tanstack/react-router', () => ({ createFileRoute: () => (options: unknown) => ({ options }) }));
+vi.mock('@tanstack/react-router', () => ({
+  createFileRoute: () => (options: unknown) => ({ options }),
+  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+}));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { getSession: mocks.session, onAuthStateChange: mocks.subscribe } } }));
 vi.mock('@/components/FinanceAccessGate', () => ({ FinanceAccessGate: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock('@/components/AstraDeviceApp', () => ({ AstraDeviceApp: () => <div>App da conta</div> }));

@@ -1,4 +1,10 @@
-# Venda do acesso ao Astra Finanças
+# Venda do acesso ao Finanças Max
+
+## Preparação obrigatória para os anúncios
+- [ ] Instalar pixel e compra confirmada com navegador e servidor sem duplicação.
+- [ ] Adicionar escolha de cookies e bloqueio por privacidade do navegador.
+- [ ] Publicar política de privacidade e suporte com mensagens entregues ao dono.
+- [ ] Testar eventos, formulário, páginas e registrar o que ainda depende da Meta.
 
 ## Concluído nesta etapa
 - [x] Criar apresentação só no primeiro acesso, com opção de rever no Perfil, aviso para confirmar lançamentos e orientação para adicionar fundo; validado no celular.

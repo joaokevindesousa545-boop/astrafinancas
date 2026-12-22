@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { financeUsage } from '@/lib/access-plan';
 import { FinanceUsageContext } from '@/lib/finance-access-context';
 import { AstraLoading } from '@/components/AstraLoading';
+import { getMetaConsentEvidence, trackMetaPurchase } from '@/lib/meta-pixel';
 
 type Access = { allowed: boolean; lifetime: boolean; trialStarted: boolean; expiresAt: number; serverNow: number };
 
@@ -40,9 +41,11 @@ function Checkout({ onPaid }: { onPaid: () => void }) {
   const complete = async () => {
     try {
       if (!sessionId.current) throw new Error('Pagamento sem identificação.');
-      const result = await verify({ data: { environment: getStripeEnvironment(), sessionId: sessionId.current } });
+      const consent = await getMetaConsentEvidence();
+      const result = await verify({ data: { environment: getStripeEnvironment(), sessionId: sessionId.current, consent } });
       if ('error' in result) throw new Error(result.error);
       if (!result.paid) throw new Error('Seu Pix ainda está em processamento. Aguarde a confirmação.');
+      void trackMetaPurchase(sessionId.current);
       onPaid();
     } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível confirmar o pagamento.'); }
   };
@@ -70,10 +73,13 @@ export function FinanceAccessGate({ children }: { children: ReactNode }) {
       const env = token?.startsWith('pk_live_') ? 'live' : 'sandbox';
       const sessionId = new URLSearchParams(window.location.search).get('session_id');
       if (sessionId) {
-        const payment = await verifyPayment({ data: { environment: env, sessionId } });
+        const consent = await getMetaConsentEvidence();
+        const payment = await verifyPayment({ data: { environment: env, sessionId, consent } });
         if ('error' in payment) throw new Error(payment.error);
-        if (payment.paid) window.history.replaceState({}, '', window.location.pathname);
-        else setError('Pagamento ainda em processamento. Aguarde e atualize.');
+        if (payment.paid) {
+          void trackMetaPurchase(sessionId);
+          window.history.replaceState({}, '', window.location.pathname);
+        } else setError('Pagamento ainda em processamento. Aguarde e atualize.');
       }
       const result = await getAccess({ data: { environment: env } });
       setAccess(result); setNow(result.serverNow);
