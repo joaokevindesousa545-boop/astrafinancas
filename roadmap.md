@@ -5,10 +5,11 @@
 - [x] Adicionar escolha de cookies e bloqueio por privacidade do navegador.
 - [x] Publicar política de privacidade e suporte com mensagens entregues ao dono.
 - [x] Testar eventos, formulário, páginas e registrar o que ainda depende da Meta.
-- [ ] Confirmar PageView e Purchase reais no Gerenciador de Eventos — a Meta bloqueia o navegador automatizado de teste; aguarda visitantes reais e uma compra autorizada, sem simular venda.
+- [x] Confirmar visitas reais (PageView) na Meta; eventos conferidos em 23/12.
+- [ ] Confirmar compra real (Purchase) na Meta — aguarda a primeira compra real, sem simular venda.
 
 - [x] Montar a campanha da Meta pausada (Vendas, R$ 20/dia, Brasil, Facebook e Instagram, vídeo e texto aprovados); conferida por leitura.
-- [ ] Ligar a campanha hoje (23/12) com término em 27/12, cerca de R$ 80 — aguarda a aprovação do dono no cartão.
+- [x] Ligar a campanha em 23/12 com R$ 20/dia e término em 27/12 às 10h (Brasília); ativação e término conferidos na Meta, anúncio ainda em processamento.
 - [ ] Conferir na Meta a primeira compra real (Purchase) assim que ela acontecer.
 
 ## Concluído nesta etapa
