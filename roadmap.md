@@ -8,7 +8,8 @@
 - [ ] Confirmar PageView e Purchase reais no Gerenciador de Eventos — a Meta bloqueia o navegador automatizado de teste; aguarda visitantes reais e uma compra autorizada, sem simular venda.
 
 - [x] Montar a campanha da Meta pausada (Vendas, R$ 20/dia, Brasil, Facebook e Instagram, vídeo e texto aprovados); conferida por leitura.
-- [ ] Ligar a campanha com término em 4 dias — aguarda a aprovação do dono para começar a gastar.
+- [ ] Ligar a campanha hoje (23/12) com término em 27/12, cerca de R$ 80 — aguarda a aprovação do dono no cartão.
+- [ ] Conferir na Meta a primeira compra real (Purchase) assim que ela acontecer.
 
 ## Concluído nesta etapa
 - [x] Criar apresentação só no primeiro acesso, com opção de rever no Perfil, aviso para confirmar lançamentos e orientação para adicionar fundo; validado no celular.
