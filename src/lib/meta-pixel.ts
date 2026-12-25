@@ -77,6 +77,8 @@ export function revokeMetaPixel() {
 }
 
 export async function trackMetaPurchase(sessionId: string) {
+  // A sandbox checkout must never pollute the production Meta dataset.
+  if (!sessionId.startsWith("cs_live_")) return;
   const key = `finance-meta-purchase-${sessionId}`;
   let previous: string | null = null;
   try { previous = localStorage.getItem(key); } catch { /* The shared event ID still deduplicates CAPI. */ }

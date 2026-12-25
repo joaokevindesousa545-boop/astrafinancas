@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ access: vi.fn(), verify: vi.fn(), checkout: vi.fn() }));
+const mocks = vi.hoisted(() => ({ access: vi.fn(), verify: vi.fn(), checkout: vi.fn(), revoke: vi.fn() }));
 vi.mock('@tanstack/react-start', () => ({ useServerFn: (fn: unknown) => fn }));
-vi.mock('@/lib/access.functions', () => ({ getFinanceAccess: mocks.access, verifyFinancePayment: mocks.verify, createFinanceCheckout: mocks.checkout }));
+vi.mock('@/lib/access.functions', () => ({ getFinanceAccess: mocks.access, verifyFinancePayment: mocks.verify, createFinanceCheckout: mocks.checkout, revokeFinanceAdvertisingConsent: mocks.revoke }));
 vi.mock('@/lib/stripe', () => ({ getStripe: () => null, getStripeEnvironment: () => 'sandbox' }));
 vi.mock('@stripe/react-stripe-js', () => ({ EmbeddedCheckoutProvider: ({ children }: { children: React.ReactNode }) => children, EmbeddedCheckout: () => <div>Formulário Pix</div> }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { signOut: vi.fn() } } }));

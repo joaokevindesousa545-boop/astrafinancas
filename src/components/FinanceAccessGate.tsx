@@ -3,13 +3,14 @@ import { EmbeddedCheckout, EmbeddedCheckoutProvider } from '@stripe/react-stripe
 import { useServerFn } from '@tanstack/react-start';
 import { CreditCard, LogOut, RefreshCw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { createFinanceCheckout, getFinanceAccess, verifyFinancePayment } from '@/lib/access.functions';
+import { createFinanceCheckout, getFinanceAccess, verifyFinancePayment, revokeFinanceAdvertisingConsent } from '@/lib/access.functions';
 import { getStripe, getStripeEnvironment } from '@/lib/stripe';
 import { supabase } from '@/integrations/supabase/client';
 import { financeUsage } from '@/lib/access-plan';
 import { FinanceUsageContext } from '@/lib/finance-access-context';
 import { AstraLoading } from '@/components/AstraLoading';
 import { getMetaConsentEvidence, trackMetaPurchase } from '@/lib/meta-pixel';
+import { onConsentChange } from '@/lib/consent';
 
 type Access = { allowed: boolean; lifetime: boolean; trialStarted: boolean; expiresAt: number; serverNow: number };
 
@@ -28,7 +29,8 @@ function Checkout({ onPaid }: { onPaid: () => void }) {
   const [error, setError] = useState('');
   const fetchClientSecret = useCallback(async () => {
     try {
-      const result = await create({ data: { environment: getStripeEnvironment() } });
+      const consent = await getMetaConsentEvidence();
+      const result = await create({ data: { environment: getStripeEnvironment(), consent } });
       if ('error' in result) throw new Error(result.error);
       sessionId.current = result.sessionId;
       return result.clientSecret;
@@ -59,6 +61,7 @@ function Checkout({ onPaid }: { onPaid: () => void }) {
 export function FinanceAccessGate({ children }: { children: ReactNode }) {
   const getAccess = useServerFn(getFinanceAccess);
   const verifyPayment = useServerFn(verifyFinancePayment);
+  const revokeConsent = useServerFn(revokeFinanceAdvertisingConsent);
   const [access, setAccess] = useState<Access | null>(null);
   const [error, setError] = useState('');
   const [checkout, setCheckout] = useState(false);
@@ -89,6 +92,11 @@ export function FinanceAccessGate({ children }: { children: ReactNode }) {
   }, [getAccess, verifyPayment]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => onConsentChange(() => {
+    void getMetaConsentEvidence().then(async (consent) => {
+      if (!consent.allowed) await revokeConsent({ data: consent });
+    }).catch((error) => console.error('Não foi possível atualizar a escolha de publicidade', error));
+  }), [revokeConsent]);
   useEffect(() => {
     if (!access || access.lifetime || !access.trialStarted) return;
     const start = Date.now();

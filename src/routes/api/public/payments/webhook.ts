@@ -18,6 +18,10 @@ export const Route = createFileRoute('/api/public/payments/webhook')({
           const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
           const { error } = await supabaseAdmin.from('finance_purchases').upsert({ session_id: session.id, user_id: userId, environment: env, paid: true });
           if (error) throw error;
+          // Stripe may confirm an asynchronous Pix after the buyer has closed the app.
+          // The payment is already recorded; failures here trigger a Stripe retry.
+          const { reportFinancePurchaseConversion } = await import('@/lib/meta-conversion.server');
+          await reportFinancePurchaseConversion({ sessionId: session.id, userId, environment: env }, event.created);
         }
       }
       return Response.json({ received: true });

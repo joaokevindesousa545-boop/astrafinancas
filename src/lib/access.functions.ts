@@ -7,6 +7,12 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { createStripeClient, getStripeErrorMessage } from '@/lib/stripe.server';
 import { ACCESS_PLAN, trialEndsAt, trialIsActive, paymentIsConfirmed } from '@/lib/access-plan';
 const environment = z.enum(['sandbox', 'live']);
+const consentEvidence = z.object({
+  allowed: z.boolean(),
+  choice: z.enum(['granted', 'denied', 'not_required', 'unanswered']),
+  at: z.number().int().positive().nullable(),
+  notice: z.string().min(1).max(100),
+});
 
 // Search by user metadata, backfill legacy email-matched Customers, then create.
 async function resolveOrCreateCustomer(
@@ -105,7 +111,7 @@ export const grantFinanceLifetime = createServerFn({ method: 'POST' })
 
 export const createFinanceCheckout = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ environment }).parse(input))
+  .inputValidator((input: unknown) => z.object({ environment, consent: consentEvidence.optional() }).parse(input))
   .handler(async ({ data, context }) => {
     try {
       const stripe = createStripeClient(data.environment);
@@ -126,6 +132,10 @@ export const createFinanceCheckout = createServerFn({ method: 'POST' })
         metadata: { userId: context.userId, priceId: ACCESS_PLAN.priceId, managed_payments: 'false' },
       });
       if (!session.client_secret) throw new Error('Stripe não retornou o formulário de pagamento.');
+      try {
+        const { prepareFinancePurchaseConversion } = await import('@/lib/meta-conversion.server');
+        if (data.consent) await prepareFinancePurchaseConversion({ sessionId: session.id, userId: context.userId, environment: data.environment }, data.consent);
+      } catch (error) { console.error('Could not prepare purchase conversion', error); }
       return { clientSecret: session.client_secret, sessionId: session.id };
     } catch (error) { return { error: getStripeErrorMessage(error) }; }
   });
@@ -135,12 +145,7 @@ export const verifyFinancePayment = createServerFn({ method: 'POST' })
   .inputValidator((input: unknown) => z.object({
     environment,
     sessionId: z.string().regex(/^cs_[a-zA-Z0-9_]+$/),
-    consent: z.object({
-      allowed: z.boolean(),
-      choice: z.enum(['granted', 'denied', 'not_required', 'unanswered']),
-      at: z.number().int().positive().nullable(),
-      notice: z.string().min(1).max(100),
-    }),
+    consent: consentEvidence,
   }).parse(input))
   .handler(async ({ data, context }) => {
     try {
@@ -152,12 +157,22 @@ export const verifyFinancePayment = createServerFn({ method: 'POST' })
       const { error } = await supabaseAdmin.from('finance_purchases').upsert({ session_id: session.id, user_id: context.userId, environment: data.environment, paid: true });
       if (error) throw error;
       try {
-        const { reportFinancePurchaseConversion } = await import('@/lib/meta-conversion.server');
-        await reportFinancePurchaseConversion({ sessionId: session.id, userId: context.userId, environment: data.environment, consent: data.consent });
+        const { prepareFinancePurchaseConversion, reportFinancePurchaseConversion } = await import('@/lib/meta-conversion.server');
+        const key = { sessionId: session.id, userId: context.userId, environment: data.environment };
+        await prepareFinancePurchaseConversion(key, data.consent);
+        await reportFinancePurchaseConversion(key);
       } catch (conversionError) {
         // Payment access never depends on an advertising provider being available.
         console.error('Purchase conversion could not be recorded', conversionError);
       }
       return { paid: true };
     } catch (error) { return { error: getStripeErrorMessage(error) }; }
+  });
+
+export const revokeFinanceAdvertisingConsent = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => consentEvidence.parse(input))
+  .handler(async ({ data, context }) => {
+    const { revokePendingFinanceConversions } = await import('@/lib/meta-conversion.server');
+    await revokePendingFinanceConversions(context.userId, data);
   });

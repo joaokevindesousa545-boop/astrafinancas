@@ -6,6 +6,7 @@
 - [x] Publicar política de privacidade e suporte com mensagens entregues ao dono.
 - [x] Testar eventos, formulário, páginas e registrar o que ainda depende da Meta.
 - [x] Confirmar visitas reais (PageView) na Meta; eventos conferidos em 23/12.
+- [x] Registrar Purchase pelo webhook do Stripe após Pix confirmado, mesmo sem retorno ao checkout; separar testes do Pixel de produção, respeitar consentimento e deduplicar pelo ID da sessão. Validado com testes locais simulados, sem transação real.
 - [ ] Confirmar compra real (Purchase) na Meta — aguarda a primeira compra real, sem simular venda.
 
 - [x] Montar a campanha da Meta pausada (Vendas, R$ 20/dia, Brasil, Facebook e Instagram, vídeo e texto aprovados); conferida por leitura.

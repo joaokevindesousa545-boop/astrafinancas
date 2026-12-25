@@ -35,13 +35,13 @@ describe("Medição de compras com privacidade", () => {
   it("não envia compra recusada nem a repete se a permissão mudar depois", async () => {
     mocks.canTrack.mockResolvedValue(false);
     mocks.readChoice.mockReturnValue("denied");
-    await trackMetaPurchase("cs_test_recusado");
-    expect(localStorage.getItem("finance-meta-purchase-cs_test_recusado")).toBe("blocked");
+    await trackMetaPurchase("cs_live_recusado");
+    expect(localStorage.getItem("finance-meta-purchase-cs_live_recusado")).toBe("blocked");
 
     mocks.canTrack.mockResolvedValue(true);
     mocks.readChoice.mockReturnValue("granted");
     const fbq = primePixel();
-    await trackMetaPurchase("cs_test_recusado");
+    await trackMetaPurchase("cs_live_recusado");
     expect(fbq).not.toHaveBeenCalled();
   });
 
@@ -49,13 +49,20 @@ describe("Medição de compras com privacidade", () => {
     mocks.canTrack.mockResolvedValue(true);
     mocks.readChoice.mockReturnValue(null);
     const fbq = primePixel();
-    await trackMetaPurchase("cs_test_confirmado");
-    await trackMetaPurchase("cs_test_confirmado");
+    await trackMetaPurchase("cs_live_confirmado");
+    await trackMetaPurchase("cs_live_confirmado");
 
     const purchases = fbq.mock.calls.filter((call) => call[0] === "track" && call[1] === "Purchase");
     expect(purchases).toHaveLength(1);
-    expect(purchases[0]).toEqual(["track", "Purchase", { value: 19.9, currency: "BRL" }, { eventID: "cs_test_confirmado" }]);
-    expect(localStorage.getItem("finance-meta-purchase-cs_test_confirmado")).toBe("sent");
+    expect(purchases[0]).toEqual(["track", "Purchase", { value: 19.9, currency: "BRL" }, { eventID: "cs_live_confirmado" }]);
+    expect(localStorage.getItem("finance-meta-purchase-cs_live_confirmado")).toBe("sent");
+  });
+
+  it("não envia compras de teste ao Pixel de produção", async () => {
+    mocks.canTrack.mockResolvedValue(true);
+    const fbq = primePixel();
+    await trackMetaPurchase("cs_test_confirmado");
+    expect(fbq).not.toHaveBeenCalled();
   });
 
   it("inicia o pixel sem dados do cliente e registra a evidência da escolha", async () => {
