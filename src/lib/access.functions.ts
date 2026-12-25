@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Database } from '@/integrations/supabase/types';
 import { getRequest } from '@tanstack/react-start/server';
 import { createRequestThrottle } from '@/lib/request-throttle.server';
+import { assertFinanceUserIdsBound, FINANCE_USERS_LIMIT } from '@/lib/server-input.server';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { createStripeClient, getStripeErrorMessage } from '@/lib/stripe.server';
 import { ACCESS_PLAN, trialEndsAt, trialIsActive, paymentIsConfirmed, deployedFinanceEnvironment, financeCheckoutMatches } from '@/lib/access-plan';
@@ -70,7 +71,10 @@ async function assertFinanceAdmin(supabase: SupabaseClient<Database>, userId: st
 
 export const listFinanceLifetime = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ userIds: z.array(z.string().uuid()).max(500), environment }).parse(input))
+  .inputValidator((input: unknown) => {
+    assertFinanceUserIdsBound(input);
+    return z.object({ userIds: z.array(z.string().uuid()).max(FINANCE_USERS_LIMIT), environment }).parse(input);
+  })
   .handler(async ({ data, context }) => {
     await assertFinanceAdmin(context.supabase, context.userId);
     const userIds = [...new Set(data.userIds)];
