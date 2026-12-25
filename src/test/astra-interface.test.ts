@@ -97,6 +97,7 @@ describe('Apresentação e aparência do Astra', () => {
     const { dom, errors } = openAstra({}, true);
     await settled();
     expect(dom.window.document.querySelector('#intro')?.hasAttribute('open')).toBe(true);
+    expect(createAstraPreferences('owner', dom.window.localStorage).get('astra-onboarded')).toBe('1');
     expect(errors).toEqual([]);
   });
 
@@ -399,7 +400,7 @@ describe('Histórico completo de lançamentos', () => {
     await new Promise(resolve => setTimeout(resolve, 150));
   }
 
-  it('mostra três recentes por padrão e expande todos na mesma tela sem alterar os dados', async () => {
+  it('começa recolhido, abre os três recentes e expande todos na mesma tela sem alterar os dados', async () => {
     const writes: Array<Record<string, unknown>> = [];
     const sets: Array<{ id: string; data: Record<string, unknown> }> = [];
     const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), writes, entries, sets);
@@ -411,6 +412,13 @@ describe('Histórico completo de lançamentos', () => {
     expect(history.previousElementSibling?.id).toBe('secs');
     expect(doc.querySelector<HTMLElement>('#trio')?.hidden).toBe(false);
     expect(history.hidden).toBe(false);
+    const title = doc.querySelector<HTMLButtonElement>('#history-title-toggle')!;
+    const body = doc.querySelector<HTMLElement>('#history-body')!;
+    expect(body.hidden).toBe(true);
+    expect(title.getAttribute('aria-expanded')).toBe('false');
+    title.click();
+    expect(body.hidden).toBe(false);
+    expect(title.getAttribute('aria-expanded')).toBe('true');
     expect(doc.querySelector<HTMLElement>('#history-tools')?.hidden).toBe(true);
     expect(ids(doc)).toEqual(['future', 'income', 'old']);
     expect(button.hidden).toBe(false);
@@ -445,6 +453,17 @@ describe('Histórico completo de lançamentos', () => {
     expect(button.getAttribute('aria-expanded')).toBe('false');
     expect(ids(doc)).toEqual(['future', 'income', 'old']);
     expect(scroll).not.toHaveBeenCalled();
+    button.click(); choose(dom,'low'); await search(dom,'receita');
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    title.click();
+    expect(body.hidden).toBe(true);
+    expect(title.getAttribute('aria-expanded')).toBe('false');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(doc.querySelector<HTMLInputElement>('#q')?.value).toBe('');
+    expect(doc.querySelector<HTMLSelectElement>('#history-sort')?.value).toBe('recent');
+    title.click();
+    expect(body.hidden).toBe(false);
+    expect(ids(doc)).toEqual(['future','income','old']);
     expect(writes).toEqual([]); expect(sets).toEqual([]); expect(errors).toEqual([]);
   });
 
@@ -452,6 +471,7 @@ describe('Histórico completo de lançamentos', () => {
     const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], entries);
     await settled();
     const doc = dom.window.document;
+    if (doc.querySelector<HTMLElement>('#history-body')?.hidden) doc.querySelector<HTMLButtonElement>('#history-title-toggle')?.click();
     doc.querySelector<HTMLButtonElement>('#history-btn')?.click();
     choose(dom, 'low');
     await search(dom, '  receita  ');
@@ -478,6 +498,7 @@ describe('Histórico completo de lançamentos', () => {
     const { dom } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], entries);
     await settled();
     const doc = dom.window.document;
+    if (doc.querySelector<HTMLElement>('#history-body')?.hidden) doc.querySelector<HTMLButtonElement>('#history-title-toggle')?.click();
     doc.querySelector<HTMLButtonElement>('#history-btn')?.click();
     await search(dom, 'Lovable');
     doc.querySelector<HTMLButtonElement>('#result-list [data-id="future"]')?.click();
@@ -550,6 +571,7 @@ describe('Identidade visual dos cartões de lançamento', () => {
     expect(monthly.querySelector('.tile')).toBeNull();
     expect(monthly.querySelector('.record-note')).toBeNull();
     expect(monthly.querySelector('.row-v')?.textContent).toBe(recent.querySelector('.row-v')?.textContent);
+    if (doc.querySelector<HTMLElement>('#history-body')?.hidden) doc.querySelector<HTMLButtonElement>('#history-title-toggle')?.click();
     doc.querySelector<HTMLButtonElement>('#history-btn')?.click();
     const income = doc.querySelector('#result-list .row[data-id="income"]')!;
     expect(income.classList.contains('expense')).toBe(false);
@@ -566,7 +588,10 @@ describe('Identidade visual dos cartões de lançamento', () => {
     expect(html).not.toMatch(/\.row\.record-card\.inc\{[^}]*--record-red/);
     expect(html).toMatch(/\.row\.record-card\.inc\{[^}]*--pos-fill/);
     expect(html).toContain('.lst>.grp.open>.grp-h.record-card,.grp.open>.acc-b>.acc-i>.record-card{box-shadow:none!important}');
-    expect(html).not.toContain('.lst>.grp.expense.open{box-shadow:');
+    expect(html).toContain('.lst>.grp.expense{--group-outline:var(--record-red);');
+    expect(html).toContain('.lst>.grp.inc{--group-outline:var(--pos-fill);');
+    expect(html).toContain('box-shadow:inset 0 0 0 1.2px var(--group-outline)');
+    expect(html).not.toContain('.lst>.grp.open{padding:10px;border-radius:30px;box-shadow:inset 0 0 0 1px var(--gold)');
   });
 });
 
@@ -583,6 +608,7 @@ describe('Datas recentes simplificadas', () => {
     const doc = dom.window.document;
     const labels = () => [...doc.querySelectorAll('#result-list .record-date')].map(el => el.textContent);
     expect(labels()).toEqual(['Hoje', 'Ontem', 'Anteontem']);
+    if (doc.querySelector<HTMLElement>('#history-body')?.hidden) doc.querySelector<HTMLButtonElement>('#history-title-toggle')?.click();
     doc.querySelector<HTMLButtonElement>('#history-btn')?.click();
     expect(labels()).toEqual(['Hoje', 'Ontem', 'Anteontem', days[3]!.split('-').reverse().join('/')]);
     const input = doc.querySelector<HTMLInputElement>('#q')!;
@@ -602,6 +628,7 @@ describe('Menu de ordenação e navegação do histórico', () => {
     const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], entries);
     await settled();
     const doc = dom.window.document;
+    doc.querySelector<HTMLButtonElement>('#history-title-toggle')?.click();
     const more = doc.querySelector<HTMLButtonElement>('#history-btn')!;
     more.click();
     const menu = doc.querySelector<HTMLElement>('#history-sort-menu')!;
@@ -722,6 +749,7 @@ describe('Distribuição por categoria e cartões compactos', () => {
     doc.querySelector<HTMLButtonElement>('[data-act="sec"][data-k="receita"]')!.click();
     expect(doc.querySelector('#p-receita .grp-h .record-group-cat')?.textContent).toBe('Outros');
     expect(doc.querySelector('#p-receita .grp-h .row-v')?.textContent).toContain('10,00');
+    if (doc.querySelector<HTMLElement>('#history-body')?.hidden) doc.querySelector<HTMLButtonElement>('#history-title-toggle')?.click();
     doc.querySelector<HTMLButtonElement>('#history-btn')!.click();
     const input = doc.querySelector<HTMLInputElement>('#q')!;
     input.value = 'outros'; input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
@@ -864,5 +892,47 @@ describe('Preferências da conta e quarentena legada no HTML do aplicativo', () 
     expect(b.get('astra-cats')).toContain('Categoria B');
     expect(dom.window.localStorage.getItem('astra-cats')).toContain('Categoria antiga');
     expect(errors).toEqual([]);
+  });
+});
+
+describe('Cartões compactos e apresentação sem repetição', () => {
+  it('mantém a data e categoria na mesma linha e o estado/nota separados, com nomes completos acessíveis', async () => {
+    const category = 'Categoria muito longa para caber no cartão';
+    const desc = 'Subcategoria muito longa, mas não perde seu texto original';
+    const { dom, errors } = openAstra({ 'astra-onboarded':'1' },true,Date.now(),[],[
+      {id:'long',data:{type:'despesa',desc,cat:category,date:'2099-12-31',cents:99999999999,paid:false,note:'Observação extensa'}},
+    ]);
+    await settled();
+    const doc=dom.window.document;
+    doc.querySelector<HTMLButtonElement>('#history-title-toggle')!.click();
+    const row=doc.querySelector('#result-list [data-id="long"]')!;
+    expect(row.querySelector('.record-meta > .record-date')?.textContent).toBe('31/12/2099');
+    expect(row.querySelector('.record-meta > .record-cat')?.textContent).toBe(category.slice(0,40));
+    expect(row.querySelector('.record-meta > .record-cat')?.getAttribute('title')).toBe(category.slice(0,40));
+    expect(row.querySelector('.row-t')?.getAttribute('title')).toBe(desc);
+    expect(row.querySelector('.record-extra > .record-status')?.textContent).toBe('Agendado');
+    expect(row.querySelector('.record-extra > .record-note')?.textContent).toBe('Observação extensa');
+    expect(row.querySelector('.row-v')?.textContent).toContain('999.999.999,99');
+    expect(html).toContain('.row.record-card .record-meta>.record-cat{flex:0 1 auto;min-width:0');
+    expect(html).toContain('flex-wrap:nowrap;align-items:center;min-width:0');
+    expect(html).toContain('min-height:var(--record-height,58px)');
+    expect(errors).toEqual([]);
+  });
+
+  it('não reabre apresentação após sair no meio; revisão em sete dias mantém o primeiro horário', async () => {
+    const now = Date.UTC(2026,11,1);
+    const first = openAstra({},true,now); await settled();
+    const saved = createAstraPreferences('owner',first.dom.window.localStorage).snapshotPortable();
+    expect(saved['astra-onboarded']).toBe('1');
+    expect(saved['astra-intro-started']).toBe(String(now));
+    const returned = openAstra(saved,true,now+86400000); await settled();
+    const doc = returned.dom.window.document;
+    expect(doc.querySelector('#intro')?.hasAttribute('open')).toBe(false);
+    doc.querySelector<HTMLButtonElement>('[data-act="prof"]')!.click();
+    doc.querySelector<HTMLButtonElement>('#prof [data-act="intro"]')!.click();
+    expect(doc.querySelector('#intro')?.hasAttribute('open')).toBe(true);
+    doc.querySelector<HTMLButtonElement>('[data-act="introclose"]')!.click();
+    expect(createAstraPreferences('owner',returned.dom.window.localStorage).get('astra-intro-started')).toBe(String(now));
+    expect(returned.errors).toEqual([]);
   });
 });

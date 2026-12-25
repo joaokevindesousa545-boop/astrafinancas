@@ -22,7 +22,10 @@ function addBackupControls(frame: HTMLIFrameElement, runtime: Runtime) {
   const status = doc.createElement('p');
   status.className = 'pf-note';
   status.setAttribute('role', 'status');
-  const refreshPreferences = () => frame.contentWindow?.dispatchEvent(new Event('astra-settings-restored'));
+  const refreshPreferences = () => {
+    runtime.reconcileIntro();
+    frame.contentWindow?.dispatchEvent(new Event('astra-settings-restored'));
+  };
   const legacyNote = doc.createElement('p');
   legacyNote.className = 'pf-note';
   legacyNote.textContent = 'Configurações antigas do aparelho sem identificação de conta ficam preservadas, mas não são exibidas nem transferidas automaticamente. Se tiver uma cópia de segurança antiga da sua conta, você poderá escolher se deseja recuperar também suas preferências.';

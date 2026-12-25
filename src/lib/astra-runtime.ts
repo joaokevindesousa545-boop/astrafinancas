@@ -2,6 +2,7 @@ import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { createDeviceStore, type AstraData, type AstraDocument } from '@/lib/astra-device-store';
 import { createAstraPreferences } from '@/lib/astra-preferences';
+import { createAstraIntro } from '@/lib/astra-intro';
 import { getFinanceAccess, grantFinanceLifetime, listFinanceLifetime } from '@/lib/access.functions';
 import type { Json } from '@/integrations/supabase/types';
 
@@ -10,6 +11,20 @@ export async function installAstraRuntime(user: User, onSignOut: () => void, onP
   let preferenceStorage: Storage | undefined;
   try { preferenceStorage = window.localStorage; } catch { /* Storage may be unavailable. */ }
   const preferences = createAstraPreferences(user.id, preferenceStorage);
+  let disposed = false;
+  const intro = createAstraIntro({
+    userId: user.id, preferences, metadata: user.user_metadata,
+    session: async () => {
+      const { data, error } = await supabase.auth.getSession();
+      return !error && data.session ? { userId: data.session.user.id, token: data.session.access_token } : null;
+    },
+    url: import.meta.env['VITE_SUPABASE_URL'],
+    publishableKey: import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'],
+    active: () => !disposed,
+  });
+  // When no local marker is known, read the current authenticated metadata
+  // before mounting the iframe. The Auth lookup is bounded and failure is safe.
+  const introReady = intro.initialize();
   try {
     if (await store.needsCloudPull()) {
       const rows: AstraDocument[] = [];
@@ -25,11 +40,12 @@ export async function installAstraRuntime(user: User, onSignOut: () => void, onP
       if (account) rows.push({ path: account.path, data: account.data as AstraData });
       await store.migrate(rows);
     }
-  } catch (error) { await store.close(); throw error; }
+  } catch (error) { disposed = true; await store.close(); throw error; }
+  await introReady;
 
   // Safety copy: every change made on this device is also sent to the account, so a
   // reinstall or a new phone gets the entries back. The device stays the source of truth.
-  let again = false, disposed = false, wiping = false;
+  let again = false, wiping = false;
   let activeSync: Promise<void> | null = null;
   function sync(): Promise<void> {
     if (disposed || wiping) return Promise.resolve();
@@ -75,7 +91,7 @@ export async function installAstraRuntime(user: User, onSignOut: () => void, onP
     activeSync = work();
     return activeSync;
   }
-  const retry = () => { void sync(); };
+  const retry = () => { void sync(); void intro.sync(); };
   window.addEventListener('online', retry);
   void sync();
 
@@ -176,6 +192,7 @@ export async function installAstraRuntime(user: User, onSignOut: () => void, onP
   };
   const api = {
     preferences,
+    rememberIntroSeen: (at: unknown) => intro.remember(at),
     use: async (key: string) => key === 'db' ? { collection: colRef, doc: docRef } : key === 'user' ? userApi : null,
     signOut: async () => { await supabase.auth.signOut(); onSignOut(); },
   };
@@ -183,11 +200,13 @@ export async function installAstraRuntime(user: User, onSignOut: () => void, onP
   void navigator.storage?.persist?.().catch(() => {});
   return {
     userId: user.id, preferences, store, notify, sync,
+    reconcileIntro: () => { intro.reconcile(); void intro.sync(); },
     isActive: () => !disposed && host.claude === api,
     activate: () => {
       if (disposed) return;
       host.claude = api;
       document.documentElement.classList.toggle('astra-solid', preferences.get('astra-transparent') !== '1');
+      void intro.sync();
     },
     dispose: () => {
       if (disposed) return;

@@ -14,7 +14,7 @@ function runtime(id: string) {
   return {
     userId: id, preferences: createAstraPreferences(id, localStorage),
     activate: vi.fn(() => { active = true; }), dispose: vi.fn(() => { active = false; }),
-    isActive: () => active, notify: vi.fn(), sync: vi.fn(async () => undefined),
+    isActive: () => active, notify: vi.fn(), sync: vi.fn(async () => undefined), reconcileIntro: vi.fn(),
     store: { backup: vi.fn(async (_settings: Record<string,string>) => { throw new Error('fixture'); }), restore: vi.fn(async () => ({ settings: {}, legacySettings: { 'astra-cats':'{"extra":["Categoria protegida no arquivo"]}', 'astra-transparent':'1' } })) },
   };
 }
