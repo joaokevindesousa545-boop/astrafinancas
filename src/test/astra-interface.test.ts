@@ -393,18 +393,31 @@ describe('Histórico completo de lançamentos', () => {
     await new Promise(resolve => setTimeout(resolve, 150));
   }
 
-  it('abre abaixo dos três cartões e mostra todos os meses, futuros e sem data, sem alteração de dados', async () => {
+  it('mostra três recentes por padrão e expande todos na mesma tela sem alterar os dados', async () => {
     const writes: Array<Record<string, unknown>> = [];
     const sets: Array<{ id: string; data: Record<string, unknown> }> = [];
     const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), writes, entries, sets);
     await settled();
     const doc = dom.window.document;
     const button = doc.querySelector<HTMLButtonElement>('#history-btn')!;
+    const history = doc.querySelector<HTMLElement>('#results')!;
+    expect(history.parentElement?.id).toBe('home');
+    expect(history.previousElementSibling?.id).toBe('secs');
+    expect(doc.querySelector<HTMLElement>('#trio')?.hidden).toBe(false);
+    expect(history.hidden).toBe(false);
+    expect(doc.querySelector<HTMLElement>('#history-tools')?.hidden).toBe(true);
+    expect(ids(doc)).toEqual(['future', 'income', 'old']);
     expect(button.hidden).toBe(false);
-    expect(button.previousElementSibling?.id).toBe('trio');
+    expect(button.textContent?.trim()).toBe('Ver mais');
+    const scroll = vi.spyOn(dom.window, 'scrollTo');
     button.click();
-    expect(doc.querySelector<HTMLElement>('#home')?.hidden).toBe(true);
-    expect(doc.querySelector<HTMLElement>('#results')?.hidden).toBe(false);
+    expect(doc.querySelector<HTMLElement>('#home')?.hidden).toBe(false);
+    expect(doc.querySelector<HTMLElement>('#trio')?.hidden).toBe(false);
+    expect(history.hidden).toBe(false);
+    expect(doc.querySelector<HTMLElement>('#history-tools')?.hidden).toBe(false);
+    expect(button.textContent?.trim()).toBe('Ver menos');
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(scroll).not.toHaveBeenCalled();
     expect(ids(doc)).toEqual(['future', 'income', 'old', 'undated']);
     expect(doc.querySelector('#result-list [data-id="future"] .row-s')?.textContent).toContain('15/02/2027');
     expect(doc.querySelector('#result-list [data-id="undated"] .row-s')?.textContent).toContain('Sem data');
@@ -417,9 +430,15 @@ describe('Histórico completo de lançamentos', () => {
     expect(ids(doc)).toEqual(['undated', 'old', 'future', 'income']);
     choose(dom, 'recent');
     expect(ids(doc)).toEqual(['future', 'income', 'old', 'undated']);
-    doc.querySelector<HTMLButtonElement>('#history-back')?.click();
+    choose(dom, 'low');
+    button.click();
     expect(doc.querySelector<HTMLElement>('#home')?.hidden).toBe(false);
-    expect(doc.querySelector<HTMLElement>('#results')?.hidden).toBe(true);
+    expect(history.hidden).toBe(false);
+    expect(doc.querySelector<HTMLElement>('#history-tools')?.hidden).toBe(true);
+    expect(button.textContent?.trim()).toBe('Ver mais');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(ids(doc)).toEqual(['future', 'income', 'old']);
+    expect(scroll).not.toHaveBeenCalled();
     expect(writes).toEqual([]); expect(sets).toEqual([]); expect(errors).toEqual([]);
   });
 
@@ -463,13 +482,26 @@ describe('Histórico completo de lançamentos', () => {
     expect(ids(doc)).toEqual(['future']);
     doc.querySelector<HTMLButtonElement>('#bn-home')?.click();
     expect(doc.querySelector<HTMLElement>('#home')?.hidden).toBe(false);
+    expect(ids(doc)).toEqual(['future', 'income', 'old']);
+    expect(doc.querySelector<HTMLElement>('#history-tools')?.hidden).toBe(true);
+  });
+
+  it('mostra um a três lançamentos sem exibir Ver mais quando não há outros', async () => {
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], entries.slice(0, 3));
+    await settled();
+    const doc = dom.window.document;
+    expect(ids(doc)).toEqual(['future', 'income', 'old']);
+    expect(doc.querySelector<HTMLElement>('#results')?.hidden).toBe(false);
+    expect(doc.querySelector<HTMLButtonElement>('#history-btn')?.hidden).toBe(true);
+    expect(errors).toEqual([]);
   });
 
   it('mostra estado vazio para uma conta que ainda não tem lançamentos', async () => {
     const { dom } = openAstra({ 'astra-onboarded': '1' }, true);
     await settled();
     const doc = dom.window.document;
-    doc.querySelector<HTMLButtonElement>('#history-btn')?.click();
+    expect(doc.querySelector<HTMLElement>('#results')?.hidden).toBe(false);
+    expect(doc.querySelector<HTMLButtonElement>('#history-btn')?.hidden).toBe(true);
     expect(doc.querySelector('#history-count')?.textContent).toBe('0 lançamentos');
     expect(doc.querySelector('#result-list')?.textContent).toContain('Nenhum lançamento');
   });

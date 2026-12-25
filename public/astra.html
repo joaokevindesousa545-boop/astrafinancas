@@ -287,13 +287,14 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .grp-h{grid-template-columns:38px minmax(0,1fr) auto 28px}
 .row.sub{grid-template-columns:minmax(0,1fr) auto;padding-left:60px;min-height:56px}
 
-/* histórico completo: botão abaixo do resumo e controles independentes do mês */
-.history-entry{width:100%;min-height:48px;height:auto;margin:12px 0 0;padding:11px 14px;justify-content:flex-start;gap:10px;border-radius:20px;font-weight:700;font-size:15px;text-align:left;box-shadow:var(--shadow),inset 0 0 0 1px var(--line);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
-.history-entry span{flex:1;line-height:1.25}.history-entry>.i:first-child{color:var(--blue-txt)}.history-entry>.i:last-child{color:var(--text-3);width:17px;height:17px}
-.history-head{display:flex;align-items:center;gap:12px;margin:6px 0 18px}.history-head .btn-ic{flex:none}.history-heading{min-width:0}.history-heading h2{margin:0;font:800 21px/1.15 var(--font-d);letter-spacing:-.025em}.history-heading p{margin:3px 0 0;color:var(--text-3);font-size:12.5px}
+/* histórico na própria tela: três lançamentos recentes e expansão discreta */
+.history-section{margin:14px 0 0;scroll-margin-top:12px}
+.history-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 5px 9px}.history-heading h2{margin:0;font:700 16px/1.2 var(--font-d);letter-spacing:-.01em}.history-heading .history-count{margin:0;color:var(--text-3);font-size:12px;font-weight:600;text-align:right}
+.history-more{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;margin:1px auto 0;padding:0 18px;border:0;border-radius:999px;background:transparent;color:var(--text-3);font-size:13px;font-weight:600;transition:color .2s}.history-more:hover,.history-more:focus-visible{color:var(--blue-txt)}.history-more .i{width:15px;height:15px;transition:transform .2s}.history-more[aria-expanded="true"] .i{transform:rotate(180deg)}
+.history-tools{margin:10px 0}.history-tools .search{margin:0 0 10px}
 .history-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;padding:0 2px}.history-controls label{color:var(--text-2);font-size:13.5px;font-weight:700;flex:none}.history-controls .history-sort{width:auto;max-width:100%;min-width:0;flex:0 1 228px;height:44px;padding:0 10px;border-radius:18px;font-size:14px;background:var(--g3);color:var(--text);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
-.history-count{margin:12px 5px 9px;color:var(--text-3);font-size:13px;font-weight:600}.history-list .row:focus-visible{outline-offset:-3px}.history-list .row-s .nw{white-space:nowrap}
-@media(max-width:350px){.history-heading h2{font-size:19px}.history-entry{font-size:14px;padding-inline:12px}.history-controls .history-sort{font-size:13px}}
+.history-list .row:focus-visible{outline-offset:-3px}.history-list .row-s .nw{white-space:nowrap}.history-empty{margin:0;padding:14px 12px;text-align:center;color:var(--text-3);font-size:13px}
+@media(max-width:350px){.history-controls .history-sort{font-size:13px}}
 
 /* resultados da busca */
 .res-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:0 6px 6px}
@@ -803,30 +804,28 @@ html.solid .cat-ed[aria-pressed="true"],html.solid .catd-ok{background:var(--acc
         <div class="cfoot" id="cfoot"></div>
       </section>
       <div class="trio" id="trio" role="group" aria-label="Resumo do mês"></div>
-      <button type="button" class="btn btn-ghost history-entry" id="history-btn" data-act="history" aria-controls="results" aria-expanded="false" hidden>
-        <svg class="i" aria-hidden="true"><use href="#i-receipt"/></svg><span>Ver todos os lançamentos</span><svg class="i" aria-hidden="true"><use href="#i-chev-r"/></svg>
-      </button>
       <div class="secs" id="secs"></div>
+      <section class="history-section" id="results" hidden aria-labelledby="history-title">
+        <div class="history-heading"><h2 id="history-title" tabindex="-1">Lançamentos recentes</h2><p class="history-count" id="history-count" role="status" aria-live="polite" hidden></p></div>
+        <div class="history-tools" id="history-tools" hidden>
+          <div class="search" id="sbox">
+            <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+            <input id="q" type="search" placeholder="Buscar lançamento" aria-label="Buscar lançamento" autocomplete="off" enterkeyhint="search">
+            <button type="button" class="qx" data-act="clearq" id="history-clear" aria-label="Limpar pesquisa" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+          </div>
+          <div class="history-controls"><label for="history-sort">Ordenar por</label>
+            <select id="history-sort" class="input history-sort">
+              <option value="recent">Mais recentes</option><option value="old">Mais antigos</option>
+              <option value="high">Maior valor primeiro</option><option value="low">Menor valor primeiro</option>
+            </select>
+          </div>
+        </div>
+        <div id="result-list"></div>
+        <button type="button" class="history-more" id="history-btn" data-act="history" aria-controls="history-tools result-list" aria-expanded="false" hidden>
+          <span id="history-toggle-label">Ver mais</span><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg>
+        </button>
+      </section>
     </div>
-    <section id="results" hidden aria-labelledby="history-title">
-      <div class="history-head">
-        <button type="button" class="btn-ic" id="history-back" data-act="historyclose" aria-label="Voltar ao resumo"><svg class="i" aria-hidden="true"><use href="#i-chev-l"/></svg></button>
-        <div class="history-heading"><h2 id="history-title">Todos os lançamentos</h2><p>Todos os meses</p></div>
-      </div>
-      <div class="search" id="sbox">
-        <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
-        <input id="q" type="search" placeholder="Buscar lançamento" aria-label="Buscar lançamento" autocomplete="off" enterkeyhint="search">
-        <button type="button" class="qx" data-act="clearq" id="history-clear" aria-label="Limpar pesquisa" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-      </div>
-      <div class="history-controls"><label for="history-sort">Ordenar por</label>
-        <select id="history-sort" class="input history-sort">
-          <option value="recent">Mais recentes</option><option value="old">Mais antigos</option>
-          <option value="high">Maior valor primeiro</option><option value="low">Menor valor primeiro</option>
-        </select>
-      </div>
-      <p class="history-count" id="history-count" role="status" aria-live="polite"></p>
-      <div id="result-list"></div>
-    </section>
     <div class="sr" id="live" role="status" aria-live="polite"></div>
   </main>
 </div>
@@ -1011,7 +1010,7 @@ const iconSvg = cat => ICON(iconFor(cat));
 /* ---------- state ---------- */
 const S = {
   items: [], ready: false, err: null, slow: false, canWrite: true, anim: true, animT: true,
-  q: '', searchOpen: false, historyOpen: false, historySort: 'recent', historyScroll: 0,
+  q: '', historyOpen: false, historySort: 'recent',
   sel: null,          /* 'AAAA-MM' do mês aberto, ou 'sd' (lançamentos sem data) */
   winStart: null,     /* primeiro mês do gráfico */
   back: null,         /* mês de onde se foi para "sem data" */
@@ -1421,22 +1420,26 @@ function historyCompare(a, b) {
   return cmp(a, b);
 }
 function renderResults() {
-  const box = $('#result-list'), q = S.q.trim();
-  const list = S.items.filter(it => historyMatches(it, q)).sort(historyCompare);
+  const box = $('#result-list'), expanded = S.historyOpen, q = expanded ? S.q.trim() : '';
+  const list = expanded ? S.items.filter(it => historyMatches(it, q)).sort(historyCompare) : S.items.slice().sort(cmp).slice(0, 3);
   const count = list.length + (list.length === 1 ? ' lançamento' : ' lançamentos');
+  $('#history-title').textContent = expanded ? 'Todos os lançamentos' : 'Lançamentos recentes';
+  $('#history-tools').hidden = !expanded;
+  $('#history-count').hidden = !expanded;
   $('#history-count').textContent = q ? count + ' de ' + S.items.length : count;
-  if (!list.length) {
-    box.innerHTML = q ? emptyHtml('Nada encontrado', 'Tente outro termo ou limpe a pesquisa.', 'clearq', 'Limpar pesquisa', true)
-      : emptyHtml('Nenhum lançamento', 'Seus lançamentos de todos os meses aparecerão aqui.', null, null, true);
-    return;
-  }
-  /* Ordenação por valor é global, não agrupada por mês; a data completa fica em cada linha. */
-  box.innerHTML = '<div class="rows history-list">' + list.map((it, i) => rowHtml(it, { history: true, i })).join('') + '</div>';
-}
-
-function renderSearch() {
   $('#history-clear').hidden = !$('#q').value;
   $('#history-sort').value = S.historySort;
+  const toggle = $('#history-btn');
+  toggle.hidden = !expanded && S.items.length <= 3;
+  toggle.setAttribute('aria-expanded', String(expanded));
+  $('#history-toggle-label').textContent = expanded ? 'Ver menos' : 'Ver mais';
+  if (!list.length) {
+    box.innerHTML = q ? emptyHtml('Nada encontrado', 'Tente outro termo ou limpe a pesquisa.', 'clearq', 'Limpar pesquisa', true)
+      : '<p class="rows history-empty">Nenhum lançamento ainda.</p>';
+    return;
+  }
+  /* A ordenação por valor é global; o modo recolhido sempre mostra os três mais recentes. */
+  box.innerHTML = '<div class="rows history-list">' + list.map((it, i) => rowHtml(it, { history: true, i })).join('') + '</div>';
 }
 
 /* ---------- painel do proprietário: contas cadastradas (só leitura) ---------- */
@@ -1525,15 +1528,13 @@ const keyOf = el => (el.dataset.m || el.dataset.id || el.dataset.g || el.dataset
 function render() {
   const ae = document.activeElement;
   const key = ae && ae.dataset && ae.dataset.act ? { a: ae.dataset.act, v: keyOf(ae) } : null;
-  const searching = S.historyOpen || S.searchOpen || !!S.q.trim();
   const gated = !!S.gate;
-  renderBanner(); renderSearch(); renderAdmBadge(); renderGate();
-  $('#home').hidden = searching || gated; $('#results').hidden = !searching || gated;
-  $('#history-btn').hidden = !S.ready || gated || S.err === 'nodb';
-  $('#history-btn').setAttribute('aria-expanded', String(searching && !gated));
-  if (gated) { /* só a tela de entrada */ }
-  else if (searching) renderResults();
-  else { const T = ensureSel(); renderHead(T); renderChart(T); renderTrio(); renderSecs(); }
+  renderBanner(); renderAdmBadge(); renderGate();
+  $('#home').hidden = gated; $('#results').hidden = !S.ready || gated || S.err === 'nodb';
+  if (!gated) {
+    const T = ensureSel(); renderHead(T); renderChart(T); renderTrio(); renderSecs();
+    if (!$('#results').hidden) renderResults();
+  }
   $('#fab').hidden = !S.canWrite || gated;
   const searchButton = $('#sbtn');
   if (searchButton) searchButton.hidden = gated;
@@ -1729,7 +1730,7 @@ $('#form').addEventListener('submit', async e => {
     /* mostra o mês do lançamento com os cartões fechados; os valores se atualizam com movimento */
     if (!S.historyOpen) {
       if (date) S.sel = date.slice(0, 7);
-      S.q = ''; $('#q').value = ''; S.searchOpen = false;
+      S.q = ''; $('#q').value = '';
     }
     render();
     if (prev) toast('Alterações salvas' + (date ? '' : ' · sem data'));
@@ -1927,21 +1928,20 @@ function toggleAcc(t) {
   if (isSec) t.classList.toggle('open', open);
 }
 function openHistory(focusSearch) {
-  if (!S.ready || S.gate) return;
+  if (!S.ready || S.gate || $('#results').hidden) return;
   clearTimeout(qT);
-  S.historyScroll = window.scrollY || 0;
-  S.historyOpen = true; S.searchOpen = false; S.q = ''; $('#q').value = '';
-  render(); window.scrollTo({ top: 0, behavior: 'instant' });
-  (focusSearch ? $('#q') : $('#history-back')).focus({ preventScroll: true });
+  S.historyOpen = true; S.historySort = 'recent'; S.q = ''; $('#q').value = '';
+  renderResults();
+  if (focusSearch) $('#q').focus({ preventScroll: true });
+  else $('#history-title').focus({ preventScroll: true });
 }
 function closeSearch() {
   clearTimeout(qT);
-  S.q = ''; S.searchOpen = false; S.historyOpen = false; $('#q').value = ''; render();
-  $('#history-btn').focus({ preventScroll: true });
-  window.scrollTo({ top: S.historyScroll, behavior: 'instant' });
+  S.q = ''; S.historyOpen = false; S.historySort = 'recent'; $('#q').value = ''; renderResults();
+  if (!$('#history-btn').hidden) $('#history-btn').focus({ preventScroll: true });
 }
 function clearSearch() {
-  clearTimeout(qT); S.q = ''; $('#q').value = ''; render(); $('#q').focus();
+  clearTimeout(qT); S.q = ''; $('#q').value = ''; renderResults(); $('#q').focus();
 }
 
 document.addEventListener('click', async e => {
@@ -1964,8 +1964,8 @@ document.addEventListener('click', async e => {
   else if (a === 'sd') { S.back = S.sel; S.sel = 'sd'; render(); }
   else if (a === 'back') { S.sel = S.back && S.back !== 'sd' ? S.back : curYm(); render(); }
   else if (a === 'sec' || a === 'toggle') toggleAcc(t);
-  else if (a === 'history') openHistory(false);
-  else if (a === 'search') { if (S.historyOpen || S.searchOpen || S.q) closeSearch(); else openHistory(true); }
+  else if (a === 'history') { if (S.historyOpen) closeSearch(); else openHistory(false); }
+  else if (a === 'search') { if (S.historyOpen) $('#q').focus(); else openHistory(true); }
   else if (a === 'historyclose' || a === 'qclose') closeSearch();
   else if (a === 'clearq') clearSearch();
   else if (a === 'close') closeSheet();
@@ -2006,7 +2006,7 @@ document.addEventListener('click', async e => {
   else if (a === 'del') onDelete();
   else if (a === 'reload') location.reload();
   else if (a === 'prof') openProf();
-  else if (a === 'home') { closeProf(); if (S.historyOpen || S.searchOpen || S.q) closeSearch(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  else if (a === 'home') { closeProf(); if (S.historyOpen) closeSearch(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   else if (a === 'pclose') closeProf();
   else if (a === 'intro') openIntro();
   else if (a === 'introclose') finishIntro();
@@ -2035,11 +2035,12 @@ $('#q').addEventListener('input', e => {
   clearTimeout(qT);
   const v = e.target.value;
   $('#history-clear').hidden = !v;
-  qT = setTimeout(() => { S.q = v; render(); }, 120);
+  qT = setTimeout(() => { if (S.historyOpen) { S.q = v; renderResults(); } }, 120);
 });
 $('#history-sort').addEventListener('change', e => {
   if (['recent', 'old', 'high', 'low'].includes(e.target.value)) {
-    clearTimeout(qT); S.q = $('#q').value; S.historySort = e.target.value; render();
+    if (!S.historyOpen) return;
+    clearTimeout(qT); S.q = $('#q').value; S.historySort = e.target.value; renderResults();
   }
 });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); if ($('#q').value) clearSearch(); else closeSearch(); } });
