@@ -763,6 +763,26 @@ html.solid .history-more[aria-expanded="true"]{background:#000}
 @media(max-width:350px){.history-sort-trigger{padding-inline:9px;gap:6px;font-size:13px}.history-order-label{font-size:12.5px}.history-more[aria-expanded="true"]{padding-inline:14px}}
 @media(prefers-reduced-motion:reduce){.history-sort-menu{animation:none}.history-sort-trigger .sort-chevron{transition:none}}
 
+/* Apenas o futuro: resumo compacto do que ainda não foi confirmado. */
+.pending-ticket.card{margin:8px 0 0;padding:9px 11px 11px;border-radius:20px;min-width:0}
+.pending-ticket-h{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 8px}
+.pending-ticket-h h3,.pending-ticket-h small{margin:0;color:var(--text-3);font:700 11px/1.2 var(--font)}
+.pending-ticket-h h3{display:flex;align-items:center;gap:6px;color:var(--text);font-size:12px}
+.pending-ticket-h .pending-marker{width:14px;height:14px;margin:0;border-radius:5px;pointer-events:none;cursor:default}
+.pending-ticket-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.pending-ticket-grid>div{min-width:0;display:grid;align-content:start;gap:3px;text-align:center;padding:0 4px}
+.pending-ticket-grid>div+div{border-left:1px solid var(--hair)}
+.pending-ticket-grid span{font:650 11px/1.2 var(--font);color:var(--text-3)}
+.pending-ticket-grid strong{font:800 clamp(10px,calc(62vw / var(--pending-chars,12)),15px)/1.25 var(--font-d);font-variant-numeric:tabular-nums;color:var(--text);overflow-wrap:anywhere;min-width:0;max-width:100%}
+.pending-ticket-grid .inc strong,.pending-ticket-grid .pos strong{color:var(--pos)}
+.pending-ticket-grid .exp strong,.pending-ticket-grid .neg strong{color:var(--record-red)}
+@media(max-width:350px){.pending-ticket.card{padding:8px 7px 9px}.pending-ticket-grid{gap:3px}.pending-ticket-grid>div{padding-inline:2px}.pending-ticket-grid strong{font-size:clamp(10px,calc(50vw / var(--pending-chars,12)),13px)}}
+/* No celular estreito/baixo, o botão + desce ao lado da cápsula somente
+   quando existe o novo resumo, sem encobrir seu saldo. */
+@media(max-width:350px) and (max-height:760px){
+  html:has(#home:not([hidden]) #pending-ticket:not([hidden])) .fab{bottom:max(14px,env(safe-area-inset-bottom,0px))!important;right:max(10px,env(safe-area-inset-right,0px));width:50px;height:50px}
+  html:has(#home:not([hidden]) #pending-ticket:not([hidden])) .fab .i{width:25px;height:25px}
+}
 /* Cartões compactos: a altura compartilhada acompanha apenas o conteúdo necessário. */
 .row.record-card{height:auto;min-height:var(--record-height,58px);box-sizing:border-box;grid-template-columns:36px minmax(0,1fr) auto!important;grid-template-rows:auto auto;align-content:center;column-gap:8px;row-gap:2px;padding:6px 12px}
 .rows.history-list{display:grid;grid-auto-rows:1fr;align-items:stretch}
@@ -1040,6 +1060,7 @@ html.solid #prof .pf-data{background:#000}
         <div class="cfoot" id="cfoot"></div>
       </section>
       <div class="trio" id="trio" role="group" aria-label="Resumo do mês"></div>
+      <section class="card pending-ticket" id="pending-ticket" aria-label="Lançamentos a confirmar neste mês" hidden></section>
       <div class="secs" id="secs"></div>
       <section class="history-section" id="results" hidden aria-labelledby="history-title">
         <div class="history-heading"><h2 id="history-title"><button type="button" class="history-title-toggle" id="history-title-toggle" data-act="historypanel" aria-expanded="false" aria-controls="history-body"><span id="history-title-label">Lançamentos recentes</span><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button></h2><p class="history-count" id="history-count" role="status" aria-live="polite" hidden></p></div>
@@ -1716,6 +1737,28 @@ function renderTrio() {
   if (run) run();
 }
 
+/* Pendências do mês selecionado não entram nos cartões principais. Somar cada
+ * centavo inteiro separadamente evita perda de precisão em totais grandes. */
+function renderPendingTicket() {
+  const box = $('#pending-ticket');
+  const list = S.ready && S.sel !== 'sd' && S.sel > curYm() ? S.items.filter(it => perOf(it) === S.sel && isPend(it)) : [];
+  box.hidden = !list.length;
+  if (!list.length) { box.replaceChildren(); return; }
+  let inc = 0n, exp = 0n;
+  list.forEach(it => { if (it.type === 'receita') inc += BigInt(it.cents); else exp += BigInt(it.cents); });
+  const sal = inc - exp;
+  const format = value => {
+    const magnitude = value < 0n ? -value : value;
+    return (value < 0n ? '−' + NB : '') + 'R$' + NB + group3(String(magnitude / 100n)) + ',' + String(magnitude % 100n).padStart(2,'0');
+  };
+  const cell = (key,label,value,cls) => {
+    const display = HIDE(key) ? 'R$' + NB + '•••••' : format(value);
+    return '<div class="' + cls + '"><span>' + label + '</span><strong data-pending="' + key + '" style="--pending-chars:' + display.length + '">' + display + '</strong></div>';
+  };
+  box.innerHTML = '<div class="pending-ticket-h"><h3><i class="pay pending-marker" aria-hidden="true"></i>A confirmar</h3><small>' + list.length + (list.length === 1 ? ' lançamento' : ' lançamentos') + '</small></div><div class="pending-ticket-grid">' +
+    cell('receita','Receitas',inc,'inc') + cell('despesa','Despesas',exp,'exp') + cell('saldo','Saldo',sal,sal > 0n ? 'pos' : sal < 0n ? 'neg' : 'zero') + '</div>';
+}
+
 /* uma linha (lançamento) — clicar abre a edição */
 function rowHtml(it, o) {
   const rw = S.canWrite, tag = rw ? 'button' : 'div', inc = it.type === 'receita', sub = !!o.sub;
@@ -1945,7 +1988,7 @@ function render() {
   renderBanner(); renderAdmBadge(); renderGate();
   $('#home').hidden = gated; $('#results').hidden = !S.ready || gated || S.err === 'nodb';
   if (!gated) {
-    const T = ensureSel(); renderHead(T); renderChart(T); renderTrio(); renderSecs();
+    const T = ensureSel(); renderHead(T); renderChart(T); renderTrio(); renderPendingTicket(); renderSecs();
     if (!$('#results').hidden) renderResults();
   }
   $('#fab').hidden = !S.canWrite || gated;

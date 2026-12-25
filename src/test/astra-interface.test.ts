@@ -7,7 +7,7 @@ import { createAstraPreferences } from '@/lib/astra-preferences';
 const html = readFileSync(resolve(process.cwd(), 'public/astra.html'), 'utf8');
 const apps: JSDOM[] = [];
 
-function openAstra(saved: Record<string, string> = {}, signedIn = false, now = Date.now(), writes: Array<Record<string, unknown>> = [], stored: Array<{ id: string; data: Record<string, unknown> }> = [], sets: Array<{ id: string; data: Record<string, unknown> }> = [], deletes: string[] = [], legacy: Record<string, string> = {}) {
+function openAstra(saved: Record<string, string> = {}, signedIn = false, now = Date.now(), writes: Array<Record<string, unknown>> = [], stored: Array<{ id: string; data: Record<string, unknown> }> = [], sets: Array<{ id: string; data: Record<string, unknown> }> = [], deletes: string[] = [], legacy: Record<string, string> = {}, syncWrites = false) {
   const errors: Error[] = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => errors.push(error));
@@ -51,8 +51,21 @@ function openAstra(saved: Record<string, string> = {}, signedIn = false, now = D
           collection,
           get: async () => ({ exists: true, data: () => ({ imported: true }), metadata: { fromCache: false } }),
           onSnapshot: () => () => {},
-          set: async (data: Record<string, unknown>) => { sets.push({ id, data }); },
-          delete: async () => { deletes.push(id); },
+          set: async (data: Record<string, unknown>) => {
+            sets.push({ id, data });
+            if (syncWrites) {
+              const index = snapshot.docs.findIndex(row => row.id === id);
+              if (index !== -1) snapshot.docs[index] = { id, exists: true, data: () => ({ ...data }) };
+              watchers.forEach(run => run(snapshot));
+            }
+          },
+          delete: async () => {
+            deletes.push(id);
+            if (syncWrites) {
+              snapshot.docs = snapshot.docs.filter(row => row.id !== id);
+              watchers.forEach(run => run(snapshot));
+            }
+          },
         });
         Object.defineProperty(window, 'claude', { value: {
           preferences,
@@ -1008,5 +1021,87 @@ describe('Gráfico Geral de todo o histórico confirmado', () => {
     const chart=dom.window.document.querySelector('#overallchart')!;
     expect([...chart.querySelectorAll('.overall-label strong')].map(e=>e.textContent?.replaceAll('\u00a0',' '))).toEqual(['R$ 90.071.992.547.409,93','R$ 0,01','R$ 90.071.992.547.409,92']);
     expect(chart.innerHTML).not.toContain('NaN'); expect(chart.innerHTML).not.toContain('Infinity'); expect(errors).toEqual([]);
+  });
+});
+
+describe('Ticket de lançamentos a confirmar no mês futuro', () => {
+  it('transfere receita e despesa ao confirmar e desfazer, sem misturar meses ou duplicar valores', async () => {
+    const date=nextDate(1), later=nextDate(2), base={cat:'Vendas',desc:'Lançamento',date};
+    const rows=[
+      {id:'confirmed-income',data:{...base,type:'receita',paid:true,cents:15000}},
+      {id:'confirmed-expense',data:{...base,type:'despesa',paid:true,cents:3000}},
+      {id:'pending-income',data:{...base,type:'receita',paid:false,cents:25000}},
+      {id:'pending-expense',data:{...base,type:'despesa',paid:false,cents:40000}},
+      {id:'later',data:{...base,type:'receita',date:later,paid:false,cents:1999}},
+      {id:'current',data:{...base,type:'despesa',date:currentDay(),paid:false,cents:99999}}
+    ];
+    const sets: Array<{id:string,data:Record<string,unknown>}>=[];
+    const {dom,errors}=openAstra({'astra-onboarded':'1'},true,Date.now(),[],rows,sets,[],{},true);
+    await settled();
+    const doc=dom.window.document,ticket=doc.querySelector<HTMLElement>('#pending-ticket')!;
+    const click=(sel:string)=>doc.querySelector<HTMLElement>(sel)!.click();
+    const pending=()=>[...ticket.querySelectorAll('[data-pending]')].map(e=>e.textContent?.replaceAll('\u00a0',' '));
+    const confirmed=()=>[...doc.querySelectorAll('#trio .kp .kv b')].map(e=>e.textContent);
+    expect(ticket.hidden).toBe(true);
+    click('[data-act="next"]');
+    expect(ticket.hidden).toBe(false);
+    expect(pending()).toEqual(['R$ 250,00','R$ 400,00','− R$ 150,00']);
+    expect(confirmed()).toEqual(['150,00','30,00','120,00']);
+    expect(ticket.querySelector('.neg [data-pending="saldo"]')).not.toBeNull();
+    const marker=ticket.querySelector('.pay.pending-marker')!;
+    expect(marker.getAttribute('aria-hidden')).toBe('true');expect(marker.hasAttribute('tabindex')).toBe(false);expect(marker.hasAttribute('data-act')).toBe(false);
+    click('#history-title-toggle');click('#history-btn');
+    click('#result-list [data-act="paid"][data-id="pending-income"]');
+    expect(pending()).toEqual(['R$ 0,00','R$ 400,00','− R$ 400,00']);
+    expect(confirmed()).toEqual(['400,00','30,00','370,00']);
+    click('#result-list [data-act="paid"][data-id="pending-expense"]');
+    expect(ticket.hidden).toBe(true);
+    expect(confirmed()).toEqual(['400,00','430,00','30,00']);
+    expect(doc.querySelector('#trio .kp.sal .ks')?.textContent).toBe('−');
+    click('#result-list [data-act="paid"][data-id="pending-expense"]');
+    expect(pending()).toEqual(['R$ 0,00','R$ 400,00','− R$ 400,00']);
+    expect(confirmed()).toEqual(['400,00','30,00','370,00']);
+    click('#result-list [data-act="paid"][data-id="pending-income"]');
+    expect(pending()).toEqual(['R$ 250,00','R$ 400,00','− R$ 150,00']);
+    expect(confirmed()).toEqual(['150,00','30,00','120,00']);
+    expect(sets.map(x=>[x.id,x.data['paid']])).toEqual([['pending-income',true],['pending-expense',true],['pending-expense',false],['pending-income',false]]);
+    click('[data-act="next"]');expect(pending()).toEqual(['R$ 19,99','R$ 0,00','R$ 19,99']);
+    click('[data-act="today"]');expect(ticket.hidden).toBe(true);
+    expect(errors).toEqual([]);
+  });
+  it('atualiza após edição/exclusão e respeita máscara de valor', async () => {
+    const date=nextDate(1),rows=[
+      {id:'a',data:{type:'receita',cat:'Vendas',desc:'Venda',date,paid:false,cents:25000}},
+      {id:'b',data:{type:'despesa',cat:'Mercado',desc:'Gasto',date,paid:false,cents:10000}}
+    ];
+    const sets: Array<{id:string,data:Record<string,unknown>}>=[],deletes:string[]=[];
+    const {dom,errors}=openAstra({'astra-onboarded':'1'},true,Date.now(),[],rows,sets,deletes,{},true);
+    await settled();
+    const doc=dom.window.document,ticket=doc.querySelector<HTMLElement>('#pending-ticket')!;
+    const click=(sel:string)=>doc.querySelector<HTMLElement>(sel)!.click();
+    const pending=()=>[...ticket.querySelectorAll('[data-pending]')].map(e=>e.textContent?.replaceAll('\u00a0',' '));
+    click('[data-act="next"]');
+    expect(pending()).toEqual(['R$ 250,00','R$ 100,00','R$ 150,00']);
+    click('#trio [data-act="eye"][data-k="receita"]');expect(pending()[0]).toBe('R$ •••••');
+    click('#trio [data-act="eye"][data-k="receita"]');expect(pending()[0]).toBe('R$ 250,00');
+    click('#history-title-toggle');click('#result-list [data-act="edit"][data-id="a"]');
+    const value=doc.querySelector<HTMLInputElement>('#f-val')!;
+    value.value='500,00';value.dispatchEvent(new dom.window.Event('input',{bubbles:true}));
+    doc.querySelector<HTMLFormElement>('#form')!.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));
+    await settled();expect(pending()).toEqual(['R$ 500,00','R$ 100,00','R$ 400,00']);
+    click('#result-list [data-act="edit"][data-id="b"]');click('#btn-del');click('#btn-del');
+    await settled();expect(deletes).toEqual(['b']);expect(pending()).toEqual(['R$ 500,00','R$ 0,00','R$ 500,00']);
+    expect(errors).toEqual([]);
+  });
+  it('preserva centavos quando a soma excede a precisão Number', async () => {
+    const date=nextDate(1),base={date,paid:false};
+    const {dom,errors}=openAstra({'astra-onboarded':'1'},true,Date.now(),[],[
+      {id:'a',data:{...base,type:'receita',cents:9007199254740991}},
+      {id:'b',data:{...base,type:'receita',cents:2}},
+      {id:'c',data:{...base,type:'despesa',cents:1}}
+    ]);
+    await settled();dom.window.document.querySelector<HTMLElement>('[data-act="next"]')!.click();
+    expect([...dom.window.document.querySelectorAll('#pending-ticket [data-pending]')].map(e=>e.textContent?.replaceAll('\u00a0',' '))).toEqual(['R$ 90.071.992.547.409,93','R$ 0,01','R$ 90.071.992.547.409,92']);
+    expect(errors).toEqual([]);
   });
 });
