@@ -719,6 +719,9 @@ html.solid .rows.history-list{background:none!important}html.solid .history-list
 .record-chip.record-date{font-variant-numeric:tabular-nums}.record-chip.record-cat{background:var(--tile);color:var(--blue-txt);overflow:hidden;text-overflow:ellipsis;display:inline-block}
 .record-chip.record-status{background:var(--gold-soft);color:var(--gold-txt);border-color:transparent}.grp-h .record-date{white-space:normal}.record-chip.record-group-cat{font-size:13.5px;padding:4px 9px;vertical-align:middle}
 .record-note{max-width:100%;flex-basis:100%;font-size:11.5px;color:var(--text-3);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* Legibilidade do título e link discreto sobre fundos claros e escuros personalizados. */
+html.solid .history-heading h2,html.solid .history-count,html.solid .history-more{text-shadow:0 1px 2px #000,0 0 5px rgba(0,0,0,.72)}
+html.solid .history-more{color:var(--text)}
 /* O contorno vermelho é apenas visual; não muda os valores, estado de pagamento ou totais. */
 .row.record-card.expense{box-shadow:inset 0 0 0 1.2px var(--record-red),0 3px 12px -5px var(--record-red-soft)!important}
 /* Uma categoria aberta mantém somente o contorno dourado externo; os itens internos não recebem contorno individual. */
