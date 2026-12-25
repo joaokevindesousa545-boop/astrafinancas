@@ -897,13 +897,13 @@ html.solid{--cat-l:62%}html.solid .chart-switch,html.solid .cat-kind{background:
 /* Uma categoria com um único lançamento abre do mesmo modo, sem simular pilha múltipla. */
 .lst>.grp.single:not(.open){margin-bottom:0}
 .lst>.grp.single::before,.lst>.grp.single::after{display:none}
-/* Pilhas internas discretas; a categoria aberta é a única moldura. */
+/* Subcategorias agrupadas em uma linha normal, sem a camada decorativa da pilha. */
 .desc-group{position:relative;border-radius:18px;min-width:0}
-.desc-group:not(.open){margin-bottom:8px}
-.desc-group:not(.open)::after{content:"";position:absolute;left:15px;right:15px;height:8px;bottom:-7px;border-radius:0 0 12px 12px;background:var(--g2);box-shadow:0 2px 6px -2px var(--rim-2);pointer-events:none}
+.desc-group>.grp-h.record-card{grid-template-rows:auto auto}
+.desc-group>.grp-h .record-count{display:inline-block;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .desc-group>.acc-b>.acc-i{display:flex;flex-direction:column;gap:7px;padding:7px 0 0}
 .grp.open .desc-group .record-card{box-shadow:none!important}
-.grp.open>.acc-b>.acc-i>.desc-group{box-shadow:none!important;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.grp.open>.acc-b>.acc-i>.desc-group{padding-left:0!important;box-shadow:none!important;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #prof[open] .pf-who{animation:chartReveal .36s var(--ease) both}
 @media(prefers-reduced-motion:reduce){#prof[open] .pf-who{animation:none}}
 /* Identidade em destaque; dados de conta só aparecem sob solicitação. */
@@ -1725,7 +1725,7 @@ function rowHtml(it, o) {
 
 const isOpen = key => !!S.open[key];
 
-/* Subcategorias repetidas aparecem em uma pilha sob a categoria real, sem mover IDs. */
+/* Subcategorias repetidas aparecem em uma linha com soma e quantidade sob a categoria real, sem mover IDs. */
 function subcategoryRows(u, per, type, tot) {
   const groups = new Map();
   u.items.forEach(it => {
@@ -1737,7 +1737,7 @@ function subcategoryRows(u, per, type, tot) {
     const key = JSON.stringify(['sub',per,type,u.key,g.key]), open = isOpen(key), id = 'a' + (++gid), inc = type === 'receita';
     return '<div class="desc-group acc it' + (open ? ' open' : '') + '" style="--i:' + Math.min(j,7) + '">' +
       '<button type="button" class="row grp-h record-card sub' + (inc ? ' inc' : ' expense') + '" data-act="toggle" data-g="' + esc(key) + '" aria-expanded="' + open + '" aria-controls="' + id + '">' + recordIcon(u.cat) +
-      '<span class="mid"><span class="row-t" title="' + esc(g.desc) + '">' + esc(g.desc) + '</span></span><span class="vals"><span class="row-v" style="--amount-chars:' + sgn(g.total,type).length + '">' + sgn(g.total,type) + '</span><span class="row-p">' + pc(g.total,tot) + '</span></span></button>' +
+      '<span class="mid"><span class="row-t" title="' + esc(g.desc) + '">' + esc(g.desc) + '</span><span class="row-s"><span class="record-meta">' + recordChip('count', g.items.length + ' itens') + '</span></span></span><span class="vals"><span class="row-v" style="--amount-chars:' + sgn(g.total,type).length + '">' + sgn(g.total,type) + '</span><span class="row-p">' + pc(g.total,tot) + '</span></span></button>' +
       '<div class="acc-b" id="' + id + '"><div class="acc-i">' + g.items.map((it,k) => rowHtml(it,{sub:true,i:k,tot})).join('') + '</div></div></div>';
   }).join('');
 }
