@@ -886,7 +886,7 @@ html.solid{--cat-l:62%}html.solid .chart-switch,html.solid .cat-kind{background:
 #prof [data-act="profdata"][aria-expanded="true"] .chev{transform:rotate(90deg)}
 html.solid #prof .pf-data{background:#000}
 </style>
-<script>try{if(localStorage.getItem('astra-transparent')!=='1')document.documentElement.classList.add('solid')}catch(e){}</script>
+<script>try{const p=(window.claude||(parent!==window?parent.claude:null))?.preferences;document.documentElement.classList.toggle('solid',p?.get('astra-transparent')!=='1');const t=p?.get('astra-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.classList.add('solid')}</script>
 <div id="bg" aria-hidden="true">
 <i class="b-a"></i><i class="b-r"></i>
 <svg class="b-c" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><path d="M11 6.5 L19 12.5 L27 8 L36 14.5 L43 9.5M88 9 L80 17 L86 25 L93 31M5 41 L13 47 L9 56M83 63 L91 70 L86 78 L96 88M14 78 L24 83 L35 80 L46 90"/></svg>
@@ -1160,6 +1160,17 @@ if (EMB) {
   try { if (!window.claude && parent.claude) window.claude = parent.claude; } catch (e) { /* outra origem: sem acesso aos dados */ }
 }
 
+/* Settings belong to the authenticated runtime (including the nested phone
+   preview), not a global device key or a caller-chosen account. Without an
+   authenticated runtime, only an in-memory preview is possible. */
+const volatilePrefs = new Map();
+const PREF = window.claude?.preferences || {
+  get: key => volatilePrefs.get(key) ?? null,
+  set: (key,value) => { volatilePrefs.set(key,value); return false; },
+  remove: key => { volatilePrefs.delete(key); return false; },
+  backgroundDatabase: null,
+};
+window.__astraPreferenceScope = { version: 2, userId: PREF.userId || null };
 /* ---------- utils ---------- */
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1546,7 +1557,7 @@ function fitKpis() {
   if (els.length > 1) { const m = Math.min(...els.map(e => parseFloat(getComputedStyle(e).fontSize))); els.forEach(e => { e.style.fontSize = m + 'px'; }); }
 }
 
-const HIDE = k => localStorage.getItem('astra-hide-' + k) === '1';
+const HIDE = k => PREF.get('astra-hide-' + k) === '1';
 const MASK = '<span class="kv mask">R$ •••••</span>';
 const EYE = k => '<span class="eye" role="button" tabindex="0" data-act="eye" data-k="' + k + '" aria-label="' + (HIDE(k) ? 'Mostrar valor' : 'Ocultar valor') + '" title="' + (HIDE(k) ? 'Mostrar valor' : 'Ocultar valor') + '"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (HIDE(k) ? '<path d="M3 3l18 18"/>' : '') + '</svg></span>';
 const canPay = it => !!it.date && it.date.slice(0, 7) >= curYm();
@@ -1887,12 +1898,12 @@ function ferr(msg, sel) {
 /* categorias do tipo escolhido, das mais usadas para as menos usadas */
 const CATX = () => {
   try {
-    const value = JSON.parse(localStorage.getItem('astra-cats') || '{}');
+    const value = JSON.parse(PREF.get('astra-cats') || '{}');
     const safeList = list => Array.isArray(list) ? list.filter(c => typeof c === 'string' && c.trim()) : [];
     return { hidden: safeList(value?.hidden), extra: safeList(value?.extra) };
   } catch (e) { return { hidden: [], extra: [] }; }
 };
-const setCATX = o => localStorage.setItem('astra-cats', JSON.stringify(o));
+const setCATX = o => PREF.set('astra-cats', JSON.stringify(o));
 function catList(type) {
   const cnt = Object.create(null), lab = Object.create(null), order = [], X = CATX(), hid = X.hidden || [];
   DEFAULT_CATS.concat(X.extra || []).filter(c => hid.indexOf(fold(c)) < 0).forEach(c => { const k = fold(c); if (!lab[k]) { lab[k] = c; order.push(k); } });
@@ -2135,9 +2146,9 @@ function paintIntroButton() {
   const now = Date.now();
   if (introStarted === null) {
     let saved = 0;
-    try { saved = Number(localStorage.getItem(INTRO_STARTED_KEY)); } catch (e) {}
+    try { saved = Number(PREF.get(INTRO_STARTED_KEY)); } catch (e) {}
     introStarted = Number.isFinite(saved) && saved > 0 ? saved : now;
-    try { localStorage.setItem(INTRO_STARTED_KEY, String(introStarted)); } catch (e) {}
+    try { PREF.set(INTRO_STARTED_KEY, String(introStarted)); } catch (e) {}
   }
   const remaining = introStarted + INTRO_WEEK - now;
   const button = $('#prof [data-act="intro"]');
@@ -2153,33 +2164,41 @@ function openIntro() {
   if (!dialog.open) dialog.showModal();
 }
 function finishIntro() {
-  try { localStorage.setItem(INTRO_KEY, '1'); } catch (e) {}
+  try { PREF.set(INTRO_KEY, '1'); } catch (e) {}
   const dialog = $('#intro'); if (dialog.open) dialog.close();
 }
 function maybeIntro() {
   if (EMB || !S.ready || S.gate || S.err || $('#intro').open) return;
   paintIntroButton();
   let seen = false;
-  try { seen = localStorage.getItem(INTRO_KEY) === '1'; } catch (e) {}
+  try { seen = PREF.get(INTRO_KEY) === '1'; } catch (e) {}
   if (!seen) openIntro();
 }
-$('#intro').addEventListener('close', () => { try { localStorage.setItem(INTRO_KEY, '1'); } catch (e) {} });
+$('#intro').addEventListener('close', () => { try { PREF.set(INTRO_KEY, '1'); } catch (e) {} });
 $('#intro').addEventListener('click', e => { if (e.target === e.currentTarget) finishIntro(); });
-function transparencyOn() { try { return localStorage.getItem(TRANSPARENCY_KEY) === '1'; } catch (e) { return false; } }
+function transparencyOn() { try { return PREF.get(TRANSPARENCY_KEY) === '1'; } catch (e) { return false; } }
 function paintTransparency() {
   const on = transparencyOn();
   document.documentElement.classList.toggle('solid', !on);
-  try { if (parent !== window) parent.document.documentElement.classList.toggle('astra-solid', !on); } catch (e) {}
+  try { if (!EMB && parent !== window && parent.claude?.preferences === PREF) parent.document.documentElement.classList.toggle('astra-solid', !on); } catch (e) {}
   $('#transbtn').setAttribute('aria-checked', String(on));
   $('#trans-state').textContent = on ? 'Ativado' : 'Desativado';
 }
 function toggleTransparency() {
   const on = !transparencyOn();
-  try { localStorage.setItem(TRANSPARENCY_KEY, on ? '1' : '0'); } catch (e) {}
+  try { PREF.set(TRANSPARENCY_KEY, on ? '1' : '0'); } catch (e) {}
   paintTransparency();
   toast(on ? 'Fundo transparente ativado' : 'Transparência desativada. O app agora usa fundo preto.');
 }
-window.addEventListener('astra-settings-restored', () => { paintTransparency(); introStarted = null; paintIntroButton(); });
+function paintThemePreference() {
+  const theme = PREF.get('astra-theme');
+  if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme);
+  else document.documentElement.removeAttribute('data-theme');
+}
+window.addEventListener('astra-settings-restored', () => {
+  paintThemePreference(); paintTransparency(); introStarted = null; paintIntroButton(); render();
+});
+paintThemePreference();
 paintTransparency();
 
 const PROFILE_FALLBACK = $('#pf-av').innerHTML;
@@ -2216,9 +2235,9 @@ async function wipeAll() {
   try {
     if (USER && USER.wipeData) await USER.wipeData();
     else if (COL) await Promise.all(S.items.map(it => COL.doc(it.id).delete()));
-    localStorage.removeItem('astra-cats');
+    const categoriesCleared = PREF.remove('astra-cats');
     $('#wipe').close();
-    toast('Todos os dados foram excluídos.');
+    toast(categoriesCleared ? 'Todos os dados foram excluídos.' : 'Lançamentos excluídos. Não foi possível confirmar a limpeza das categorias neste aparelho.', !categoriesCleared);
   } catch (e) { go.disabled = false; toast('Não foi possível excluir. Tente novamente.', true); }
 }
 function closeProf() { const pr = $('#prof'); if (pr.open) pr.close(); }
@@ -2321,7 +2340,7 @@ document.addEventListener('click', async e => {
   const a = t.dataset.act;
   if (a === 'new') openSheet(null);
   else if (a === 'edit') openSheet(t.dataset.id);
-  else if (a === 'eye') { e.preventDefault(); e.stopPropagation(); const k = t.dataset.k; localStorage.setItem('astra-hide-' + k, HIDE(k) ? '0' : '1'); render(); }
+  else if (a === 'eye') { e.preventDefault(); e.stopPropagation(); const k = t.dataset.k; PREF.set('astra-hide-' + k, HIDE(k) ? '0' : '1'); render(); }
   else if (a === 'paid') {
     const it = S.items.find(i => i.id === t.dataset.id); if (!it || !COL) return;
     it.paid = !it.paid; render();
@@ -2681,12 +2700,13 @@ const bgJpeg = (c, q) => new Promise((ok, no) => {
 });
 
 /* ---------- onde fica guardado: IndexedDB (a mídia) e localStorage (só o tipo e a película) ---------- */
-function bgMetaGet() { try { const j = JSON.parse(localStorage.getItem(BGK) || 'null'); return j && (j.k === 'image' || j.k === 'video') && j.s ? j : null; } catch (e) { return null; } }
-function bgMetaSet(rec) { try { if (rec) localStorage.setItem(BGK, JSON.stringify({ k: rec.kind, s: rec.scrim })); else localStorage.removeItem(BGK); } catch (e) {} }
+function bgMetaGet() { try { const j = JSON.parse(PREF.get(BGK) || 'null'); return j && (j.k === 'image' || j.k === 'video') && j.s ? j : null; } catch (e) { return null; } }
+function bgMetaSet(rec) { try { if (rec) PREF.set(BGK, JSON.stringify({ k: rec.kind, s: rec.scrim })); else PREF.remove(BGK); } catch (e) {} }
 function bgIdb() {
   return new Promise((ok, no) => {
     let r;
-    try { r = indexedDB.open('astra-bg', 1); } catch (e) { no(e); return; }
+    if (!PREF.backgroundDatabase) { no(new Error('Conta não identificada.')); return; }
+    try { r = indexedDB.open(PREF.backgroundDatabase, 1); } catch (e) { no(e); return; }
     r.onupgradeneeded = () => { try { r.result.createObjectStore('bg'); } catch (e) {} };
     r.onsuccess = () => ok(r.result);
     r.onerror = () => no(r.error || new Error('indexeddb'));
@@ -2968,6 +2988,7 @@ document.addEventListener('visibilitychange', () => {
 
 /* ao abrir: se já há um fundo escolhido, ele volta sozinho */
 (async function bgBoot() {
+  if (!PREF.backgroundDatabase) return;
   const meta = bgMetaGet();
   if (meta) {
     BG.pre = meta.s;

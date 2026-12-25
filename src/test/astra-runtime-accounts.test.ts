@@ -179,3 +179,29 @@ describe('Cadastro on-line e lançamentos no aparelho', () => {
     runtime.dispose();
   });
 });
+
+describe('Preferências entregues somente pelo runtime autenticado', () => {
+  it('mantém escopos e limpa a aparência do documento pai no logout ou na troca de conta', async () => {
+    const a = await installAstraRuntime(user, vi.fn());
+    a.preferences.set('astra-transparent','1');
+    a.preferences.set('astra-cats','{"extra":["A"]}');
+    a.activate();
+    expect(document.documentElement.classList.contains('astra-solid')).toBe(false);
+    expect(Reflect.get(window,'claude').preferences).toBe(a.preferences);
+    const b = await installAstraRuntime({ ...user, id:'22222222-2222-4222-8222-222222222222' }, vi.fn());
+    b.activate();
+    expect(b.preferences.get('astra-cats')).toBeNull();
+    expect(document.documentElement.classList.contains('astra-solid')).toBe(true);
+    a.dispose();
+    expect(Reflect.get(window,'claude').preferences).toBe(b.preferences);
+    expect(document.documentElement.classList.contains('astra-solid')).toBe(true);
+    b.dispose();
+    expect(Reflect.get(window,'claude')).toBeUndefined();
+    expect(document.documentElement.classList.contains('astra-solid')).toBe(false);
+    const returned = await installAstraRuntime(user, vi.fn());
+    returned.activate();
+    expect(returned.preferences.get('astra-cats')).toContain('"A"');
+    expect(returned.preferences.get('astra-transparent')).toBe('1');
+    returned.dispose();
+  });
+});

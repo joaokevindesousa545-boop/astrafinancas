@@ -1,4 +1,5 @@
 import { openDB, type DBSchema } from 'idb';
+import { portablePreferences } from '@/lib/astra-preferences';
 
 export type AstraData = Record<string, unknown>;
 export type AstraDocument = { path: string; data: AstraData };
@@ -98,12 +99,14 @@ export function createDeviceStore(userId: string) {
       await tx.done;
     },
     async backup(settings: Record<string, string>) {
-      return { format: 'astra-finances-device', version: 1, userId, createdAt: new Date().toISOString(), documents: await (await db).getAll('documents'), settings };
+      return { format: 'astra-finances-device', version: 2, userId, settingsOwner: userId, createdAt: new Date().toISOString(), documents: await (await db).getAll('documents'), settings: portablePreferences(settings) };
     },
     async restore(input: unknown) {
       if (!input || typeof input !== 'object') throw new Error('Cópia de segurança inválida.');
       const backup = input as Record<string, unknown>;
-      if (backup['format'] !== 'astra-finances-device' || backup['version'] !== 1 || backup['userId'] !== userId || !Array.isArray(backup['documents'])) throw new Error('Cópia de segurança inválida ou de outra conta.');
+      const version = backup['version'];
+      if (backup['format'] !== 'astra-finances-device' || (version !== 1 && version !== 2) || backup['userId'] !== userId ||
+          (version === 2 && backup['settingsOwner'] !== userId) || !Array.isArray(backup['documents'])) throw new Error('Cópia de segurança inválida ou de outra conta.');
       const rows = backup['documents'] as AstraDocument[];
       rows.forEach(row => {
         validate(row);
@@ -122,12 +125,7 @@ export function createDeviceStore(userId: string) {
           }
         }
       });
-      const settings: Record<string, string> = {};
-      if (backup['settings'] && typeof backup['settings'] === 'object') {
-        for (const [key, value] of Object.entries(backup['settings'])) {
-          if ((key === 'astra-cats' || key === 'astra-transparent' || key === 'astra-onboarded' || key === 'astra-intro-started' || key.startsWith('astra-hide-')) && typeof value === 'string') settings[key] = value;
-        }
-      }
+      const settings = portablePreferences(backup['settings']);
       // Merge intentionally: importing a backup must never erase unrelated entries.
       const tx = (await db).transaction(['documents', 'meta', 'pending'], 'readwrite');
       for (const row of rows) {
@@ -137,7 +135,10 @@ export function createDeviceStore(userId: string) {
       await tx.objectStore('meta').put(true, 'cloud-copied');
       await tx.objectStore('meta').delete('wiped');
       await tx.done;
-      return settings;
+      // Version 1 used device-wide preferences. Its account identifier proves
+      // which ledger may be restored, not who owned those old preferences.
+      // The caller must ask separately before applying any of them.
+      return { settings: version === 2 ? settings : {}, legacySettings: version === 1 ? settings : {} };
     },
     async close() { (await db).close(); },
   };

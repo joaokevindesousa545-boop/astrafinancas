@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createAstraPreferences } from '@/lib/astra-preferences';
 
 const html = readFileSync(resolve(process.cwd(), 'public/astra.html'), 'utf8');
 const apps: JSDOM[] = [];
 
-function openAstra(saved: Record<string, string> = {}, signedIn = false, now = Date.now(), writes: Array<Record<string, unknown>> = [], stored: Array<{ id: string; data: Record<string, unknown> }> = [], sets: Array<{ id: string; data: Record<string, unknown> }> = [], deletes: string[] = []) {
+function openAstra(saved: Record<string, string> = {}, signedIn = false, now = Date.now(), writes: Array<Record<string, unknown>> = [], stored: Array<{ id: string; data: Record<string, unknown> }> = [], sets: Array<{ id: string; data: Record<string, unknown> }> = [], deletes: string[] = [], legacy: Record<string, string> = {}) {
   const errors: Error[] = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => errors.push(error));
@@ -17,7 +18,9 @@ function openAstra(saved: Record<string, string> = {}, signedIn = false, now = D
     virtualConsole,
     beforeParse(window) {
       window.Date.now = () => now;
-      Object.entries(saved).forEach(([key, value]) => window.localStorage.setItem(key, value));
+      const preferences = createAstraPreferences('owner', window.localStorage);
+      Object.entries(saved).forEach(([key, value]) => preferences.set(key, value));
+      Object.entries(legacy).forEach(([key, value]) => window.localStorage.setItem(key, value));
       Object.defineProperty(window, 'matchMedia', {
         writable: true,
         value: (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }),
@@ -52,6 +55,7 @@ function openAstra(saved: Record<string, string> = {}, signedIn = false, now = D
           delete: async () => { deletes.push(id); },
         });
         Object.defineProperty(window, 'claude', { value: {
+          preferences,
           use: async (key: string) => key === 'db' ? { collection, doc: documentRef } : key === 'user' ? {
             isOwner: async () => true,
             me: async () => ({ id: 'owner', name: 'Proprietário', email: 'owner@example.com', avatarUrl: '' }),
@@ -78,12 +82,14 @@ describe('Apresentação e aparência do Astra', () => {
     expect(errors).toEqual([]);
   });
 
-  it('ativa a transparência e preserva a escolha', () => {
-    const { dom } = openAstra();
+  it('ativa a transparência e preserva a escolha da conta', async () => {
+    const { dom } = openAstra({ 'astra-onboarded': '1' }, true);
+    await settled();
     const button = dom.window.document.querySelector<HTMLButtonElement>('#transbtn');
     button?.click();
     expect(dom.window.document.documentElement.classList.contains('solid')).toBe(false);
-    expect(dom.window.localStorage.getItem('astra-transparent')).toBe('1');
+    expect(createAstraPreferences('owner', dom.window.localStorage).get('astra-transparent')).toBe('1');
+    expect(dom.window.localStorage.getItem('astra-transparent')).toBeNull();
     expect(button?.getAttribute('aria-checked')).toBe('true');
   });
 
@@ -106,7 +112,7 @@ describe('Apresentação e aparência do Astra', () => {
     await settled();
     dom.window.document.querySelector<HTMLButtonElement>('[data-act="prof"]')?.click();
     expect(dom.window.document.querySelector<HTMLButtonElement>('#prof [data-act="intro"]')?.hidden).toBe(false);
-    expect(dom.window.localStorage.getItem('astra-intro-started')).toBe(String(started));
+    expect(createAstraPreferences('owner', dom.window.localStorage).get('astra-intro-started')).toBe(String(started));
   });
 
   it.each([7, 8])('oculta o botão após %i dias do primeiro acesso', async days => {
@@ -122,7 +128,7 @@ describe('Apresentação e aparência do Astra', () => {
     const now = Date.UTC(2026, 11, 1);
     const { dom } = openAstra({}, true, now);
     await settled();
-    expect(dom.window.localStorage.getItem('astra-intro-started')).toBe(String(now));
+    expect(createAstraPreferences('owner', dom.window.localStorage).get('astra-intro-started')).toBe(String(now));
     expect(dom.window.document.querySelector<HTMLButtonElement>('#prof [data-act="intro"]')?.hidden).toBe(false);
   });
 
@@ -813,6 +819,50 @@ describe('Perfil e proteção de séries', () => {
     expect(doc.querySelector('#bal-r')?.textContent).toContain('0,00');
     expect(doc.querySelector('#bal-r')?.textContent).not.toContain('100,00');
     expect(doc.querySelectorAll('#cat-chips button').length).toBeGreaterThan(0);
+    expect(errors).toEqual([]);
+  });
+});
+
+describe('Preferências da conta e quarentena legada no HTML do aplicativo', () => {
+  it('HTML aberto fora de um runtime autenticado não usa preferências da conta nem do aparelho', () => {
+    const { dom, errors } = openAstra({ 'astra-transparent':'1', 'astra-theme':'dark' }, false, Date.now(), [], [], [], [], { 'astra-transparent':'1', 'astra-theme':'dark', 'astra.bg.v1':'private' });
+    const doc = dom.window.document;
+    expect(doc.documentElement.classList.contains('solid')).toBe(true);
+    expect(doc.documentElement.getAttribute('data-theme')).toBeNull();
+    expect(Reflect.get(dom.window,'__astraPreferenceScope')).toEqual({version:2,userId:null});
+    expect(doc.querySelector('#bgm')).toBeNull();
+    expect(errors).toEqual([]);
+  });
+
+  it('o primeiro acesso de outra conta não usa aparência, categorias ou apresentação legadas', async () => {
+    const legacy = { 'astra-cats':'{"extra":["Categoria secreta"]}', 'astra-transparent':'1', 'astra-onboarded':'1', 'astra-intro-started':'1234567' };
+    const { dom, errors } = openAstra({}, true, Date.now(), [], [], [], [], legacy);
+    await settled();
+    const doc = dom.window.document;
+    expect(doc.documentElement.classList.contains('solid')).toBe(true);
+    expect(doc.querySelector('#intro')?.hasAttribute('open')).toBe(true);
+    doc.querySelector<HTMLButtonElement>('[data-act="introclose"]')?.click();
+    doc.querySelector<HTMLButtonElement>('#fab')?.click();
+    expect(doc.querySelector('#cat-chips')?.textContent).not.toContain('Categoria secreta');
+    for (const [key,value] of Object.entries(legacy)) expect(dom.window.localStorage.getItem(key)).toBe(value);
+    expect(errors).toEqual([]);
+  });
+
+  it('excluir os dados apaga somente categorias da conta ativa, sem apagar configurações de outra conta ou dados legados', async () => {
+    const { dom, errors } = openAstra({ 'astra-cats':'{"extra":["Categoria A"]}', 'astra-onboarded':'1' }, true, Date.now(), [], [], [], [], { 'astra-cats':'{"extra":["Categoria antiga"]}' });
+    await settled();
+    const b = createAstraPreferences('other-account', dom.window.localStorage);
+    b.set('astra-cats','{"extra":["Categoria B"]}');
+    const doc = dom.window.document;
+    doc.querySelector<HTMLButtonElement>('[data-act="prof"]')?.click();
+    doc.querySelector<HTMLButtonElement>('[data-act="askwipe"]')?.click();
+    const input = doc.querySelector<HTMLInputElement>('#wipe-in')!; input.value = 'excluir';
+    input.dispatchEvent(new dom.window.Event('input',{bubbles:true}));
+    doc.querySelector<HTMLButtonElement>('#wipe-go')?.click();
+    await settled();
+    expect(createAstraPreferences('owner', dom.window.localStorage).get('astra-cats')).toBeNull();
+    expect(b.get('astra-cats')).toContain('Categoria B');
+    expect(dom.window.localStorage.getItem('astra-cats')).toContain('Categoria antiga');
     expect(errors).toEqual([]);
   });
 });

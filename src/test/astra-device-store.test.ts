@@ -47,7 +47,10 @@ describe('Lançamentos guardados no aparelho', () => {
     const backup = await store.backup({ 'astra-cats': '{"receita":["Salário"]}', 'astra-transparent': '0', 'astra-onboarded': '1', 'astra-intro-started': '1796083200000' });
     await store.delete(path('backup', 'saved'));
     await store.set(path('backup', 'extra'), { cents: 500 });
-    const settings = await store.restore(backup);
+    const { settings, legacySettings } = await store.restore(backup);
+    expect(backup.version).toBe(2);
+    expect(backup.settingsOwner).toBe('backup');
+    expect(legacySettings).toEqual({});
     expect((await store.get(path('backup', 'saved')))?.data).toEqual({ cents: 12345, paid: true, series: 'monthly' });
     expect((await store.get(path('backup', 'extra')))?.data['cents']).toBe(500);
     expect(settings['astra-cats']).toBe('{"receita":["Salário"]}');
@@ -142,5 +145,34 @@ describe('Proteção de exclusões offline e validação de backup', () => {
     expect((await store.get(good.path))?.data).toEqual(good.data);
     expect((await store.get(path('invalid-backup','legacy')))?.data['cents']).toBe('100');
     await store.close();
+  });
+});
+
+describe('Cópias manuais com preferências da conta', () => {
+  it('restaura v1 da própria conta, mas entrega as preferências antigas somente como opção explícita', async () => {
+    const a = createDeviceStore('legacy-prefs-a'), b = createDeviceStore('legacy-prefs-b');
+    const previous = {
+      format: 'astra-finances-device', version: 1, userId: 'legacy-prefs-a',
+      documents: [{ path: path('legacy-prefs-a','one'), data: { cents: 4200, date: '2026-12-25' } }],
+      settings: { 'astra-cats': '{"extra":["Categoria anterior"]}', 'astra-transparent':'1', 'astra.bg.v1':'foreign media', 'foreign':'not allowed' },
+    };
+    await expect(b.restore(previous)).rejects.toThrow('ou de outra conta');
+    expect(await b.collection('data/users/legacy-prefs-b/ledger/items')).toEqual([]);
+    const candidate = await a.restore(previous);
+    expect(candidate.settings).toEqual({});
+    expect(candidate.legacySettings).toEqual({ 'astra-cats': '{"extra":["Categoria anterior"]}', 'astra-transparent':'1' });
+    expect((await a.get(path('legacy-prefs-a','one')))?.data['cents']).toBe(4200);
+    await a.close(); await b.close();
+  });
+
+  it('exporta v2 sem mídia e recusa usuário ou proprietário de settings divergente antes de alterar dados', async () => {
+    const a = createDeviceStore('modern-prefs-a'), b = createDeviceStore('modern-prefs-b');
+    const backup = await a.backup({ 'astra-cats':'{"extra":["A"]}', 'astra-theme':'dark', 'astra.bg.v1':'local media', 'foreign':'bad' });
+    expect(backup).toMatchObject({ version:2, userId:'modern-prefs-a', settingsOwner:'modern-prefs-a', settings:{'astra-cats':'{"extra":["A"]}', 'astra-theme':'dark'} });
+    expect(backup.settings).not.toHaveProperty('astra.bg.v1'); expect(backup.settings).not.toHaveProperty('foreign');
+    await expect(b.restore(backup)).rejects.toThrow();
+    await expect(a.restore({ ...backup, settingsOwner:'modern-prefs-b' })).rejects.toThrow();
+    expect((await a.restore(backup)).legacySettings).toEqual({});
+    await a.close(); await b.close();
   });
 });

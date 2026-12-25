@@ -1,11 +1,15 @@
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { createDeviceStore, type AstraData, type AstraDocument } from '@/lib/astra-device-store';
+import { createAstraPreferences } from '@/lib/astra-preferences';
 import { getFinanceAccess, grantFinanceLifetime, listFinanceLifetime } from '@/lib/access.functions';
 import type { Json } from '@/integrations/supabase/types';
 
 export async function installAstraRuntime(user: User, onSignOut: () => void, onPurchaseRequired: () => void = () => {}) {
   const store = createDeviceStore(user.id);
+  let preferenceStorage: Storage | undefined;
+  try { preferenceStorage = window.localStorage; } catch { /* Storage may be unavailable. */ }
+  const preferences = createAstraPreferences(user.id, preferenceStorage);
   try {
     if (await store.needsCloudPull()) {
       const rows: AstraDocument[] = [];
@@ -171,10 +175,28 @@ export async function installAstraRuntime(user: User, onSignOut: () => void, onP
     },
   };
   const api = {
+    preferences,
     use: async (key: string) => key === 'db' ? { collection: colRef, doc: docRef } : key === 'user' ? userApi : null,
     signOut: async () => { await supabase.auth.signOut(); onSignOut(); },
   };
   const host = window as Window & { claude?: typeof api };
   void navigator.storage?.persist?.().catch(() => {});
-  return { store, notify, sync, activate: () => { host.claude = api; }, dispose: () => { disposed = true; window.removeEventListener('online', retry); listeners.clear(); if (host.claude === api) delete host.claude; void store.close(); } };
+  return {
+    userId: user.id, preferences, store, notify, sync,
+    isActive: () => !disposed && host.claude === api,
+    activate: () => {
+      if (disposed) return;
+      host.claude = api;
+      document.documentElement.classList.toggle('astra-solid', preferences.get('astra-transparent') !== '1');
+    },
+    dispose: () => {
+      if (disposed) return;
+      disposed = true; window.removeEventListener('online', retry); listeners.clear();
+      if (host.claude === api) {
+        delete host.claude;
+        document.documentElement.classList.remove('astra-solid');
+      }
+      void store.close();
+    },
+  };
 }
