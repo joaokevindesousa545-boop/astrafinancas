@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const html = readFileSync(resolve(process.cwd(), 'public/astra.html'), 'utf8');
 const apps: JSDOM[] = [];
 
-function openAstra(saved: Record<string, string> = {}, signedIn = false, now = Date.now(), writes: Array<Record<string, unknown>> = [], stored: Array<{ id: string; data: Record<string, unknown> }> = [], sets: Array<{ id: string; data: Record<string, unknown> }> = []) {
+function openAstra(saved: Record<string, string> = {}, signedIn = false, now = Date.now(), writes: Array<Record<string, unknown>> = [], stored: Array<{ id: string; data: Record<string, unknown> }> = [], sets: Array<{ id: string; data: Record<string, unknown> }> = [], deletes: string[] = []) {
   const errors: Error[] = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => errors.push(error));
@@ -49,7 +49,7 @@ function openAstra(saved: Record<string, string> = {}, signedIn = false, now = D
           get: async () => ({ exists: true, data: () => ({ imported: true }), metadata: { fromCache: false } }),
           onSnapshot: () => () => {},
           set: async (data: Record<string, unknown>) => { sets.push({ id, data }); },
-          delete: async () => {},
+          delete: async () => { deletes.push(id); },
         });
         Object.defineProperty(window, 'claude', { value: {
           use: async (key: string) => key === 'db' ? { collection, doc: documentRef } : key === 'user' ? {
@@ -530,7 +530,7 @@ describe('Identidade visual dos cartões de lançamento', () => {
     expect(recent.querySelector('.row-v')?.textContent).toContain('7,00');
     expect(doc.querySelector('#result-list [data-id="offering"] .record-ico')?.getAttribute('data-icon')).toBe('i-coin');
     doc.querySelector<HTMLButtonElement>('[data-act="sec"][data-k="despesa"]')?.click();
-    const group = doc.querySelector<HTMLButtonElement>('#p-despesa .grp-h')!;
+    const group = doc.querySelector<HTMLButtonElement>('#p-despesa .grp-h[data-g$="|food"]')!;
     expect(group.classList.contains('expense')).toBe(true);
     expect(group.querySelector('.record-date, .stk-n, .record-note')).toBeNull();
     expect(group.textContent).not.toContain('itens');
@@ -623,6 +623,196 @@ describe('Menu de ordenação e navegação do histórico', () => {
     expect(menu.hidden).toBe(true);
     expect(more.getAttribute('aria-expanded')).toBe('false');
     expect(doc.querySelectorAll('#result-list .record-card').length).toBe(3);
+    expect(errors).toEqual([]);
+  });
+});
+
+const currentDay = () => {
+  const date = new Date();
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+};
+const nextDate = (offset: number, day = 6) => {
+  const date = new Date();
+  date.setDate(1); date.setMonth(date.getMonth() + offset);
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(day).padStart(2, '0')].join('-');
+};
+
+describe('Distribuição por categoria e cartões compactos', () => {
+  it('troca entre barras e rosca, conserva os confirmados por mês, tipo e sem data', async () => {
+    const day = currentDay(), future = nextDate(1);
+    const stored = [
+      { id: 'expense', data: { type: 'despesa', desc: 'Compra', cat: 'Mercado', cents: 12345, date: day, paid: true } },
+      { id: 'uncategorized', data: { type: 'despesa', desc: 'Avulso', cat: '', cents: 7655, date: day, paid: true } },
+      { id: 'income', data: { type: 'receita', desc: 'Venda', cat: 'Serviços', cents: 25000, date: day, paid: true } },
+      { id: 'future-pending', data: { type: 'despesa', desc: 'Aguardando', cat: 'Mercado', cents: 9900, date: future, paid: false } },
+      { id: 'future-confirmed', data: { type: 'despesa', desc: 'Pago', cat: 'Equipamento', cents: 1890, date: future, paid: true } },
+      { id: 'undated', data: { type: 'despesa', desc: 'Sem data', cat: 'Serviços', cents: 700, date: '', paid: false } },
+    ];
+    const sets: Array<{ id: string; data: Record<string, unknown> }> = [];
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], stored, sets);
+    await settled();
+    const doc = dom.window.document;
+    const click = (sel: string) => doc.querySelector<HTMLButtonElement>(sel)!.click();
+    const total = () => doc.querySelector('.cat-total')?.textContent;
+    const labels = () => [...doc.querySelectorAll('.cat-label')].map(e => e.textContent);
+    const monthly = doc.querySelector<HTMLElement>('#mchart')!;
+    const category = doc.querySelector<HTMLElement>('#categorychart')!;
+    expect(monthly.hidden).toBe(false); expect(category.hidden).toBe(true);
+    expect(doc.querySelector('[data-act="chartmode"][data-k="category"]')?.getAttribute('aria-pressed')).toBe('false');
+    click('[data-act="chartmode"][data-k="category"]');
+    expect(monthly.hidden).toBe(true); expect(category.hidden).toBe(false);
+    expect(total()).toContain('200,00');
+    expect(labels()).toEqual(['Mercado', 'Outros']);
+    expect(doc.querySelectorAll('.cat-donut circle')).toHaveLength(2);
+    click('[data-act="charttype"][data-t="receita"]');
+    expect(total()).toContain('250,00');
+    expect(labels()).toEqual(['Serviços']);
+    click('[data-act="charttype"][data-t="despesa"]'); click('[data-act="next"]');
+    expect(total()).toContain('18,90'); expect(labels()).toEqual(['Equipamento']);
+    click('[data-act="charttype"][data-t="receita"]');
+    expect(category.textContent).toContain('Nenhum valor confirmado');
+    click('[data-act="charttype"][data-t="despesa"]'); click('[data-act="chartmode"][data-k="monthly"]');
+    expect(monthly.hidden).toBe(false);
+    const futureBar = monthly.querySelector('[data-m="' + future.slice(0,7) + '"]');
+    expect(futureBar?.getAttribute('aria-label')).toContain('117,90');
+    click('[data-act="chartmode"][data-k="category"]'); click('#cfoot [data-act="sd"]');
+    expect(total()).toContain('7,00');
+    expect(labels()).toEqual(['Serviços']);
+    expect(sets).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  it('agrupa somente os órfãos em Outros, empilha descrições iguais e mantém categorias reais e IDs', async () => {
+    const day = currentDay();
+    const stored = [
+      { id: 'orphan-a', data: { type: 'despesa', desc: 'Avulso', cat: '', cents: 1200, date: day, paid: true } },
+      { id: 'orphan-b', data: { type: 'despesa', desc: 'Avulso', cat: '   ', cents: 2300, date: day, paid: true } },
+      { id: 'own', data: { type: 'despesa', desc: 'Outra compra', cat: 'Categoria própria', cents: 5000, date: day, paid: true } },
+      { id: 'known', data: { type: 'receita', desc: 'Avulso receita', cat: 'Outros', cents: 1000, date: day, paid: true } },
+    ];
+    const sets: Array<{ id: string; data: Record<string, unknown> }> = [];
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], stored, sets);
+    await settled();
+    const doc = dom.window.document;
+    doc.querySelector<HTMLButtonElement>('[data-act="sec"][data-k="despesa"]')!.click();
+    const group = doc.querySelector<HTMLButtonElement>('#p-despesa .grp-h[data-g$="|outros"]')!;
+    expect(group.querySelector('.record-group-cat')?.textContent).toBe('Outros');
+    expect(group.querySelector('.row-v')?.textContent).toContain('35,00');
+    const ownGroup = doc.querySelector<HTMLButtonElement>('#p-despesa .grp-h[data-g$="|categoria propria"]')!;
+    expect(ownGroup.querySelector('.record-group-cat')?.textContent).toBe('Categoria própria');
+    expect(ownGroup.getAttribute('aria-expanded')).toBe('false');
+    expect(ownGroup.closest('.grp')?.classList.contains('single')).toBe(true);
+    expect(doc.querySelector('#p-despesa .lst > [data-act="edit"]')).toBeNull();
+    ownGroup.click();
+    expect(ownGroup.getAttribute('aria-expanded')).toBe('true');
+    expect(ownGroup.closest('.grp')?.querySelector('[data-id="own"] .record-cat')?.textContent).toBe('Categoria própria');
+    group.click();
+    const sub = doc.querySelector<HTMLButtonElement>('#p-despesa .desc-group > .grp-h')!;
+    expect(sub.querySelector('.row-t')?.textContent).toBe('Avulso');
+    expect(sub.querySelector('.row-v')?.textContent).toContain('35,00');
+    sub.click();
+    const ids = [...doc.querySelectorAll('#p-despesa .desc-group [data-act="edit"]')].map(e => e.getAttribute('data-id')).sort();
+    expect(ids).toEqual(['orphan-a', 'orphan-b']);
+    doc.querySelector<HTMLButtonElement>('[data-act="sec"][data-k="receita"]')!.click();
+    expect(doc.querySelector('#p-receita .grp-h .record-group-cat')?.textContent).toBe('Outros');
+    expect(doc.querySelector('#p-receita .grp-h .row-v')?.textContent).toContain('10,00');
+    doc.querySelector<HTMLButtonElement>('#history-btn')!.click();
+    const input = doc.querySelector<HTMLInputElement>('#q')!;
+    input.value = 'outros'; input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    await new Promise(resolve => setTimeout(resolve,160));
+    expect([...doc.querySelectorAll('#result-list [data-act="edit"]')].map(e => e.getAttribute('data-id')).sort()).toEqual(['known','orphan-a','orphan-b']);
+    expect(sets).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  it('limita a escala das barras mesmo com valor legado muito grande', async () => {
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], [
+      { id: 'large', data: { type: 'despesa', desc: 'Legado', cat: 'Outros', cents: 1e20, date: currentDay(), paid: true } },
+    ]);
+    await settled();
+    const ticks = dom.window.document.querySelectorAll('#mchart .yaxis span:not(.ysz)');
+    expect(ticks.length).toBeGreaterThan(1); expect(ticks.length).toBeLessThanOrEqual(6);
+    expect(errors).toEqual([]);
+  });
+
+  it('mantém os controles verticalmente centralizados nas duas linhas dos cartões', () => {
+    expect(html).toMatch(/\.row\.record-card>\.vals\{[^}]*grid-row:1 \/ -1[^}]*align-self:center/);
+    expect(html).toMatch(/\.row\.record-card>\.pay\{[^}]*grid-row:1 \/ -1[^}]*align-self:center/);
+    expect(html).toMatch(/\.row\.record-card \.row-s\{grid-column:2;/);
+  });
+});
+
+describe('Perfil e proteção de séries', () => {
+  it('oculta o e-mail até abrir Dados da conta e limpa ao fechar o perfil', async () => {
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true);
+    await settled();
+    const doc = dom.window.document;
+    doc.querySelector<HTMLButtonElement>('[data-act="prof"]')!.click();
+    expect(doc.querySelector('#pf-name')?.textContent).toBe('Proprietário');
+    const toggle = doc.querySelector<HTMLButtonElement>('#pf-data-toggle')!;
+    const panel = doc.querySelector<HTMLElement>('#pf-data')!;
+    expect(panel.hidden).toBe(true); expect(doc.querySelector('#pf-mail')?.textContent).toBe('');
+    toggle.click(); expect(panel.hidden).toBe(false); expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(doc.querySelector('#pf-mail')?.textContent).toBe('owner@example.com');
+    doc.querySelector<HTMLButtonElement>('[data-act="pclose"]')!.click();
+    expect(panel.hidden).toBe(true); expect(doc.querySelector('#pf-mail')?.textContent).toBe('');
+    expect(errors).toEqual([]);
+  });
+
+  it('confirma parcela sem perder a série; mudar data preserva todas as parcelas', async () => {
+    const records = [0,1,2].map(i => ({ id: 'rep'+i, data: { type: 'despesa', desc: 'Mensalidade', cat: 'Serviços', cents: 1000, date: nextDate(i+1), paid: false, series: 'fixture-series', createdAt: i } }));
+    const sets: Array<{ id: string; data: Record<string, unknown> }> = [], deletes: string[] = [];
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], records, sets, deletes);
+    await settled();
+    const doc = dom.window.document;
+    doc.querySelector<HTMLElement>('#result-list [data-act="paid"][data-id="rep0"]')!.click();
+    await settled();
+    expect(sets.at(-1)?.data).toMatchObject({ paid: true, series: 'fixture-series' });
+    sets.length = 0;
+    doc.querySelector<HTMLButtonElement>('#result-list [data-act="edit"][data-id="rep0"]')!.click();
+    const select = doc.querySelector<HTMLSelectElement>('#f-rep')!;
+    expect(select.value).toBe('3');
+    const date = doc.querySelector<HTMLInputElement>('#f-date')!;
+    date.value = nextDate(1, 9); date.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    expect(select.value).toBe('3');
+    doc.querySelector('#form')!.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+    await settled();
+    expect(sets.map(x => x.id)).toEqual(['rep0','rep1','rep2']);
+    expect(sets.every(x => x.data['series'] === 'fixture-series')).toBe(true);
+    expect(sets.map(x => x.data['date'])).toEqual([nextDate(1,9),nextDate(2,9),nextDate(3,9)]);
+    expect(deletes).toEqual([]); expect(errors).toEqual([]);
+  });
+
+  it('reduzir duração não exclui parcelas até a confirmação explícita', async () => {
+    const records = [0,1,2].map(i => ({ id: 'reduce'+i, data: { type: 'despesa', desc: 'Mensalidade', cat: 'Serviços', cents: 1000, date: nextDate(i+1), paid: false, series: 'reduce-series', createdAt: i } }));
+    const sets: Array<{id:string;data:Record<string,unknown>}> = [], deletes: string[] = [];
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], records, sets, deletes);
+    await settled(); const doc = dom.window.document;
+    doc.querySelector<HTMLButtonElement>('#result-list [data-act="edit"][data-id="reduce0"]')!.click();
+    const select = doc.querySelector<HTMLSelectElement>('#f-rep')!;
+    select.value = '1'; select.dispatchEvent(new dom.window.Event('change',{bubbles:true}));
+    const submit = () => doc.querySelector('#form')!.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));
+    submit(); await settled();
+    expect(sets).toEqual([]); expect(deletes).toEqual([]);
+    expect(doc.querySelector('#f-err')?.textContent).toContain('exclui 2 parcela(s)');
+    expect(doc.querySelector('#btn-save')?.textContent).toBe('Confirmar redução');
+    submit(); await settled();
+    expect(deletes).toEqual(['reduce1','reduce2']); expect(sets.map(x=>x.id)).toEqual(['reduce0']);
+    expect(errors).toEqual([]);
+  });
+
+  it('previsão de saldo não contabiliza uma receita futura sem confirmação e preferências nulas não travam o formulário', async () => {
+    const { dom, errors } = openAstra({ 'astra-onboarded':'1', 'astra-cats':'null' }, true);
+    await settled();
+    const doc = dom.window.document;
+    doc.querySelector<HTMLButtonElement>('#fab')!.click();
+    const date = doc.querySelector<HTMLInputElement>('#f-date')!; date.value = nextDate(1);
+    date.dispatchEvent(new dom.window.Event('change',{bubbles:true}));
+    const val = doc.querySelector<HTMLInputElement>('#f-val')!; val.value = '10000';
+    val.dispatchEvent(new dom.window.Event('input',{bubbles:true}));
+    expect(doc.querySelector('#bal-r')?.textContent).toContain('0,00');
+    expect(doc.querySelector('#bal-r')?.textContent).not.toContain('100,00');
+    expect(doc.querySelectorAll('#cat-chips button').length).toBeGreaterThan(0);
     expect(errors).toEqual([]);
   });
 });
