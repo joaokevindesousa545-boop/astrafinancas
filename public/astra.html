@@ -287,6 +287,14 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .grp-h{grid-template-columns:38px minmax(0,1fr) auto 28px}
 .row.sub{grid-template-columns:minmax(0,1fr) auto;padding-left:60px;min-height:56px}
 
+/* histórico completo: botão abaixo do resumo e controles independentes do mês */
+.history-entry{width:100%;min-height:48px;height:auto;margin:12px 0 0;padding:11px 14px;justify-content:flex-start;gap:10px;border-radius:20px;font-weight:700;font-size:15px;text-align:left;box-shadow:var(--shadow),inset 0 0 0 1px var(--line);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+.history-entry span{flex:1;line-height:1.25}.history-entry>.i:first-child{color:var(--blue-txt)}.history-entry>.i:last-child{color:var(--text-3);width:17px;height:17px}
+.history-head{display:flex;align-items:center;gap:12px;margin:6px 0 18px}.history-head .btn-ic{flex:none}.history-heading{min-width:0}.history-heading h2{margin:0;font:800 21px/1.15 var(--font-d);letter-spacing:-.025em}.history-heading p{margin:3px 0 0;color:var(--text-3);font-size:12.5px}
+.history-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;padding:0 2px}.history-controls label{color:var(--text-2);font-size:13.5px;font-weight:700;flex:none}.history-controls .history-sort{width:auto;max-width:100%;min-width:0;flex:0 1 228px;height:44px;padding:0 10px;border-radius:18px;font-size:14px;background:var(--g3);color:var(--text);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+.history-count{margin:12px 5px 9px;color:var(--text-3);font-size:13px;font-weight:600}.history-list .row:focus-visible{outline-offset:-3px}.history-list .row-s .nw{white-space:nowrap}
+@media(max-width:350px){.history-heading h2{font-size:19px}.history-entry{font-size:14px;padding-inline:12px}.history-controls .history-sort{font-size:13px}}
+
 /* resultados da busca */
 .res-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:0 6px 6px}
 .res-h h2{margin:0;font:700 16px/1.2 var(--font-d)}
@@ -779,12 +787,6 @@ html.solid .cat-ed[aria-pressed="true"],html.solid .catd-ok{background:var(--acc
   <main>
     <div id="banner"></div>
 
-    <div class="search" id="sbox" hidden>
-      <svg class="i"><use href="#i-search"/></svg>
-      <input id="q" type="search" placeholder="Buscar lançamento" aria-label="Buscar lançamento" autocomplete="off" enterkeyhint="search">
-      <button type="button" class="qx" data-act="qclose" aria-label="Fechar busca"><svg class="i"><use href="#i-x"/></svg></button>
-    </div>
-
     <section class="gate" id="gate" hidden aria-live="polite"><div class="card gate-c" id="gate-c"></div></section>
 
     <div id="home">
@@ -801,9 +803,30 @@ html.solid .cat-ed[aria-pressed="true"],html.solid .catd-ok{background:var(--acc
         <div class="cfoot" id="cfoot"></div>
       </section>
       <div class="trio" id="trio" role="group" aria-label="Resumo do mês"></div>
+      <button type="button" class="btn btn-ghost history-entry" id="history-btn" data-act="history" aria-controls="results" aria-expanded="false" hidden>
+        <svg class="i" aria-hidden="true"><use href="#i-receipt"/></svg><span>Ver todos os lançamentos</span><svg class="i" aria-hidden="true"><use href="#i-chev-r"/></svg>
+      </button>
       <div class="secs" id="secs"></div>
     </div>
-    <section id="results" hidden aria-label="Resultados da busca"></section>
+    <section id="results" hidden aria-labelledby="history-title">
+      <div class="history-head">
+        <button type="button" class="btn-ic" id="history-back" data-act="historyclose" aria-label="Voltar ao resumo"><svg class="i" aria-hidden="true"><use href="#i-chev-l"/></svg></button>
+        <div class="history-heading"><h2 id="history-title">Todos os lançamentos</h2><p>Todos os meses</p></div>
+      </div>
+      <div class="search" id="sbox">
+        <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="q" type="search" placeholder="Buscar lançamento" aria-label="Buscar lançamento" autocomplete="off" enterkeyhint="search">
+        <button type="button" class="qx" data-act="clearq" id="history-clear" aria-label="Limpar pesquisa" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="history-controls"><label for="history-sort">Ordenar por</label>
+        <select id="history-sort" class="input history-sort">
+          <option value="recent">Mais recentes</option><option value="old">Mais antigos</option>
+          <option value="high">Maior valor primeiro</option><option value="low">Menor valor primeiro</option>
+        </select>
+      </div>
+      <p class="history-count" id="history-count" role="status" aria-live="polite"></p>
+      <div id="result-list"></div>
+    </section>
     <div class="sr" id="live" role="status" aria-live="polite"></div>
   </main>
 </div>
@@ -988,7 +1011,7 @@ const iconSvg = cat => ICON(iconFor(cat));
 /* ---------- state ---------- */
 const S = {
   items: [], ready: false, err: null, slow: false, canWrite: true, anim: true, animT: true,
-  q: '', searchOpen: false,
+  q: '', searchOpen: false, historyOpen: false, historySort: 'recent', historyScroll: 0,
   sel: null,          /* 'AAAA-MM' do mês aberto, ou 'sd' (lançamentos sem data) */
   winStart: null,     /* primeiro mês do gráfico */
   back: null,         /* mês de onde se foi para "sem data" */
@@ -1314,8 +1337,9 @@ function renderTrio() {
 function rowHtml(it, o) {
   const rw = S.canWrite, tag = rw ? 'button' : 'div', inc = it.type === 'receita', sub = !!o.sub;
   const parts = [];
+  if (o.history) parts.push(it.date ? '<span class="nw">' + dBr(it.date) + '</span>' : 'Sem data');
   if (!sub && !o.noCat) parts.push(esc(it.cat));
-  if (it.date) parts.push('<span class="nw">' + dLabel(it.date) + '</span>');
+  if (it.date && !o.history) parts.push('<span class="nw">' + dLabel(it.date) + '</span>');
   if (isPend(it)) parts.unshift('<span class="ag">Agendado</span>');
   if (it.note && !sub) parts.push(esc(it.note));
   return '<' + tag + ' class="row it' + (inc ? ' inc' : '') + (sub ? ' sub' : '') + (rw ? '' : ' ro') + '" style="--i:' + Math.min(o.i || 0, 7) + '"' + (rw ? ' type="button" data-act="edit" data-id="' + esc(it.id) + '"' : '') + '>'
@@ -1377,24 +1401,42 @@ function renderSecs() {
   }
 }
 
-/* busca: lista simples de tudo o que combina, mês a mês */
+/* histórico: a lista é derivada dos lançamentos da conta, sem editar ou reordenar os dados salvos. */
+function historyMatches(it, query) {
+  const terms = fold(query).trim().split(/\s+/).filter(Boolean);
+  const month = it.date ? +it.date.slice(5, 7) : 0;
+  const date = it.date ? [dBr(it.date), it.date, month >= 1 && month <= 12 ? dLabel(it.date) + ' ' + mLong(ymOf(it.date)) : ''].join(' ') : 'Sem data';
+  const type = it.type === 'receita' ? 'receita' : 'despesa';
+  const text = fold([it.desc, it.cat, it.note, type, date, money(it.cents), num(it.cents), isPend(it) ? 'agendado' : 'confirmado'].join(' ')).replace(/\s+/g, ' ');
+  return terms.every(t => text.includes(t));
+}
+function historyCompare(a, b) {
+  if (S.historySort === 'high') return b.cents - a.cents || cmp(a, b);
+  if (S.historySort === 'low') return a.cents - b.cents || cmp(a, b);
+  if (S.historySort === 'old') {
+    /* Registros sem data ficam ao final nas duas ordenações cronológicas. */
+    if (!!a.date !== !!b.date) return a.date ? -1 : 1;
+    return a.date.localeCompare(b.date) || a.createdAt - b.createdAt || a.desc.localeCompare(b.desc);
+  }
+  return cmp(a, b);
+}
 function renderResults() {
-  const box = $('#results'), q = fold(S.q.trim());
-  const list = S.items.filter(it => fold(it.desc + ' ' + it.cat + ' ' + it.note + ' ' + (it.type === 'receita' ? 'receita' : 'despesa')).indexOf(q) >= 0).sort(cmp);
-  if (!list.length) { box.innerHTML = emptyHtml('Nada encontrado', 'Tente outro termo.', 'clearq', 'Limpar busca', true); return; }
-  const months = []; let m = null;
-  list.forEach(it => { const k = ymOf(it.date) || 'sd'; if (!m || m.k !== k) { m = { k: k, items: [] }; months.push(m); } m.items.push(it); });
-  const total = list.length;
-  box.innerHTML = '<div class="res-h"><h2>Resultados</h2><span>' + total + (total === 1 ? ' item' : ' itens') + '</span></div>'
-    + months.map(mo => '<div class="mh"><div class="mh-t"><span>' + (mo.k === 'sd' ? 'Sem data' : mLong(mo.k)) + '</span><small>' + mo.items.length + (mo.items.length === 1 ? ' item' : ' itens') + '</small></div></div>'
-      + '<div class="rows">' + mo.items.map(it => rowHtml(it, {})).join('') + '</div>').join('');
+  const box = $('#result-list'), q = S.q.trim();
+  const list = S.items.filter(it => historyMatches(it, q)).sort(historyCompare);
+  const count = list.length + (list.length === 1 ? ' lançamento' : ' lançamentos');
+  $('#history-count').textContent = q ? count + ' de ' + S.items.length : count;
+  if (!list.length) {
+    box.innerHTML = q ? emptyHtml('Nada encontrado', 'Tente outro termo ou limpe a pesquisa.', 'clearq', 'Limpar pesquisa', true)
+      : emptyHtml('Nenhum lançamento', 'Seus lançamentos de todos os meses aparecerão aqui.', null, null, true);
+    return;
+  }
+  /* Ordenação por valor é global, não agrupada por mês; a data completa fica em cada linha. */
+  box.innerHTML = '<div class="rows history-list">' + list.map((it, i) => rowHtml(it, { history: true, i })).join('') + '</div>';
 }
 
 function renderSearch() {
-  const open = !S.gate && (S.searchOpen || !!S.q);
-  $('#sbox').hidden = !open;
-  const searchButton = $('#sbtn');
-  if (searchButton) searchButton.setAttribute('aria-expanded', String(open));
+  $('#history-clear').hidden = !$('#q').value;
+  $('#history-sort').value = S.historySort;
 }
 
 /* ---------- painel do proprietário: contas cadastradas (só leitura) ---------- */
@@ -1483,10 +1525,12 @@ const keyOf = el => (el.dataset.m || el.dataset.id || el.dataset.g || el.dataset
 function render() {
   const ae = document.activeElement;
   const key = ae && ae.dataset && ae.dataset.act ? { a: ae.dataset.act, v: keyOf(ae) } : null;
-  const searching = !!S.q.trim();
+  const searching = S.historyOpen || S.searchOpen || !!S.q.trim();
   const gated = !!S.gate;
   renderBanner(); renderSearch(); renderAdmBadge(); renderGate();
   $('#home').hidden = searching || gated; $('#results').hidden = !searching || gated;
+  $('#history-btn').hidden = !S.ready || gated || S.err === 'nodb';
+  $('#history-btn').setAttribute('aria-expanded', String(searching && !gated));
   if (gated) { /* só a tela de entrada */ }
   else if (searching) renderResults();
   else { const T = ensureSel(); renderHead(T); renderChart(T); renderTrio(); renderSecs(); }
@@ -1683,8 +1727,10 @@ $('#form').addEventListener('submit', async e => {
     } else if (!prev) await COL.add(data);
     setBusy(false); closeSheet();
     /* mostra o mês do lançamento com os cartões fechados; os valores se atualizam com movimento */
-    if (date) { S.sel = date.slice(0, 7); }
-    S.q = ''; $('#q').value = ''; S.searchOpen = false;
+    if (!S.historyOpen) {
+      if (date) S.sel = date.slice(0, 7);
+      S.q = ''; $('#q').value = ''; S.searchOpen = false;
+    }
     render();
     if (prev) toast('Alterações salvas' + (date ? '' : ' · sem data'));
     else toast((data.type === 'receita' ? 'Receita adicionada' : 'Despesa adicionada') + (date ? '' : ' sem data') + (date && date > today() ? '. Toque no círculo para confirmar e contabilizar.' : ' e já contabilizada.'), false, 5600);
@@ -1880,7 +1926,23 @@ function toggleAcc(t) {
   t.setAttribute('aria-expanded', String(open));
   if (isSec) t.classList.toggle('open', open);
 }
-function closeSearch() { S.q = ''; S.searchOpen = false; $('#q').value = ''; render(); }
+function openHistory(focusSearch) {
+  if (!S.ready || S.gate) return;
+  clearTimeout(qT);
+  S.historyScroll = window.scrollY || 0;
+  S.historyOpen = true; S.searchOpen = false; S.q = ''; $('#q').value = '';
+  render(); window.scrollTo({ top: 0, behavior: 'instant' });
+  (focusSearch ? $('#q') : $('#history-back')).focus({ preventScroll: true });
+}
+function closeSearch() {
+  clearTimeout(qT);
+  S.q = ''; S.searchOpen = false; S.historyOpen = false; $('#q').value = ''; render();
+  $('#history-btn').focus({ preventScroll: true });
+  window.scrollTo({ top: S.historyScroll, behavior: 'instant' });
+}
+function clearSearch() {
+  clearTimeout(qT); S.q = ''; $('#q').value = ''; render(); $('#q').focus();
+}
 
 document.addEventListener('click', async e => {
   const t = e.target.closest('[data-act]');
@@ -1902,12 +1964,10 @@ document.addEventListener('click', async e => {
   else if (a === 'sd') { S.back = S.sel; S.sel = 'sd'; render(); }
   else if (a === 'back') { S.sel = S.back && S.back !== 'sd' ? S.back : curYm(); render(); }
   else if (a === 'sec' || a === 'toggle') toggleAcc(t);
-  else if (a === 'search') {
-    if (S.searchOpen || S.q) closeSearch();
-    else { S.searchOpen = true; render(); $('#q').focus(); }
-  }
-  else if (a === 'qclose') { closeSearch(); const searchButton = $('#sbtn'); if (searchButton) searchButton.focus(); }
-  else if (a === 'clearq') { S.q = ''; $('#q').value = ''; render(); $('#q').focus(); }
+  else if (a === 'history') openHistory(false);
+  else if (a === 'search') { if (S.historyOpen || S.searchOpen || S.q) closeSearch(); else openHistory(true); }
+  else if (a === 'historyclose' || a === 'qclose') closeSearch();
+  else if (a === 'clearq') clearSearch();
   else if (a === 'close') closeSheet();
   else if (a === 'type') setType(t.dataset.t);
   else if (a === 'catedit') { S.catEdit = !S.catEdit; fillCats(); }
@@ -1946,7 +2006,7 @@ document.addEventListener('click', async e => {
   else if (a === 'del') onDelete();
   else if (a === 'reload') location.reload();
   else if (a === 'prof') openProf();
-  else if (a === 'home') { closeProf(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  else if (a === 'home') { closeProf(); if (S.historyOpen || S.searchOpen || S.q) closeSearch(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   else if (a === 'pclose') closeProf();
   else if (a === 'intro') openIntro();
   else if (a === 'introclose') finishIntro();
@@ -1974,9 +2034,15 @@ let qT = 0;
 $('#q').addEventListener('input', e => {
   clearTimeout(qT);
   const v = e.target.value;
-  qT = setTimeout(() => { S.q = v; render(); }, 140);
+  $('#history-clear').hidden = !v;
+  qT = setTimeout(() => { S.q = v; render(); }, 120);
 });
-$('#q').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeSearch(); const searchButton = $('#sbtn'); if (searchButton) searchButton.focus(); } });
+$('#history-sort').addEventListener('change', e => {
+  if (['recent', 'old', 'high', 'low'].includes(e.target.value)) {
+    clearTimeout(qT); S.q = $('#q').value; S.historySort = e.target.value; render();
+  }
+});
+$('#q').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); if ($('#q').value) clearSearch(); else closeSearch(); } });
 
 /* passar o mouse (ou focar pelo teclado) numa coluna mostra o resumo daquele mês */
 const mc = $('#mchart');

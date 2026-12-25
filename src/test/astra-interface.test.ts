@@ -372,3 +372,105 @@ describe('Confirmação automática por data', () => {
     expect(errors).toEqual([]);
   });
 });
+
+describe('Histórico completo de lançamentos', () => {
+  const entries = [
+    { id: 'old', data: { type: 'despesa', desc: 'Domínio anual', cat: 'Domínios', note: 'Renovação', cents: 1990, date: '2026-01-10', createdAt: 1, paid: true } },
+    { id: 'income', data: { type: 'receita', desc: 'Venda de site', cat: 'Serviços', note: '', cents: 200000, date: '2026-12-20', createdAt: 2, paid: true } },
+    { id: 'future', data: { type: 'despesa', desc: 'Assinatura Lovable', cat: 'Software e IA', note: 'Mensalidade', cents: 8000, date: '2027-02-15', createdAt: 3, paid: false } },
+    { id: 'undated', data: { type: 'receita', desc: 'Crédito sem data', cat: 'Outros', note: '', cents: 500, date: '', createdAt: 4, paid: false } },
+  ];
+  const ids = (doc: Document) => Array.from(doc.querySelectorAll('#result-list .row')).map(row => row.getAttribute('data-id'));
+  const choose = (dom: JSDOM, value: string) => {
+    const select = dom.window.document.querySelector<HTMLSelectElement>('#history-sort')!;
+    select.value = value;
+    select.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  };
+  async function search(dom: JSDOM, value: string) {
+    const input = dom.window.document.querySelector<HTMLInputElement>('#q')!;
+    input.value = value;
+    input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    await new Promise(resolve => setTimeout(resolve, 150));
+  }
+
+  it('abre abaixo dos três cartões e mostra todos os meses, futuros e sem data, sem alteração de dados', async () => {
+    const writes: Array<Record<string, unknown>> = [];
+    const sets: Array<{ id: string; data: Record<string, unknown> }> = [];
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), writes, entries, sets);
+    await settled();
+    const doc = dom.window.document;
+    const button = doc.querySelector<HTMLButtonElement>('#history-btn')!;
+    expect(button.hidden).toBe(false);
+    expect(button.previousElementSibling?.id).toBe('trio');
+    button.click();
+    expect(doc.querySelector<HTMLElement>('#home')?.hidden).toBe(true);
+    expect(doc.querySelector<HTMLElement>('#results')?.hidden).toBe(false);
+    expect(ids(doc)).toEqual(['future', 'income', 'old', 'undated']);
+    expect(doc.querySelector('#result-list [data-id="future"] .row-s')?.textContent).toContain('15/02/2027');
+    expect(doc.querySelector('#result-list [data-id="undated"] .row-s')?.textContent).toContain('Sem data');
+    expect(doc.querySelector('#history-count')?.textContent).toBe('4 lançamentos');
+    choose(dom, 'old');
+    expect(ids(doc)).toEqual(['old', 'income', 'future', 'undated']);
+    choose(dom, 'high');
+    expect(ids(doc)).toEqual(['income', 'future', 'old', 'undated']);
+    choose(dom, 'low');
+    expect(ids(doc)).toEqual(['undated', 'old', 'future', 'income']);
+    choose(dom, 'recent');
+    expect(ids(doc)).toEqual(['future', 'income', 'old', 'undated']);
+    doc.querySelector<HTMLButtonElement>('#history-back')?.click();
+    expect(doc.querySelector<HTMLElement>('#home')?.hidden).toBe(false);
+    expect(doc.querySelector<HTMLElement>('#results')?.hidden).toBe(true);
+    expect(writes).toEqual([]); expect(sets).toEqual([]); expect(errors).toEqual([]);
+  });
+
+  it('combina pesquisa por descrição, categoria, nota, valor e data com a ordenação escolhida', async () => {
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], entries);
+    await settled();
+    const doc = dom.window.document;
+    doc.querySelector<HTMLButtonElement>('#history-btn')?.click();
+    choose(dom, 'low');
+    await search(dom, '  receita  ');
+    expect(ids(doc)).toEqual(['undated', 'income']);
+    expect(doc.querySelector('#history-count')?.textContent).toBe('2 lançamentos de 4');
+    await search(dom, 'dominio renovacao');
+    expect(ids(doc)).toEqual(['old']);
+    await search(dom, 'R$ 80,00');
+    expect(ids(doc)).toEqual(['future']);
+    await search(dom, '20/12/2026');
+    expect(ids(doc)).toEqual(['income']);
+    await search(dom, 'sem data');
+    expect(ids(doc)).toEqual(['undated']);
+    await search(dom, 'não existe');
+    expect(doc.querySelector('#result-list')?.textContent).toContain('Nada encontrado');
+    doc.querySelector<HTMLButtonElement>('#history-clear')?.click();
+    expect(ids(doc)).toEqual(['undated', 'old', 'future', 'income']);
+    expect(doc.querySelector<HTMLSelectElement>('#history-sort')?.value).toBe('low');
+    expect(doc.querySelector<HTMLElement>('#results')?.hidden).toBe(false);
+    expect(errors).toEqual([]);
+  });
+
+  it('abre um lançamento existente no editor original e retorna ao histórico pesquisado', async () => {
+    const { dom } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], entries);
+    await settled();
+    const doc = dom.window.document;
+    doc.querySelector<HTMLButtonElement>('#history-btn')?.click();
+    await search(dom, 'Lovable');
+    doc.querySelector<HTMLButtonElement>('#result-list [data-id="future"]')?.click();
+    expect(doc.querySelector('#sheet')?.hasAttribute('open')).toBe(true);
+    expect(doc.querySelector<HTMLInputElement>('#f-desc')?.value).toBe('Assinatura Lovable');
+    doc.querySelector<HTMLButtonElement>('#sheet [data-act="close"]')?.click();
+    expect(doc.querySelector<HTMLElement>('#results')?.hidden).toBe(false);
+    expect(ids(doc)).toEqual(['future']);
+    doc.querySelector<HTMLButtonElement>('#bn-home')?.click();
+    expect(doc.querySelector<HTMLElement>('#home')?.hidden).toBe(false);
+  });
+
+  it('mostra estado vazio para uma conta que ainda não tem lançamentos', async () => {
+    const { dom } = openAstra({ 'astra-onboarded': '1' }, true);
+    await settled();
+    const doc = dom.window.document;
+    doc.querySelector<HTMLButtonElement>('#history-btn')?.click();
+    expect(doc.querySelector('#history-count')?.textContent).toBe('0 lançamentos');
+    expect(doc.querySelector('#result-list')?.textContent).toContain('Nenhum lançamento');
+  });
+});
