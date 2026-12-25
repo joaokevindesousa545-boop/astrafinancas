@@ -722,11 +722,39 @@ html.solid .rows.history-list{background:none!important}html.solid .history-list
 /* Legibilidade do título e link discreto sobre fundos claros e escuros personalizados. */
 html.solid .history-heading h2,html.solid .history-count,html.solid .history-more{text-shadow:0 1px 2px #000,0 0 5px rgba(0,0,0,.72)}
 html.solid .history-more{color:var(--text)}
-/* O contorno vermelho é apenas visual; não muda os valores, estado de pagamento ou totais. */
+/* Contornos vermelho e verde são apenas visuais; não alteram valores ou totais. */
 .row.record-card.expense{box-shadow:inset 0 0 0 1.2px var(--record-red),0 3px 12px -5px var(--record-red-soft)!important}
+.row.record-card.inc{box-shadow:inset 0 0 0 1.2px var(--pos-fill),0 3px 12px -5px var(--pos-tint)!important}
 /* Uma categoria aberta mantém somente o contorno dourado externo; os itens internos não recebem contorno individual. */
 .lst>.grp.open>.grp-h.record-card,.grp.open>.acc-b>.acc-i>.record-card{box-shadow:none!important}
 @media(max-width:380px){.row.record-card{grid-template-columns:30px minmax(0,1fr) auto!important;gap:6px;padding:10px 9px}.row.record-card:has(>.pay){grid-template-columns:30px minmax(0,1fr) auto 24px!important}.row.record-card>.pay{width:24px;height:24px}.record-ico{width:30px;height:32px}.record-glyph{width:30px;height:30px}.row.record-card .row-v{font-size:13.5px}.record-chip{font-size:10.5px;padding-inline:5px}}
+
+
+/* Seleção de ordenação própria, com vidro arredondado e seleção visível. */
+.history-tools{position:relative;z-index:5}
+.history-order-label{flex:none;font:700 13.5px/1.3 var(--font);color:var(--text-2)}
+.history-picker{position:relative;flex:0 1 250px;min-width:0}
+.history-sort-trigger{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:9px 12px;border:0;border-radius:19px;background:var(--g3);box-shadow:inset 0 1px 0 var(--rim-1),inset 0 0 0 1px var(--rim-2),var(--shadow);color:var(--text);font:650 14px/1.25 var(--font);text-align:left;-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+.history-sort-trigger #history-sort-value{flex:1;min-width:0;overflow-wrap:anywhere}
+.history-sort-trigger .sort-symbol{color:var(--blue-txt);width:19px;height:19px}
+.history-sort-trigger .sort-chevron{width:15px;height:15px;color:var(--text-3);transition:transform .2s}
+.history-sort-trigger[aria-expanded="true"] .sort-chevron{transform:rotate(180deg)}
+.history-sort-menu{position:absolute;z-index:6;top:calc(100% + 7px);right:0;width:max(100%,218px);max-width:calc(100vw - 40px);box-sizing:border-box;padding:6px;border-radius:22px;background:var(--g-sheet);box-shadow:inset 0 1px 0 var(--rim-1),inset 0 0 0 1px var(--rim-2),0 12px 32px -8px rgba(0,0,0,.42);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);display:grid;gap:2px;animation:fade .16s var(--ease)}
+.history-sort-menu[data-direction="up"]{top:auto;bottom:calc(100% + 7px)}
+.history-sort-menu [role="option"]{display:grid;grid-template-columns:20px minmax(0,1fr) 18px;gap:9px;align-items:center;min-height:46px;width:100%;box-sizing:border-box;padding:9px;border:0;border-radius:15px;background:transparent;color:var(--text);text-align:left;font:600 13.5px/1.25 var(--font)}
+.history-sort-menu [role="option"] .sort-symbol{color:var(--text-3);width:20px;height:20px}
+.history-sort-menu [role="option"] .sort-check{visibility:hidden;color:var(--blue-txt);width:17px;height:17px;stroke-width:2.6}
+.history-sort-menu [role="option"]:hover,.history-sort-menu [role="option"]:focus-visible{background:var(--g2)}
+.history-sort-menu [role="option"][aria-selected="true"]{background:var(--tile);color:var(--blue-txt);box-shadow:inset 0 0 0 1px var(--rim-2)}
+.history-sort-menu [role="option"][aria-selected="true"] :is(.sort-symbol,.sort-check){visibility:visible;color:var(--blue-txt)}
+html.solid :is(.history-sort-trigger,.history-sort-menu){background:#000!important}
+html.solid .history-order-label{text-shadow:0 1px 2px #000}
+@supports not (backdrop-filter:blur(18px)){.history-sort-menu,.history-sort-trigger{background:var(--g-solid)}}
+/* Ver menos fica sempre à mão, acima da barra central e afastado do botão +. */
+.history-more[aria-expanded="true"]{position:fixed;z-index:17;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 72px);transform:translateX(-50%);margin:0;min-height:44px;padding:0 16px;gap:7px;background:var(--g-bar);color:var(--text);box-shadow:inset 0 1px 0 var(--rim-1),inset 0 0 0 1px var(--rim-2),var(--shadow);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+html.solid .history-more[aria-expanded="true"]{background:#000}
+@media(max-width:350px){.history-sort-trigger{padding-inline:9px;gap:6px;font-size:13px}.history-order-label{font-size:12.5px}.history-more[aria-expanded="true"]{padding-inline:14px}}
+@media(prefers-reduced-motion:reduce){.history-sort-menu{animation:none}.history-sort-trigger .sort-chevron{transition:none}}
 
 /* Altura uniforme em cada lista; data e categoria ganham uma faixa própria sem cruzar valores. */
 .row.record-card{height:112px;min-height:112px;box-sizing:border-box;grid-template-columns:36px minmax(0,1fr) auto!important;grid-template-rows:minmax(30px,auto) minmax(0,auto);align-content:center;column-gap:8px;row-gap:5px}
@@ -900,11 +928,22 @@ html.solid #prof .pf-row{background:#000!important}
             <input id="q" type="search" placeholder="Buscar lançamento" aria-label="Buscar lançamento" autocomplete="off" enterkeyhint="search">
             <button type="button" class="qx" data-act="clearq" id="history-clear" aria-label="Limpar pesquisa" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
           </div>
-          <div class="history-controls"><label for="history-sort">Ordenar por</label>
-            <select id="history-sort" class="input history-sort">
-              <option value="recent">Mais recentes</option><option value="old">Mais antigos</option>
-              <option value="high">Maior valor primeiro</option><option value="low">Menor valor primeiro</option>
-            </select>
+          <div class="history-controls"><span class="history-order-label" id="history-order-label">Ordenar por</span>
+            <div class="history-picker" id="history-picker">
+              <select id="history-sort" aria-label="Ordenar por" hidden>
+                <option value="recent">Mais recentes</option><option value="old">Mais antigos</option>
+                <option value="high">Maior valor primeiro</option><option value="low">Menor valor primeiro</option>
+              </select>
+              <button type="button" class="history-sort-trigger" id="history-sort-trigger" aria-labelledby="history-order-label history-sort-value" aria-haspopup="listbox" aria-controls="history-sort-menu" aria-expanded="false">
+                <svg class="i sort-symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16m-4-4 4 4 4-4m4-12h6m-6 5h4m-4 5h2"/></svg><span id="history-sort-value">Mais recentes</span><svg class="i sort-chevron" aria-hidden="true"><use href="#i-chev"/></svg>
+              </button>
+              <div class="history-sort-menu" id="history-sort-menu" role="listbox" aria-labelledby="history-order-label" hidden>
+                <button type="button" role="option" aria-selected="true" tabindex="-1" data-sort="recent"><svg class="i sort-symbol" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Mais recentes</span><svg class="i sort-check" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button type="button" role="option" aria-selected="false" tabindex="-1" data-sort="old"><svg class="i sort-symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h7M12 7v5l3 2"/></svg><span>Mais antigos</span><svg class="i sort-check" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button type="button" role="option" aria-selected="false" tabindex="-1" data-sort="high"><svg class="i sort-symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 4v16m-4-4 4 4 4-4M15 5h6m-6 6h4m-4 6h2"/></svg><span>Maior valor primeiro</span><svg class="i sort-check" aria-hidden="true"><use href="#i-check"/></svg></button>
+                <button type="button" role="option" aria-selected="false" tabindex="-1" data-sort="low"><svg class="i sort-symbol" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 20V4m-4 4 4-4 4 4M15 5h2m-2 6h4m-4 6h6"/></svg><span>Menor valor primeiro</span><svg class="i sort-check" aria-hidden="true"><use href="#i-check"/></svg></button>
+              </div>
+            </div>
           </div>
         </div>
         <div id="result-list"></div>
@@ -1556,6 +1595,9 @@ function renderResults() {
   $('#history-count').textContent = q ? count + ' de ' + S.items.length : count;
   $('#history-clear').hidden = !$('#q').value;
   $('#history-sort').value = S.historySort;
+  $('#history-sort-value').textContent = $('#history-sort').selectedOptions[0].textContent;
+  $('#history-sort-menu').querySelectorAll('[role="option"]').forEach(option => option.setAttribute('aria-selected', String(option.dataset.sort === S.historySort)));
+  if (!expanded) closeHistorySort(false);
   const toggle = $('#history-btn');
   toggle.hidden = !expanded && S.items.length <= 3;
   toggle.setAttribute('aria-expanded', String(expanded));
@@ -2062,6 +2104,23 @@ function openHistory(focusSearch) {
   if (focusSearch) $('#q').focus({ preventScroll: true });
   else $('#history-title').focus({ preventScroll: true });
 }
+/* Menu da ordenação: seleção, teclado e fechamento fora do seletor. */
+function closeHistorySort(restoreFocus) {
+  const menu = $('#history-sort-menu'), trigger = $('#history-sort-trigger');
+  menu.hidden = true;
+  trigger.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) trigger.focus({ preventScroll: true });
+}
+function openHistorySort() {
+  if (!S.historyOpen) return;
+  const menu = $('#history-sort-menu'), trigger = $('#history-sort-trigger');
+  menu.hidden = false; menu.dataset.direction = 'down';
+  const rect = trigger.getBoundingClientRect();
+  if (window.innerHeight - rect.bottom < menu.offsetHeight + 9 && rect.top > menu.offsetHeight + 9) menu.dataset.direction = 'up';
+  trigger.setAttribute('aria-expanded', 'true');
+  const selected = menu.querySelector('[aria-selected="true"]');
+  if (selected) selected.focus({ preventScroll: true });
+}
 function closeSearch() {
   clearTimeout(qT);
   S.q = ''; S.historyOpen = false; S.historySort = 'recent'; $('#q').value = ''; renderResults();
@@ -2163,6 +2222,35 @@ $('#q').addEventListener('input', e => {
   const v = e.target.value;
   $('#history-clear').hidden = !v;
   qT = setTimeout(() => { if (S.historyOpen) { S.q = v; renderResults(); } }, 120);
+});
+$('#history-sort-trigger').addEventListener('click', () => {
+  if ($('#history-sort-menu').hidden) openHistorySort(); else closeHistorySort(true);
+});
+$('#history-sort-trigger').addEventListener('keydown', e => {
+  if (['ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); openHistorySort(); }
+});
+$('#history-sort-menu').addEventListener('click', e => {
+  const option = e.target.closest('[role="option"]');
+  if (!option) return;
+  const select = $('#history-sort'); select.value = option.dataset.sort;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  closeHistorySort(true);
+});
+$('#history-sort-menu').addEventListener('keydown', e => {
+  const options = [...e.currentTarget.querySelectorAll('[role="option"]')], current = options.indexOf(document.activeElement);
+  if (e.key === 'Escape') { e.preventDefault(); closeHistorySort(true); }
+  else if (e.key === 'Tab') closeHistorySort(true);
+  else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+    e.preventDefault();
+    const i = e.key === 'Home' ? 0 : e.key === 'End' ? options.length - 1 : (current + (e.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+    options[i].focus({ preventScroll: true });
+  }
+});
+document.addEventListener('pointerdown', e => {
+  if (!$('#history-sort-menu').hidden && !e.target.closest('#history-picker')) closeHistorySort(false);
+});
+$('#history-picker').addEventListener('focusout', e => {
+  if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) closeHistorySort(false);
 });
 $('#history-sort').addEventListener('change', e => {
   if (['recent', 'old', 'high', 'low'].includes(e.target.value)) {

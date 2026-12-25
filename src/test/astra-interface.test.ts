@@ -554,10 +554,11 @@ describe('Identidade visual dos cartões de lançamento', () => {
     expect(errors).toEqual([]);
   });
 
-  it('mantém o fundo transparente no símbolo e o contorno vermelho apenas em despesas', () => {
+  it('mantém o fundo transparente no símbolo, vermelho em despesas e verde em receitas', () => {
     expect(html).toMatch(/\.record-ico\{[^}]*background:none!important/);
     expect(html).toMatch(/\.row\.record-card\.expense\{[^}]*--record-red/);
     expect(html).not.toMatch(/\.row\.record-card\.inc\{[^}]*--record-red/);
+    expect(html).toMatch(/\.row\.record-card\.inc\{[^}]*--pos-fill/);
     expect(html).toContain('.lst>.grp.open>.grp-h.record-card,.grp.open>.acc-b>.acc-i>.record-card{box-shadow:none!important}');
     expect(html).not.toContain('.lst>.grp.expense.open{box-shadow:');
   });
@@ -583,6 +584,45 @@ describe('Datas recentes simplificadas', () => {
     input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
     await new Promise(resolve => setTimeout(resolve, 160));
     expect(labels()).toEqual(['Ontem']);
+    expect(errors).toEqual([]);
+  });
+});
+
+describe('Menu de ordenação e navegação do histórico', () => {
+  it('exibe opções personalizadas, permite escolher com teclado e fecha ao recolher', async () => {
+    const entries = [100, 300, 200, 400].map((cents, i) => ({
+      id: String(i), data: { type: 'receita', desc: 'Item ' + i, cat: 'Vendas', cents, date: '2026-12-01', paid: true, createdAt: i },
+    }));
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], entries);
+    await settled();
+    const doc = dom.window.document;
+    const more = doc.querySelector<HTMLButtonElement>('#history-btn')!;
+    more.click();
+    const menu = doc.querySelector<HTMLElement>('#history-sort-menu')!;
+    const trigger = doc.querySelector<HTMLButtonElement>('#history-sort-trigger')!;
+    const options = [...menu.querySelectorAll<HTMLButtonElement>('[role="option"]')];
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    expect(menu.hidden).toBe(true);
+    trigger.click();
+    expect(menu.hidden).toBe(false);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(doc.activeElement).toBe(options[0]);
+    options[0]?.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    expect(doc.activeElement).toBe(options[3]);
+    options[3]?.click();
+    expect(menu.hidden).toBe(true);
+    expect(trigger.textContent).toContain('Menor valor primeiro');
+    expect(options[3]?.getAttribute('aria-selected')).toBe('true');
+    expect(doc.querySelector('#result-list [data-id]')?.getAttribute('data-id')).toBe('0');
+    trigger.click();
+    options[3]?.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(menu.hidden).toBe(true);
+    expect(doc.activeElement).toBe(trigger);
+    trigger.click();
+    more.click();
+    expect(menu.hidden).toBe(true);
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(doc.querySelectorAll('#result-list .record-card').length).toBe(3);
     expect(errors).toEqual([]);
   });
 });
