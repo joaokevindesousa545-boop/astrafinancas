@@ -538,6 +538,7 @@ describe('Identidade visual dos cartões de lançamento', () => {
     expect(monthly.querySelector('.record-date')?.textContent).toBe(recent.querySelector('.record-date')?.textContent);
     expect(monthly.querySelector('.record-cat')?.textContent).toBe(recent.querySelector('.record-cat')?.textContent);
     expect(monthly.querySelector('.tile')).toBeNull();
+    expect(monthly.querySelector('.record-note')).toBeNull();
     expect(monthly.querySelector('.row-v')?.textContent).toBe(recent.querySelector('.row-v')?.textContent);
     doc.querySelector<HTMLButtonElement>('#history-btn')?.click();
     const income = doc.querySelector('#result-list .row[data-id="income"]')!;
@@ -553,5 +554,7 @@ describe('Identidade visual dos cartões de lançamento', () => {
     expect(html).toMatch(/\.record-ico\{[^}]*background:none!important/);
     expect(html).toMatch(/\.row\.record-card\.expense\{[^}]*--record-red/);
     expect(html).not.toMatch(/\.row\.record-card\.inc\{[^}]*--record-red/);
+    expect(html).toContain('.lst>.grp.open>.grp-h.record-card,.grp.open>.acc-b>.acc-i>.record-card{box-shadow:none!important}');
+    expect(html).not.toContain('.lst>.grp.expense.open{box-shadow:');
   });
 });
