@@ -18,7 +18,7 @@ export function CookieConsent() {
   const [advertising, setAdvertising] = useState<Choice>("denied");
   const [gpc, setGpc] = useState(false);
 
-  // Each switch shows what is in effect: where no permission is required, measurement is on until refused.
+  // Optional measurement stays off until the visitor makes an affirmative choice.
   const loadSwitches = () => {
     setGpc(globalPrivacyControl());
     void canTrack("analytics").then((on) => setAnalytics(on ? "granted" : "denied"));

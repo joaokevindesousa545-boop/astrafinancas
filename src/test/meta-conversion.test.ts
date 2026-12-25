@@ -41,14 +41,14 @@ vi.mock('@/integrations/supabase/client.server', () => ({
 import { prepareFinancePurchaseConversion, reportFinancePurchaseConversion, revokePendingFinanceConversions } from '@/lib/meta-conversion.server';
 import { Route } from '@/routes/api/public/payments/webhook';
 
-const key = { sessionId: 'cs_live_customer', userId: 'customer', environment: 'live' as const };
-const consent = { allowed: true, choice: 'granted' as const, at: 1_700_000_000_000, notice: 'notice' };
+const key = { sessionId: 'cs_live_customer', userId: '11111111-1111-4111-8111-111111111111', environment: 'live' as const };
+const consent = { allowed: true, choice: 'granted' as const, at: Date.now() - 1000, notice: 'notice' };
 const denied = { ...consent, allowed: false, choice: 'denied' as const };
 const fetchMock = vi.fn();
 const confirmedAt = 1_800_000_000;
-function webhook(sessionId = key.sessionId, env = 'live', status = 'paid') {
-  mocks.verifyWebhook.mockResolvedValue({ type: 'checkout.session.async_payment_succeeded', created: confirmedAt,
-    data: { object: { id: sessionId, payment_status: status, metadata: { userId: key.userId, priceId: 'astra_financas_vitalicio' } } } });
+function webhook(sessionId = key.sessionId, env = 'live', status = 'paid', overrides: Row = {}, eventLive = env === 'live') {
+  mocks.verifyWebhook.mockResolvedValue({ type: 'checkout.session.async_payment_succeeded', created: confirmedAt, livemode: eventLive,
+    data: { object: { id: sessionId, payment_status: status, mode: 'payment', livemode: env === 'live', amount_total: 1990, currency: 'brl', metadata: { userId: key.userId, priceId: 'astra_financas_vitalicio' }, ...overrides } } });
   const post = (Route as unknown as { server: { handlers: { POST: (arg: { request: Request }) => Promise<Response> } } }).server.handlers.POST;
   return post({ request: new Request(`https://financasmax.com/api/public/payments/webhook?env=${env}`, { method: 'POST' }) });
 }
@@ -120,6 +120,29 @@ describe('Confirmação Pix independente do navegador', () => {
     expect((await webhook('cs_live_unknown')).status).toBe(200);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(mocks.rows.finance_purchases).toHaveLength(4);
+  });
+
+  it('não libera pagamento com valor, moeda, modo, metadata ou ambiente incorretos', async () => {
+    for (const invalid of [
+      { amount_total: 100 }, { currency: 'usd' }, { mode: 'subscription' },
+      { livemode: false }, { metadata: { userId: 'not-a-user', priceId: 'astra_financas_vitalicio' } },
+      { metadata: { userId: key.userId, priceId: 'different' } },
+    ]) {
+      expect((await webhook(key.sessionId, 'live', 'paid', invalid)).status).toBe(200);
+    }
+    expect((await webhook('cs_test_customer', 'live')).status).toBe(200);
+    expect((await webhook(key.sessionId, 'live', 'paid', {}, false)).status).toBe(400);
+    expect(mocks.rows.finance_purchases).toHaveLength(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('não envia eventos legados ou atuais sem consentimento positivo', async () => {
+    await prepareFinancePurchaseConversion(key, { ...consent, choice: 'not_required' });
+    expect(mocks.rows.finance_ad_conversions[0]?.['consent_choice']).toBe('unanswered');
+    if (mocks.rows.finance_ad_conversions[0]) mocks.rows.finance_ad_conversions[0]['consent_choice'] = 'not_required';
+    expect((await webhook()).status).toBe(200);
+    expect(mocks.rows.finance_purchases).toHaveLength(1);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('respeita Global Privacy Control mesmo quando a evidência do navegador diz sim', async () => {

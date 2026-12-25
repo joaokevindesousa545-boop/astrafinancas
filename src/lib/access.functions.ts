@@ -3,10 +3,13 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import type { Database } from '@/integrations/supabase/types';
 import { getRequest } from '@tanstack/react-start/server';
+import { createRequestThrottle } from '@/lib/request-throttle.server';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { createStripeClient, getStripeErrorMessage } from '@/lib/stripe.server';
-import { ACCESS_PLAN, trialEndsAt, trialIsActive, paymentIsConfirmed } from '@/lib/access-plan';
+import { ACCESS_PLAN, trialEndsAt, trialIsActive, paymentIsConfirmed, deployedFinanceEnvironment, financeCheckoutMatches } from '@/lib/access-plan';
 const environment = z.enum(['sandbox', 'live']);
+const deployedEnvironment = () => deployedFinanceEnvironment(import.meta.env['VITE_PAYMENTS_CLIENT_TOKEN']);
+const allowPaymentRequest = createRequestThrottle();
 const consentEvidence = z.object({
   allowed: z.boolean(),
   choice: z.enum(['granted', 'denied', 'not_required', 'unanswered']),
@@ -14,7 +17,7 @@ const consentEvidence = z.object({
   notice: z.string().min(1).max(100),
 });
 
-// Search by user metadata, backfill legacy email-matched Customers, then create.
+// A Stripe customer must belong to this authenticated user, not merely share an email.
 async function resolveOrCreateCustomer(
   stripe: ReturnType<typeof createStripeClient>,
   options: { email?: string; userId?: string },
@@ -25,16 +28,9 @@ async function resolveOrCreateCustomer(
     const customer = found.data[0];
     if (customer) return customer.id;
   }
-  if (options.email) {
-    const existing = await stripe.customers.list({ email: options.email, limit: 1 });
-    const customer = existing.data[0];
-    if (customer) {
-      if (options.userId && customer.metadata?.['userId'] !== options.userId) {
-        await stripe.customers.update(customer.id, { metadata: { ...customer.metadata, userId: options.userId } });
-      }
-      return customer.id;
-    }
-  }
+  // Email is a contact detail, not an authorization identifier. In
+  // particular, a recycled address must not grant access to a previous
+  // customer's saved Stripe billing information.
   const created = await stripe.customers.create({
     ...(options.email && { email: options.email }),
     ...(options.userId && { metadata: { userId: options.userId } }),
@@ -49,7 +45,7 @@ export const getFinanceAccess = createServerFn({ method: 'POST' })
     const [access, role, purchases] = await Promise.all([
       context.supabase.from('finance_access').select('legacy_access,trial_started_at').eq('user_id', context.userId).maybeSingle(),
       context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' }),
-      context.supabase.from('finance_purchases').select('session_id').eq('user_id', context.userId).eq('environment', data.environment).eq('paid', true).limit(1),
+      context.supabase.from('finance_purchases').select('session_id').eq('user_id', context.userId).eq('environment', deployedEnvironment()).eq('paid', true).limit(1),
     ]);
     if (access.error || role.error || purchases.error) throw access.error || role.error || purchases.error;
     const started = access.data?.trial_started_at;
@@ -82,7 +78,7 @@ export const listFinanceLifetime = createServerFn({ method: 'POST' })
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const [access, purchases, admins] = await Promise.all([
       supabaseAdmin.from('finance_access').select('user_id').in('user_id', userIds).eq('legacy_access', true),
-      supabaseAdmin.from('finance_purchases').select('user_id').in('user_id', userIds).eq('environment', data.environment).eq('paid', true),
+      supabaseAdmin.from('finance_purchases').select('user_id').in('user_id', userIds).eq('environment', deployedEnvironment()).eq('paid', true),
       supabaseAdmin.from('user_roles').select('user_id').in('user_id', userIds).eq('role', 'admin'),
     ]);
     if (access.error || purchases.error || admins.error) throw access.error || purchases.error || admins.error;
@@ -114,6 +110,8 @@ export const createFinanceCheckout = createServerFn({ method: 'POST' })
   .inputValidator((input: unknown) => z.object({ environment, consent: consentEvidence.optional() }).parse(input))
   .handler(async ({ data, context }) => {
     try {
+      if (data.environment !== deployedEnvironment()) return { error: 'Ambiente de pagamento indisponível nesta versão.' };
+      if (!allowPaymentRequest(`checkout:${context.userId}`, 10, 5 * 60_000)) return { error: 'Muitas tentativas. Aguarde alguns minutos antes de abrir outro pagamento.' };
       const stripe = createStripeClient(data.environment);
       const prices = await stripe.prices.list({ lookup_keys: [ACCESS_PLAN.priceId], active: true, limit: 1 });
       const price = prices.data[0];
@@ -135,7 +133,7 @@ export const createFinanceCheckout = createServerFn({ method: 'POST' })
       try {
         const { prepareFinancePurchaseConversion } = await import('@/lib/meta-conversion.server');
         if (data.consent) await prepareFinancePurchaseConversion({ sessionId: session.id, userId: context.userId, environment: data.environment }, data.consent);
-      } catch (error) { console.error('Could not prepare purchase conversion', error); }
+      } catch (error) { console.error('Could not prepare purchase conversion'); }
       return { clientSecret: session.client_secret, sessionId: session.id };
     } catch (error) { return { error: getStripeErrorMessage(error) }; }
   });
@@ -149,9 +147,11 @@ export const verifyFinancePayment = createServerFn({ method: 'POST' })
   }).parse(input))
   .handler(async ({ data, context }) => {
     try {
+      if (data.environment !== deployedEnvironment()) return { error: 'Ambiente de pagamento indisponível nesta versão.' };
+      if (!allowPaymentRequest(`verify:${context.userId}`, 30, 60_000)) return { error: 'Muitas verificações. Aguarde um minuto e atualize.' };
       const stripe = createStripeClient(data.environment);
       const session = await stripe.checkout.sessions.retrieve(data.sessionId);
-      if (session.metadata?.['userId'] !== context.userId || session.metadata?.['priceId'] !== ACCESS_PLAN.priceId) throw new Error('Este pagamento não pertence à sua conta.');
+      if (!financeCheckoutMatches(session, data.environment, context.userId)) return { error: 'Pagamento inválido para esta conta ou acesso.' };
       if (!paymentIsConfirmed(session.payment_status)) return { paid: false };
       const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
       const { error } = await supabaseAdmin.from('finance_purchases').upsert({ session_id: session.id, user_id: context.userId, environment: data.environment, paid: true });
@@ -163,7 +163,7 @@ export const verifyFinancePayment = createServerFn({ method: 'POST' })
         await reportFinancePurchaseConversion(key);
       } catch (conversionError) {
         // Payment access never depends on an advertising provider being available.
-        console.error('Purchase conversion could not be recorded', conversionError);
+        console.error('Purchase conversion could not be recorded');
       }
       return { paid: true };
     } catch (error) { return { error: getStripeErrorMessage(error) }; }

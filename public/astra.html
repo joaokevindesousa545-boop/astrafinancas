@@ -1091,6 +1091,10 @@ if (EMB) {
 /* ---------- utils ---------- */
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Google is the only external avatar provider used by this app. Never load
+// arbitrary user-supplied avatar URLs in the owner's account list.
+const safeAvatar = value => { try { const u = new URL(value); return u.protocol === 'https:' && !u.username && !u.password && (u.hostname === 'googleusercontent.com' || u.hostname.endsWith('.googleusercontent.com')) ? u.href : ''; } catch { return ''; } };
+
 const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const MES3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const DEFAULT_CATS = ['Software e IA', 'Equipamento', 'Placas', 'Domínios', 'Cursos', 'Marketing', 'Impostos e taxas', 'Serviços', 'Outros'];
@@ -1291,7 +1295,7 @@ function chartWindow(T) {
 
 /* agrupa por categoria; o maior valor vem primeiro */
 function unitsOf(list) {
-  const idx = {}, units = [];
+  const idx = Object.create(null), units = [];
   list.forEach(it => {
     const k = fold(it.cat);
     if (idx[k] === undefined) { idx[k] = units.length; units.push({ key: k, cat: it.cat, items: [], total: 0 }); }
@@ -1650,7 +1654,7 @@ function acctRow(r, p) {
     ? '<span class="life-on">' + ICON('i-check') + 'Vitalício</span>'
     : '<button type="button" class="btn-ic alife" data-act="life" data-id="' + esc(r.id) + '" aria-label="Liberar acesso vitalício para ' + esc(name) + '" title="Liberar acesso vitalício">' + ICON('i-star') + '</button>';
   return '<div class="arow" role="listitem">'
-    + (p.avatarUrl ? '<img class="av" src="' + esc(p.avatarUrl) + '" alt="" width="40" height="40">' : '<span class="av"></span>')
+    + (safeAvatar(p.avatarUrl) ? '<img class="av" referrerpolicy="no-referrer" src="' + esc(safeAvatar(p.avatarUrl)) + '" alt="" width="40" height="40">' : '<span class="av"></span>')
     + '<span class="mid"><span class="row-t">' + esc(name) + '</span><span class="row-s">' + parts.join(' · ') + '</span></span>'
     + '<span class="cside">' + (day ? '<span class="cdue">Criada em</span><span class="cdue">' + dBr(day) + '</span>' : '') + access + '</span></div>';
 }
@@ -1679,7 +1683,7 @@ function gateHtml(g) {
   const mark = '<img class="mark" src="/astrafinancas-icon-512.png" alt="" aria-hidden="true" style="border-radius:22%;object-fit:cover">';
   if (g === 'welcome') {
     const me = S.me || {};
-    const who = '<div class="who">' + (me.avatarUrl ? '<img class="av" src="' + esc(me.avatarUrl) + '" alt="" width="40" height="40">' : '<span class="av"></span>')
+    const who = '<div class="who">' + (safeAvatar(me.avatarUrl) ? '<img class="av" referrerpolicy="no-referrer" src="' + esc(safeAvatar(me.avatarUrl)) + '" alt="" width="40" height="40">' : '<span class="av"></span>')
       + '<span class="mid"><b>' + esc(me.name || 'Sua conta') + '</b><span>' + esc(me.email || 'Conta conectada') + '</span></span></div>';
     return mark + '<h2>Bem-vindo ao Finanças Max</h2><p>Crie sua conta para organizar as suas finanças pessoais ou da sua empresa.</p>' + who
       + '<form id="gform" novalidate autocomplete="off"><div class="field"><label for="g-name">Nome da empresa ou pessoa <span style="font-weight:600;color:var(--text-3)">(opcional)</span></label>'
@@ -2033,7 +2037,7 @@ function openProf() {
   paintIntroButton();
   $('#pf-name').textContent = me.name || 'Perfil';
   $('#pf-mail').textContent = me.email || '';
-  if (me.avatarUrl) $('#pf-av').innerHTML = '<img src="' + esc(me.avatarUrl) + '" alt="">';
+  if (safeAvatar(me.avatarUrl)) $('#pf-av').innerHTML = '<img referrerpolicy="no-referrer" src="' + esc(safeAvatar(me.avatarUrl)) + '" alt="">';
   $('#bn-prof').classList.add('on'); $('#bn-home').classList.remove('on');
   if (!pr.open) pr.showModal();
 }

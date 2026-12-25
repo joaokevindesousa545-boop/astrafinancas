@@ -16,8 +16,8 @@ vi.mock('@/lib/stripe.server', () => ({ createStripeClient: vi.fn(), getStripeEr
 
 import { getFinanceAccess, startFinanceTrial } from '@/lib/access.functions';
 
-function account(started: string | null = null, lifetime = false) {
-  const state = { started };
+function account(started: string | null = null, lifetime = false, paid?: 'live' | 'sandbox') {
+  const state = { started, queriedEnvironment: '' };
   const rpc = vi.fn(async (name: string) => {
     if (name === 'start_finance_trial') {
       state.started ??= '2026-12-05T16:34:00Z';
@@ -30,9 +30,9 @@ function account(started: string | null = null, lifetime = false) {
     from: (table: string) => {
       const chain = {
         select: () => chain,
-        eq: () => chain,
+        eq: (column: string, value: string) => { if (column === 'environment') state.queriedEnvironment = value; return chain; },
         maybeSingle: async () => ({ data: state.started || lifetime ? { trial_started_at: state.started, legacy_access: lifetime } : null, error: null }),
-        limit: async () => ({ data: [], error: null }),
+        limit: async () => ({ data: state.queriedEnvironment === paid ? [{ session_id: 'existing' }] : [], error: null }),
       };
       if (table !== 'finance_access' && table !== 'finance_purchases') throw new Error('Unexpected table');
       return chain;
@@ -43,7 +43,7 @@ function account(started: string | null = null, lifetime = false) {
 
 type TestAccount = ReturnType<typeof account>;
 // The mock above exposes the actual handlers without TanStack's transport wrapper.
-const read = getFinanceAccess as unknown as (args: { data: { environment: 'live' }; context: TestAccount['context'] }) => Promise<{ allowed: boolean; lifetime: boolean; trialStarted: boolean; expiresAt: number }>;
+const read = getFinanceAccess as unknown as (args: { data: { environment: 'live' | 'sandbox' }; context: TestAccount['context'] }) => Promise<{ allowed: boolean; lifetime: boolean; trialStarted: boolean; expiresAt: number }>;
 const choose = startFinanceTrial as unknown as (args: { context: TestAccount['context'] }) => Promise<{ started: boolean }>;
 
 describe('Venda direta sem novos testes gratuitos', () => {
@@ -82,6 +82,19 @@ describe('Venda direta sem novos testes gratuitos', () => {
       expect(access.expiresAt).toBe(Date.parse('2026-12-08T16:34:00Z'));
       expect(user.rpc).not.toHaveBeenCalledWith('start_finance_trial');
     } finally { vi.useRealTimers(); }
+  });
+
+  it('usa ambiente da implantação, não o ambiente escolhido pelo navegador', async () => {
+    vi.stubEnv('VITE_PAYMENTS_CLIENT_TOKEN', 'pk_live_fixture');
+    try {
+      const sandboxOnly = account(null, false, 'sandbox');
+      const liveOnly = account(null, false, 'live');
+      const bypass = await read({ data: { environment: 'sandbox' }, context: sandboxOnly.context });
+      expect(bypass.allowed).toBe(false);
+      expect(sandboxOnly.state.queriedEnvironment).toBe('live');
+      const priorPurchase = await read({ data: { environment: 'sandbox' }, context: liveOnly.context });
+      expect(priorPurchase.lifetime).toBe(true);
+    } finally { vi.unstubAllEnvs(); }
   });
 
   it('preserva acesso vitalício sem exigir teste', async () => {

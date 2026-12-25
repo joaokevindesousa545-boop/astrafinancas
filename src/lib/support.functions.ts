@@ -1,5 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { getRequestIP } from "@tanstack/react-start/server";
+import { createRequestThrottle } from "@/lib/request-throttle.server";
+
+const allowSupport = createRequestThrottle();
+const SUPPORT_WINDOW_MS = 10 * 60_000;
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const supportInput = z.object({
@@ -13,6 +18,13 @@ export const submitSupportMessage = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => supportInput.parse(input))
   .handler(async ({ data }) => {
     const id = crypto.randomUUID();
+    // Do not persist a bot submission, or send it to the owner.
+    if (data.trap) return { ok: true as const, id };
+    const ip = getRequestIP({ xForwardedFor: true });
+    if ((ip && !allowSupport(`ip:${ip}`, 25, SUPPORT_WINDOW_MS)) ||
+        !allowSupport(`email:${data.email.toLowerCase()}`, 6, SUPPORT_WINDOW_MS)) {
+      return { ok: false as const, error: "Muitas mensagens em pouco tempo. Aguarde alguns minutos." };
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("support_messages").insert({
       id,
@@ -21,10 +33,10 @@ export const submitSupportMessage = createServerFn({ method: "POST" })
       message: data.message,
     });
     if (error) {
-      console.error("Support message insert failed", error.message);
+      console.error("Support message insert failed");
       return { ok: false as const, error: "Não foi possível enviar agora. Tente novamente." };
     }
-    if (!data.trap) {
+    try {
       const { notifyOwner } = await import("@lovable.dev/email-js");
       await notifyOwner(
         {
@@ -34,6 +46,9 @@ export const submitSupportMessage = createServerFn({ method: "POST" })
         },
         { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey: `support-${id}` },
       );
+    } catch {
+      // Already recorded; preserve the request and avoid duplicate retries.
+      console.error("Support notification failed");
     }
     return { ok: true as const, id };
   });

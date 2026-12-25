@@ -15,7 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { CookieConsent, CookieSettingsLink } from "../components/CookieConsent";
 import { MetaPixel } from "../components/MetaPixel";
 
-const CONSENT_DEFAULTS = String.raw`window.consentAskEverywhere = false;
+const CONSENT_DEFAULTS = String.raw`window.consentAskEverywhere = true;
 window.dataLayer = window.dataLayer || [];
 function gtag() {
   dataLayer.push(arguments);
@@ -49,7 +49,7 @@ gtag("consent", "default", {
       var saved = JSON.parse(localStorage.getItem("cookie_consent_" + purpose) || "null");
       if (
         saved &&
-        (saved.choice === "denied" || (saved.choice === "granted" && Date.now() - saved.at < 365 * 86400000))
+        (saved.choice === "denied" || (saved.choice === "granted" && Number.isFinite(saved.at) && saved.at > 0 && saved.at <= Date.now() && Date.now() - saved.at < 365 * 86400000))
       ) {
         choice = saved.choice;
       }

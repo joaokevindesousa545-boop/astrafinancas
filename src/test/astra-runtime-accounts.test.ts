@@ -11,6 +11,10 @@ const mocks = vi.hoisted(() => ({
   pending: vi.fn(async (): Promise<{ path: string; stamp: number; data?: Record<string, unknown> }[]> => []),
   settle: vi.fn(async (_done: { path: string }[]) => undefined),
   cloudDelete: vi.fn(async (_column: string, _paths: string[]) => ({ error: null })),
+  cloudDeleteAll: vi.fn(async (_column: string, _path: string) => ({ error: null })),
+  remaining: vi.fn(async () => ({ count: 0, error: null })),
+  clearLedger: vi.fn(async () => undefined),
+  cloudUpdate: vi.fn(async () => ({ data: [] as { path: string }[], error: null })),
 }));
 
 vi.mock('@/integrations/supabase/client', () => ({
@@ -32,6 +36,7 @@ vi.mock('@/lib/astra-device-store', () => ({
     collection: async () => [],
     set: mocks.set,
     delete: mocks.remove,
+    clearLedger: mocks.clearLedger,
   }),
 }));
 
@@ -47,10 +52,14 @@ beforeEach(() => {
   mocks.get.mockReset(); mocks.get.mockResolvedValue(undefined);
   mocks.remove.mockClear();
   mocks.pending.mockReset(); mocks.pending.mockResolvedValue([]);
-  mocks.settle.mockClear(); mocks.cloudDelete.mockClear();
+  mocks.settle.mockClear(); mocks.cloudDelete.mockClear(); mocks.cloudDeleteAll.mockClear(); mocks.clearLedger.mockClear();
+  mocks.cloudUpdate.mockReset(); mocks.cloudUpdate.mockResolvedValue({ data: [], error: null });
+  mocks.remaining.mockReset(); mocks.remaining.mockResolvedValue({ count: 0, error: null });
   mocks.from.mockImplementation((table: string) => {
     if (table !== 'docs') throw new Error('Unexpected table');
-    return { upsert: mocks.upsert, delete: () => ({ eq: () => ({ in: mocks.cloudDelete }) }) };
+    return { upsert: mocks.upsert, delete: () => ({ eq: () => ({ in: mocks.cloudDelete, like: mocks.cloudDeleteAll }) }),
+      select: () => ({ eq: () => ({ in: mocks.remaining, like: mocks.remaining }) }),
+      update: () => ({ eq: () => ({ eq: () => ({ select: mocks.cloudUpdate }) }) }) };
   });
 });
 
@@ -120,6 +129,42 @@ describe('Cadastro on-line e lançamentos no aparelho', () => {
     mocks.upsert.mockResolvedValueOnce({ error: { message: 'offline' } } as never);
     const runtime = await installAstraRuntime(user, vi.fn());
     await vi.waitFor(() => expect(mocks.upsert).toHaveBeenCalledTimes(1));
+    expect(mocks.settle).not.toHaveBeenCalled();
+    runtime.dispose();
+  });
+
+  it('ao expirar, sincroniza alterações de registros existentes, nunca insere os novos', async () => {
+    const existing = `data/users/${user.id}/ledger/items/existing`;
+    const missing = `data/users/${user.id}/ledger/items/new`;
+    const change = { path: existing, stamp: 1, data: { cents: 200 } };
+    mocks.pending.mockResolvedValueOnce([change, { path: missing, stamp: 2, data: { cents: 100 } }]);
+    mocks.upsert.mockResolvedValueOnce({ error: { code: '42501' } } as never);
+    mocks.cloudUpdate.mockResolvedValueOnce({ data: [{ path: existing }], error: null });
+    const runtime = await installAstraRuntime(user, vi.fn());
+    await vi.waitFor(() => expect(mocks.cloudUpdate).toHaveBeenCalledTimes(2));
+    expect(mocks.settle).toHaveBeenCalledTimes(1);
+    expect(mocks.settle).toHaveBeenCalledWith([change]);
+    runtime.dispose();
+  });
+
+  it('não confirma apagar lançamentos se a cópia ainda existe na conta', async () => {
+    mocks.remaining.mockResolvedValueOnce({ count: 1, error: null });
+    const runtime = await installAstraRuntime(user, vi.fn()); runtime.activate();
+    const api = Reflect.get(window, 'claude') as { use: (key: string) => Promise<{ wipeData: () => Promise<void> }> };
+    const owner = await api.use('user');
+    await expect(owner.wipeData()).rejects.toThrow('Não foi possível confirmar');
+    expect(mocks.clearLedger).not.toHaveBeenCalled();
+    await expect(owner.wipeData()).resolves.toBeUndefined();
+    expect(mocks.clearLedger).toHaveBeenCalledTimes(1);
+    runtime.dispose();
+  });
+
+  it('mantém exclusões na fila quando o RLS não apaga a cópia', async () => {
+    const removed = `data/users/${user.id}/ledger/items/removed`;
+    mocks.pending.mockResolvedValueOnce([{ path: removed, stamp: 1 }]);
+    mocks.remaining.mockResolvedValueOnce({ count: 1, error: null });
+    const runtime = await installAstraRuntime(user, vi.fn());
+    await vi.waitFor(() => expect(mocks.remaining).toHaveBeenCalled());
     expect(mocks.settle).not.toHaveBeenCalled();
     runtime.dispose();
   });

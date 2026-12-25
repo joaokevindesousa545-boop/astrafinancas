@@ -35,8 +35,8 @@ export async function getMetaConsentEvidence(): Promise<MetaConsentEvidence> {
     } catch { /* The choice still applies when its timestamp cannot be read. */ }
   }
   return {
-    allowed,
-    choice: choice ?? (allowed ? "not_required" : "unanswered"),
+    allowed: allowed && choice === "granted",
+    choice: choice ?? "unanswered",
     at,
     notice: CONSENT_NOTICE,
   };
@@ -84,7 +84,7 @@ export async function trackMetaPurchase(sessionId: string) {
   try { previous = localStorage.getItem(key); } catch { /* The shared event ID still deduplicates CAPI. */ }
   if (previous) return;
   const consent = await getMetaConsentEvidence();
-  if (!consent.allowed || previous === "blocked") {
+  if (!consent.allowed || consent.choice !== "granted" || previous === "blocked") {
     try { localStorage.setItem(key, "blocked"); } catch { /* No replay is attempted by this page again. */ }
     return;
   }

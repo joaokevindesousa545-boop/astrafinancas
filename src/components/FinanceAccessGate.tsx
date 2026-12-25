@@ -95,7 +95,7 @@ export function FinanceAccessGate({ children }: { children: ReactNode }) {
   useEffect(() => onConsentChange(() => {
     void getMetaConsentEvidence().then(async (consent) => {
       if (!consent.allowed) await revokeConsent({ data: consent });
-    }).catch((error) => console.error('Não foi possível atualizar a escolha de publicidade', error));
+    }).catch(() => console.error('Não foi possível atualizar a escolha de publicidade'));
   }), [revokeConsent]);
   useEffect(() => {
     if (!access || access.lifetime || !access.trialStarted) return;

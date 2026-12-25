@@ -16,7 +16,7 @@ export async function installAstraRuntime(user: User, onSignOut: () => void, onP
         for (const row of data ?? []) rows.push({ path: row.path, data: row.data as AstraData });
         if ((data?.length ?? 0) < 500) break;
       }
-      const { data: account, error } = await supabase.from('docs').select('path,data').eq('path', `contas/${user.id}`).maybeSingle();
+      const { data: account, error } = await supabase.from('docs').select('path,data').eq('path', `contas/${user.id}`).eq('owner', user.id).maybeSingle();
       if (error) throw error;
       if (account) rows.push({ path: account.path, data: account.data as AstraData });
       await store.migrate(rows);
@@ -25,11 +25,12 @@ export async function installAstraRuntime(user: User, onSignOut: () => void, onP
 
   // Safety copy: every change made on this device is also sent to the account, so a
   // reinstall or a new phone gets the entries back. The device stays the source of truth.
-  let syncing = false, again = false, disposed = false;
-  async function sync() {
-    if (disposed) return;
-    if (syncing) { again = true; return; }
-    syncing = true;
+  let again = false, disposed = false, wiping = false;
+  let activeSync: Promise<void> | null = null;
+  function sync(): Promise<void> {
+    if (disposed || wiping) return Promise.resolve();
+    if (activeSync) { again = true; return activeSync; }
+    const work = async () => {
     try {
       do {
         again = false;
@@ -39,18 +40,36 @@ export async function installAstraRuntime(user: User, onSignOut: () => void, onP
         for (let i = 0; i < sets.length; i += 100) {
           const part = sets.slice(i, i + 100);
           const { error } = await supabase.from('docs').upsert(part.map(change => ({ path: change.path, parent: change.path.slice(0, change.path.lastIndexOf('/')), owner: user.id, data: change.data as NonNullable<Json> })));
-          if (error) break;
-          await store.settle(part);
+          if (error) {
+            // Expired access is intentionally read/edit-only. RLS rejects
+            // INSERT/UPSERT after expiry, even for a conflict with an existing
+            // record. A direct UPDATE can only modify rows already owned by
+            // this account; missing rows are kept queued, never inserted.
+            if (error.code !== '42501') break;
+            for (const change of part) {
+              const existing = await supabase.from('docs').update({ data: change.data as NonNullable<Json> }).eq('owner', user.id).eq('path', change.path).select('path');
+              if (!existing.error && existing.data?.some(row => row.path === change.path)) await store.settle([change]);
+            }
+          } else {
+            await store.settle(part);
+          }
         }
         for (let i = 0; i < gone.length; i += 40) {
           const part = gone.slice(i, i + 40);
           const { error } = await supabase.from('docs').delete().eq('owner', user.id).in('path', part.map(change => change.path));
           if (error) break;
+          // RLS can silently delete zero rows. Verify the absence before
+          // forgetting the queued deletion, so a reinstall cannot restore it.
+          const remaining = await supabase.from('docs').select('path', { count: 'exact', head: true }).eq('owner', user.id).in('path', part.map(change => change.path));
+          if (remaining.error || remaining.count !== 0) break;
           await store.settle(part);
         }
-      } while (again && !disposed);
+      } while (again && !disposed && !wiping);
     } catch { /* stays queued on the device and is retried on the next change or opening */ }
-    finally { syncing = false; }
+    finally { activeSync = null; }
+    };
+    activeSync = work();
+    return activeSync;
   }
   const retry = () => { void sync(); };
   window.addEventListener('online', retry);
@@ -64,9 +83,9 @@ export async function installAstraRuntime(user: User, onSignOut: () => void, onP
     let rows: AstraDocument[];
     if (path === 'contas') {
       // Preserve the owner's registered-account screen, without syncing ledgers.
-      const { data, error } = await supabase.from('docs').select('path,data').eq('parent', path);
+      const { data, error } = await supabase.from('docs').select('path,data,owner').eq('parent', path);
       if (error) throw error;
-      rows = (data ?? []).map(row => ({ path: row.path, data: row.data as AstraData }));
+      rows = (data ?? []).filter(row => row.path === `contas/${row.owner}`).map(row => ({ path: row.path, data: row.data as AstraData }));
     } else rows = await store.collection(path);
     return { docs: rows.map(row => snapshot(row.path, row)), metadata: { fromCache: false } };
   };
@@ -131,9 +150,21 @@ export async function installAstraRuntime(user: User, onSignOut: () => void, onP
       return result.lifetimeIds;
     },
     wipeData: async () => {
-      await store.clearLedger(); notify();
-      // Best effort: also remove older online copies so they do not return on another device.
-      try { await supabase.from('docs').delete().eq('owner', user.id).like('path', `data/users/${user.id}/ledger/items/%`); } catch { /* device data is already removed */ }
+      // Do not falsely confirm deletion, and do not erase the local ledger
+      // if the account copy could not be cleared. A pending sync must finish
+      // before deleting, otherwise it could write the old entries back.
+      if (wiping) throw new Error('Exclusão em andamento.');
+      wiping = true;
+      try {
+        await activeSync;
+        const prefix = `data/users/${user.id}/ledger/items/%`;
+        const removed = await supabase.from('docs').delete().eq('owner', user.id).like('path', prefix);
+        if (removed.error) throw new Error('Não foi possível apagar a cópia da conta.');
+        const remaining = await supabase.from('docs').select('path', { count: 'exact', head: true }).eq('owner', user.id).like('path', prefix);
+        if (remaining.error || remaining.count !== 0) throw new Error('Não foi possível confirmar a exclusão da cópia da conta.');
+        await store.clearLedger(); notify();
+      } finally { wiping = false; }
+
     },
     grantLifetime: async (userId: string) => {
       await grantFinanceLifetime({ data: { userId } });

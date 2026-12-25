@@ -28,21 +28,10 @@ export function createStripeClient(env: StripeEnv): Stripe {
     }),
   });
 }
-export function getStripeErrorMessage(error: unknown): string {
-  if (error && typeof error === 'object') {
-    const stripeError = error as {
-      message?: string; type?: string; code?: string; decline_code?: string; param?: string; requestId?: string;
-      raw?: { message?: string; type?: string; code?: string; decline_code?: string; param?: string; requestId?: string };
-    };
-    const message = stripeError.raw?.message ?? stripeError.message;
-    if (message) {
-      const details = [stripeError.raw?.type ?? stripeError.type, stripeError.raw?.code ?? stripeError.code,
-        stripeError.raw?.decline_code ?? stripeError.decline_code, stripeError.raw?.param ?? stripeError.param,
-        stripeError.raw?.requestId ?? stripeError.requestId].filter(Boolean);
-      return details.length ? `${message} (${details.join(', ')})` : message;
-    }
-  }
-  return 'Stripe request failed';
+export function getStripeErrorMessage(_error: unknown): string {
+  // Stripe/gateway messages can contain request metadata or personal data.
+  // Keep the user-facing error generic and let Stripe display its own Pix UI.
+  return 'Não foi possível processar o pagamento. Confira os dados ou tente novamente pelo suporte.';
 }
 export async function verifyWebhook(req: Request, env: StripeEnv): Promise<Stripe.Event> {
   const body = await req.text();

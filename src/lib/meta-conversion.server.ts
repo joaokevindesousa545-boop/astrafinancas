@@ -19,12 +19,12 @@ function live(key: ConversionKey) {
 
 function consentChoice(consent: ConsentEvidence, request: Request) {
   if (request.headers.get("sec-gpc") === "1" || consent.choice === "denied") return "denied";
-  return consent.allowed && (consent.choice === "granted" || consent.choice === "not_required") ? consent.choice : "unanswered";
+  return consent.allowed && consent.choice === "granted" && consentDate(consent.at) ? "granted" : "unanswered";
 }
 
 function consentDate(at: number | null) {
   // Browser cookie timestamps are milliseconds since Unix epoch.
-  return at && at <= Date.now() ? new Date(at).toISOString() : null;
+  return at && at > 0 && at <= Date.now() && Date.now() - at < 365 * 86_400_000 ? new Date(at).toISOString() : null;
 }
 
 /** Save consent and the original customer's technical context before they leave for Pix.
@@ -36,7 +36,7 @@ export async function prepareFinancePurchaseConversion(key: ConversionKey, conse
   if (!live(key)) return;
   const request = getRequest();
   const choice = consentChoice(consent, request);
-  const allowed = choice === "granted" || choice === "not_required";
+  const allowed = choice === "granted";
   const context: ClientContext = {
     userAgent: request.headers.get("user-agent")?.slice(0, 1000) ?? "",
     ip: getRequestIP({ xForwardedFor: true }) ?? "",
@@ -65,7 +65,7 @@ export async function prepareFinancePurchaseConversion(key: ConversionKey, conse
 /** Withdrawal stops unsent events, including a pending Pix from a closed checkout. */
 export async function revokePendingFinanceConversions(userId: string, consent: ConsentEvidence) {
   const choice = consentChoice(consent, getRequest());
-  if (choice === "granted" || choice === "not_required") return;
+  if (choice === "granted") return;
   const { error } = await supabaseAdmin.from("finance_ad_conversions")
     .update({ consent_choice: choice, consent_at: consentDate(consent.at), user_agent: "" })
     .eq("user_id", userId).eq("environment", "live").is("sent_at", null);
@@ -89,7 +89,7 @@ export async function reportFinancePurchaseConversion(key: ConversionKey, confir
     .select("session_id,event_time,consent_choice,source_url,user_agent,claimed_at,sent_at")
     .eq("session_id", key.sessionId).eq("user_id", key.userId).eq("environment", "live").maybeSingle();
   if (savedError) throw savedError;
-  if (!saved || saved.sent_at || !["granted", "not_required"].includes(saved.consent_choice)) return false;
+  if (!saved || saved.sent_at || saved.consent_choice !== "granted") return false;
 
   let context: ClientContext;
   try { context = JSON.parse(saved.user_agent) as ClientContext; } catch { return false; }
@@ -99,7 +99,7 @@ export async function reportFinancePurchaseConversion(key: ConversionKey, confir
   const { data: claimed, error: claimError } = await supabaseAdmin.from("finance_ad_conversions")
     .update({ claimed_at: new Date().toISOString() })
     .eq("session_id", key.sessionId).eq("user_id", key.userId).eq("environment", "live")
-    .in("consent_choice", ["granted", "not_required"]).is("sent_at", null)
+    .eq("consent_choice", "granted").is("sent_at", null)
     .or(`claimed_at.is.null,claimed_at.lt.${new Date(Date.now() - CLAIM_TIMEOUT_MS).toISOString()}`)
     .select("session_id").maybeSingle();
   if (claimError) throw claimError;
@@ -109,7 +109,7 @@ export async function reportFinancePurchaseConversion(key: ConversionKey, confir
     const { data: latest, error: latestError } = await supabaseAdmin.from("finance_ad_conversions")
       .select("consent_choice,sent_at").eq("session_id", key.sessionId).eq("user_id", key.userId).maybeSingle();
     if (latestError) throw latestError;
-    if (latest && !latest.sent_at && ["granted", "not_required"].includes(latest.consent_choice)) {
+    if (latest && !latest.sent_at && latest.consent_choice === "granted") {
       throw new Error("Purchase conversion still being delivered");
     }
     return false;

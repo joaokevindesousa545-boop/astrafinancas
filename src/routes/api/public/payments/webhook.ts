@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { verifyWebhook } from '@/lib/stripe.server';
-import { ACCESS_PLAN, paymentIsConfirmed } from '@/lib/access-plan';
+import { financeCheckoutMatches, paymentIsConfirmed } from '@/lib/access-plan';
 import type Stripe from 'stripe';
 
 export const Route = createFileRoute('/api/public/payments/webhook')({
@@ -10,11 +10,12 @@ export const Route = createFileRoute('/api/public/payments/webhook')({
     let event: Stripe.Event;
     try { event = await verifyWebhook(request, env); }
     catch { return new Response('Invalid signature', { status: 400 }); }
+    if (event.livemode !== (env === 'live')) return new Response('Invalid environment', { status: 400 });
     try {
       if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
         const session = event.data.object;
         const userId = session.metadata?.['userId'];
-        if (paymentIsConfirmed(session.payment_status) && userId && session.metadata?.['priceId'] === ACCESS_PLAN.priceId) {
+        if (paymentIsConfirmed(session.payment_status) && userId && financeCheckoutMatches(session, env)) {
           const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
           const { error } = await supabaseAdmin.from('finance_purchases').upsert({ session_id: session.id, user_id: userId, environment: env, paid: true });
           if (error) throw error;

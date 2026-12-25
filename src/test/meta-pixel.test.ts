@@ -47,7 +47,7 @@ describe("Medição de compras com privacidade", () => {
 
   it("envia uma única compra com o identificador compartilhado e sem dados dos lançamentos", async () => {
     mocks.canTrack.mockResolvedValue(true);
-    mocks.readChoice.mockReturnValue(null);
+    mocks.readChoice.mockReturnValue("granted");
     const fbq = primePixel();
     await trackMetaPurchase("cs_live_confirmado");
     await trackMetaPurchase("cs_live_confirmado");
