@@ -756,24 +756,27 @@ html.solid .history-more[aria-expanded="true"]{background:#000}
 @media(max-width:350px){.history-sort-trigger{padding-inline:9px;gap:6px;font-size:13px}.history-order-label{font-size:12.5px}.history-more[aria-expanded="true"]{padding-inline:14px}}
 @media(prefers-reduced-motion:reduce){.history-sort-menu{animation:none}.history-sort-trigger .sort-chevron{transition:none}}
 
-/* Altura uniforme em cada lista; data e categoria ganham uma faixa própria sem cruzar valores. */
-.row.record-card{height:112px;min-height:112px;box-sizing:border-box;grid-template-columns:36px minmax(0,1fr) auto!important;grid-template-rows:minmax(30px,auto) minmax(0,auto);align-content:center;column-gap:8px;row-gap:5px}
+/* Cartões compactos: a altura compartilhada acompanha apenas o conteúdo necessário. */
+.row.record-card{height:auto;min-height:var(--record-height,72px);box-sizing:border-box;grid-template-columns:36px minmax(0,1fr) auto!important;grid-template-rows:auto auto;align-content:center;column-gap:8px;row-gap:3px;padding:8px 12px}
+.rows.history-list{display:grid;grid-auto-rows:1fr;align-items:stretch}
+.grp>.acc-b>.acc-i{display:grid;grid-auto-rows:1fr;--record-height:72px}
+.grp>.acc-b>.acc-i>.record-card{min-height:var(--record-height,72px)}
 .row.record-card:has(>.pay){grid-template-columns:36px minmax(0,1fr) auto 26px!important}
 .row.record-card>.record-ico{grid-column:1;grid-row:1 / -1}
 .row.record-card>.mid{display:contents}
 .row.record-card .row-t{grid-column:2;grid-row:1;min-width:0;align-self:center}
-.row.record-card .row-s{grid-column:2 / -1;grid-row:2;min-width:0;gap:3px;align-content:center;overflow:hidden}
+.row.record-card .row-s{grid-column:2 / -1;grid-row:2;min-width:0;gap:3px;align-content:center;overflow:visible}
 .row.record-card .record-chip{box-sizing:border-box}
 .row.record-card .record-note{-webkit-line-clamp:1}
 .row.record-card>.vals{grid-column:3;grid-row:1;max-width:min(39vw,240px);align-self:center}
 .row.record-card .row-v{font-size:clamp(10px,calc(62vw / var(--amount-chars,12)),15px);line-height:1.2;white-space:nowrap}
 .row.record-card>.pay{grid-column:4;grid-row:1}
-.row.record-card.grp-h{grid-template-rows:1fr}
+.row.record-card.grp-h{grid-template-rows:1fr;align-content:center}
 .lst>.grp>.grp-h.record-card .row-t{line-height:1.3}
 .lst>.grp>.grp-h.record-card .record-group-cat{white-space:normal;overflow-wrap:anywhere}
 .lst>.grp>.grp-h.record-card .chev{display:none!important}
 @media(max-width:380px){
-  .row.record-card{height:118px;min-height:118px;grid-template-columns:30px minmax(0,1fr) auto!important;column-gap:6px}
+  .row.record-card{grid-template-columns:30px minmax(0,1fr) auto!important;column-gap:6px;padding:8px 9px}
   .row.record-card:has(>.pay){grid-template-columns:30px minmax(0,1fr) auto 24px!important}
 }
 @media(max-width:340px){
@@ -1547,6 +1550,18 @@ function secHtml(type, list, per) {
     + rows + '<div class="lst-f">' + n + (n === 1 ? ' item' : ' itens') + (pn ? ' · ' + pn + ' em aberto' : '') + '</div></div></div></div></div>';
 }
 
+/* O cabeçalho de uma pilha e o lançamento único têm a mesma altura.
+   Calcula a menor altura comum sem encolher valores ou cortar etiquetas. */
+function fitMonthlyCards() {
+  const lists = [...document.querySelectorAll('#secs .lst')];
+  lists.forEach(list => list.style.removeProperty('--record-height'));
+  const heights = lists.map(list => {
+    const cards = [...list.querySelectorAll(':scope > .record-card, :scope > .grp > .record-card')];
+    return cards.reduce((max, card) => Math.max(max, Math.ceil(parseFloat(getComputedStyle(card).height) || card.offsetHeight || 0)), 0);
+  });
+  lists.forEach((list, i) => { if (heights[i]) list.style.setProperty('--record-height', heights[i] + 'px'); });
+}
+
 function renderSecs() {
   const box = $('#secs');
   if (!S.ready || !S.items.length) { box.innerHTML = ''; return; }
@@ -1564,6 +1579,7 @@ function renderSecs() {
       els.forEach(el => el.classList.add('open'));
     }
   }
+  fitMonthlyCards();
 }
 
 /* histórico: a lista é derivada dos lançamentos da conta, sem editar ou reordenar os dados salvos. */
@@ -2095,6 +2111,7 @@ function toggleAcc(t) {
   acc.classList.toggle('open', open);
   t.setAttribute('aria-expanded', String(open));
   if (isSec) t.classList.toggle('open', open);
+  fitMonthlyCards();
 }
 function openHistory(focusSearch) {
   if (!S.ready || S.gate || $('#results').hidden) return;
@@ -2283,9 +2300,10 @@ mc.addEventListener('focusout', hideTip);
 
 /* os valores dos cartões se reajustam quando a tela muda ou a fonte termina de carregar */
 let fitT = 0;
-window.addEventListener('resize', () => { cancelAnimationFrame(fitT); fitT = requestAnimationFrame(fitKpis); });
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitKpis).catch(() => {});
-if (window.ResizeObserver) { let kw = 0; new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width); if (w !== kw) { kw = w; cancelAnimationFrame(fitT); fitT = requestAnimationFrame(fitKpis); } }).observe(document.getElementById('trio')); }
+function fitResponsiveCards() { fitKpis(); fitMonthlyCards(); }
+window.addEventListener('resize', () => { cancelAnimationFrame(fitT); fitT = requestAnimationFrame(fitResponsiveCards); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitResponsiveCards).catch(() => {});
+if (window.ResizeObserver) { let kw = 0; new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width); if (w !== kw) { kw = w; cancelAnimationFrame(fitT); fitT = requestAnimationFrame(fitResponsiveCards); } }).observe(document.getElementById('trio')); }
 
 /* ---------- data ---------- */
 /* o proprietário lê a lista de contas; ninguém mais abre essa coleção */
