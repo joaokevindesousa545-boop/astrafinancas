@@ -727,6 +727,66 @@ html.solid .history-more{color:var(--text)}
 /* Uma categoria aberta mantém somente o contorno dourado externo; os itens internos não recebem contorno individual. */
 .lst>.grp.open>.grp-h.record-card,.grp.open>.acc-b>.acc-i>.record-card{box-shadow:none!important}
 @media(max-width:380px){.row.record-card{grid-template-columns:30px minmax(0,1fr) auto!important;gap:6px;padding:10px 9px}.row.record-card:has(>.pay){grid-template-columns:30px minmax(0,1fr) auto 24px!important}.row.record-card>.pay{width:24px;height:24px}.record-ico{width:30px;height:32px}.record-glyph{width:30px;height:30px}.row.record-card .row-v{font-size:13.5px}.record-chip{font-size:10.5px;padding-inline:5px}}
+
+/* Altura uniforme em cada lista; data e categoria ganham uma faixa própria sem cruzar valores. */
+.row.record-card{height:112px;min-height:112px;box-sizing:border-box;grid-template-columns:36px minmax(0,1fr) auto!important;grid-template-rows:minmax(30px,auto) minmax(0,auto);align-content:center;column-gap:8px;row-gap:5px}
+.row.record-card:has(>.pay){grid-template-columns:36px minmax(0,1fr) auto 26px!important}
+.row.record-card>.record-ico{grid-column:1;grid-row:1 / -1}
+.row.record-card>.mid{display:contents}
+.row.record-card .row-t{grid-column:2;grid-row:1;min-width:0;align-self:center}
+.row.record-card .row-s{grid-column:2 / -1;grid-row:2;min-width:0;gap:3px;align-content:center;overflow:hidden}
+.row.record-card .record-chip{box-sizing:border-box}
+.row.record-card .record-note{-webkit-line-clamp:1}
+.row.record-card>.vals{grid-column:3;grid-row:1;max-width:min(39vw,240px);align-self:center}
+.row.record-card .row-v{font-size:clamp(10px,calc(62vw / var(--amount-chars,12)),15px);line-height:1.2;white-space:nowrap}
+.row.record-card>.pay{grid-column:4;grid-row:1}
+.row.record-card.grp-h{grid-template-rows:1fr}
+.lst>.grp>.grp-h.record-card .row-t{line-height:1.3}
+.lst>.grp>.grp-h.record-card .record-group-cat{white-space:normal;overflow-wrap:anywhere}
+.lst>.grp>.grp-h.record-card .chev{display:none!important}
+@media(max-width:380px){
+  .row.record-card{height:118px;min-height:118px;grid-template-columns:30px minmax(0,1fr) auto!important;column-gap:6px}
+  .row.record-card:has(>.pay){grid-template-columns:30px minmax(0,1fr) auto 24px!important}
+}
+@media(max-width:340px){
+  .trio{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .kp,.kp.sal{grid-column:auto;padding:10px 7px;min-height:96px}
+  .kp-h{gap:3px;font-size:10px}.kp-i{width:16px;height:16px}
+}
+/* Perfil: controles alinhados, mesma largura e ícones sem fundo. */
+#prof{max-width:460px;max-height:92dvh;--pf-row-height:68px}
+#prof .adm{padding:12px 16px 0}
+#prof .sheet-h{align-items:center;padding:0 2px;margin:0 0 20px}
+#prof .pf-who{min-width:0;flex:1}
+#prof .pf-who>div{min-width:0}
+#prof .pf-who :is(h2,p){overflow-wrap:anywhere}
+#prof .pf-av{background:none;box-shadow:none}
+#prof .pf-av .i{width:32px;height:32px}
+#prof .pf-list{display:grid;gap:6px;min-width:0;width:100%;box-sizing:border-box}
+#prof #finance-access-profile:empty,#prof #pf-backup:empty{display:none}
+#prof #pf-backup{gap:6px;min-width:0}
+#prof .pf-sec{margin:15px 6px 2px;font-size:12px;font-weight:700;letter-spacing:.055em;color:var(--text-3)}
+#prof .pf-row{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-width:0;height:var(--pf-row-height);min-height:var(--pf-row-height);box-sizing:border-box;padding:10px 13px;border-radius:20px;border:0;background:var(--g2);color:var(--text);white-space:normal;text-decoration:none;font-size:14px;font-weight:650;text-align:left;box-shadow:inset 0 1px 0 var(--rim-1),inset 0 0 0 1px var(--rim-2);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+#prof .pf-row .pf-t{flex:1;min-width:0;overflow-wrap:anywhere}
+#prof .pf-row .pf-ic{display:grid;place-items:center;flex:none;width:30px;height:34px;background:none!important;box-shadow:none!important;border:none!important;border-radius:0!important;color:var(--pf-ink,var(--blue-txt))}
+#prof .pf-row .pf-ic .i{width:25px;height:25px;stroke-width:2;filter:drop-shadow(0 1px 3px color-mix(in srgb,currentColor 32%,transparent))}
+#prof .pf-row .chev{display:block;flex:none;width:17px;height:17px;background:none;box-shadow:none;color:var(--text-3)}
+#prof .pf-row .adm-sub{font-size:12px;font-weight:500;line-height:1.25;margin:3px 0 0;color:var(--text-3)}
+#prof #bgbtn{--pf-ink:var(--blue-txt)}
+#prof #transbtn{--pf-ink:var(--pos)}
+#prof [data-act="intro"]{--pf-ink:var(--gold-txt)}
+#prof #abtn{--pf-ink:var(--exp)}
+#prof #device-backup .pf-row:first-child{--pf-ink:var(--pos)}
+#prof #device-backup .pf-row:nth-child(2){--pf-ink:var(--blue-txt)}
+#prof a[href="/suporte"]{--pf-ink:var(--gold-txt)}
+#prof a[href="/privacidade"]{--pf-ink:var(--pos)}
+#prof #finance-access-profile .pf-row{--pf-ink:var(--gold-txt)}
+#prof .pf-row.pf-out{--pf-ink:var(--danger);color:var(--danger)}
+#prof .pf-row:disabled{opacity:.5;cursor:not-allowed}
+#prof .pf-note{padding:2px 4px;margin:0;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+#prof .pf-switch{margin-left:auto}
+html.solid #prof .pf-row{background:#000!important}
+@media(max-width:360px){#prof{--pf-row-height:72px}#prof .adm{padding-inline:12px}#prof .pf-row{gap:8px;padding-inline:10px}#prof .pf-row .pf-ic{width:26px}#prof .pf-row .pf-ic .i{width:23px;height:23px}}
 </style>
 <script>try{if(localStorage.getItem('astra-transparent')!=='1')document.documentElement.classList.add('solid')}catch(e){}</script>
 <div id="bg" aria-hidden="true">
@@ -858,7 +918,7 @@ html.solid .history-more{color:var(--text)}
 </div>
 
 <nav class="bnav" id="bnav" aria-label="Navegação"><button type="button" class="bn on" id="bn-home" data-act="home" aria-label="Início"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button><button type="button" class="bn" id="bn-prof" data-act="prof" aria-label="Perfil"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button></nav>
-<dialog id="prof" aria-label="Perfil"><div class="adm"><div class="sheet-h"><div class="pf-who"><span class="pf-av" id="pf-av"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><div><h2 id="pf-name">Perfil</h2><p class="adm-sub" id="pf-mail"></p></div></div><button type="button" class="x" data-act="pclose" aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div><div class="pf-tip"><span class="pf-ic"><svg class="i"><use href="#i-image"/></svg></span><p><b>Deixe o app com a sua cara</b>Toque em “Fundo do app” para adicionar uma imagem ou um vídeo.</p></div><div class="pf-list"><button type="button" class="pf-row" id="abtn" data-act="adm" hidden><span class="pf-ic"><svg class="i"><use href="#i-users"/></svg></span><span class="pf-t">Contas cadastradas</span><span class="bdg" id="abdg" hidden></span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button><h3 class="pf-sec">Aparência</h3><button type="button" class="pf-row" id="bgbtn" data-act="bg"><span class="pf-ic"><svg class="i"><use href="#i-image"/></svg></span><span class="pf-t">Fundo do app</span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button><button type="button" class="pf-row" id="transbtn" data-act="transparency" role="switch" aria-checked="true"><span class="pf-ic"><svg class="i"><use href="#i-drop"/></svg></span><span class="pf-t">Fundo transparente</span><span class="pf-state" id="trans-state">Ativado</span><span class="pf-switch" aria-hidden="true"></span></button><button type="button" class="pf-row" data-act="intro" hidden><span class="pf-ic"><svg class="i"><use href="#i-play"/></svg></span><span class="pf-t">Ver apresentação</span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button><h3 class="pf-sec">Seus dados</h3><div id="pf-backup"></div><button type="button" class="pf-row pf-out" data-act="askwipe"><span class="pf-ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg></span><span class="pf-t">Excluir todos os dados</span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button><h3 class="pf-sec">Ajuda e privacidade</h3><a class="pf-row" href="/suporte" target="_top"><span class="pf-ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 0 1 4.6 1c0 1.8-2.3 2-2.3 3.5M12 17h.01"/></svg></span><span class="pf-t">Suporte</span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></a><a class="pf-row" href="/privacidade" target="_top"><span class="pf-ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span class="pf-t">Privacidade</span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></a><h3 class="pf-sec">Conta</h3><button type="button" class="pf-row pf-out" data-act="askout"><span class="pf-ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span><span class="pf-t">Sair da conta</span></button></div><div style="height:20px"></div></div></dialog>
+<dialog id="prof" aria-label="Perfil"><div class="adm"><div class="sheet-h"><div class="pf-who"><span class="pf-av" id="pf-av"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><div><h2 id="pf-name">Perfil</h2><p class="adm-sub" id="pf-mail"></p></div></div><button type="button" class="x" data-act="pclose" aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div><div class="pf-list"><button type="button" class="pf-row" id="abtn" data-act="adm" hidden><span class="pf-ic"><svg class="i"><use href="#i-users"/></svg></span><span class="pf-t">Contas cadastradas</span><span class="bdg" id="abdg" hidden></span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button><h3 class="pf-sec">Aparência</h3><button type="button" class="pf-row" id="bgbtn" data-act="bg"><span class="pf-ic"><svg class="i"><use href="#i-image"/></svg></span><span class="pf-t">Fundo do app<span class="adm-sub">Adicione imagem ou vídeo</span></span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button><button type="button" class="pf-row" id="transbtn" data-act="transparency" role="switch" aria-checked="true"><span class="pf-ic"><svg class="i"><use href="#i-drop"/></svg></span><span class="pf-t">Fundo transparente<span class="pf-state adm-sub" id="trans-state">Ativado</span></span><span class="pf-switch" aria-hidden="true"></span></button><button type="button" class="pf-row" data-act="intro" hidden><span class="pf-ic"><svg class="i"><use href="#i-play"/></svg></span><span class="pf-t">Ver apresentação</span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button><h3 class="pf-sec">Seus dados</h3><div id="pf-backup"></div><button type="button" class="pf-row pf-out" data-act="askwipe"><span class="pf-ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></svg></span><span class="pf-t">Excluir todos os dados</span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button><h3 class="pf-sec">Ajuda e privacidade</h3><a class="pf-row" href="/suporte" target="_top"><span class="pf-ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 0 1 4.6 1c0 1.8-2.3 2-2.3 3.5M12 17h.01"/></svg></span><span class="pf-t">Suporte</span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></a><a class="pf-row" href="/privacidade" target="_top"><span class="pf-ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span class="pf-t">Privacidade</span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></a><h3 class="pf-sec">Conta</h3><button type="button" class="pf-row pf-out" data-act="askout"><span class="pf-ic"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span><span class="pf-t">Sair da conta</span><svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></button></div><div style="height:20px"></div></div></dialog>
 <dialog id="wipe" aria-labelledby="wipe-t"><div class="adm" style="text-align:center;padding-bottom:20px"><h2 id="wipe-t" style="margin:6px 0 6px">Excluir todos os dados?</h2><p class="adm-sub" style="margin:0 0 14px">Todos os seus lançamentos e as categorias que você criou serão apagados para sempre. Para confirmar, digite <b>excluir</b>.</p><input id="wipe-in" class="input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="excluir" aria-label="Digite excluir para confirmar" style="width:100%;margin-bottom:14px;text-align:center"><div style="display:flex;gap:10px"><button type="button" class="btn btn-ghost" style="flex:1" data-act="wipeno">Cancelar</button><button type="button" class="btn btn-primary pf-danger" style="flex:1" id="wipe-go" data-act="wipe" disabled>Excluir</button></div></div></dialog>
 <dialog id="cout" aria-labelledby="cout-t"><div class="adm" style="text-align:center;padding-bottom:20px"><h2 id="cout-t" style="margin:6px 0 6px">Sair da conta?</h2><p class="adm-sub" style="margin:0 0 18px">Você precisará entrar de novo para ver seus lançamentos.</p><div style="display:flex;gap:10px"><button type="button" class="btn btn-ghost" style="flex:1" data-act="coutno">Cancelar</button><button type="button" class="btn btn-primary pf-danger" style="flex:1" data-act="logout">Sair</button></div></div></dialog>
 <button class="fab" id="fab" data-act="new" type="button" aria-label="Novo lançamento"><svg class="i"><use href="#i-plus"/></svg></button>
@@ -1116,6 +1176,16 @@ function normAcct(id, d) {
   return { id: id, empresa: String(d.empresa || '').slice(0, 60), createdAt: Number(d.createdAt) || 0 };
 }
 const dBr = d => (d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '');
+function historyDateLabel(day) {
+  if (!day) return 'Sem data';
+  const now = new Date();
+  for (const label of ['Hoje', 'Ontem', 'Anteontem']) {
+    const key = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    if (day === key) return label;
+    now.setDate(now.getDate() - 1);
+  }
+  return dBr(day);
+}
 const dayOf = ms => { if (!ms) return ''; const d = new Date(ms); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
 
 /* ---------- aggregation ---------- */
@@ -1398,13 +1468,13 @@ function renderTrio() {
 /* uma linha (lançamento) — clicar abre a edição */
 function rowHtml(it, o) {
   const rw = S.canWrite, tag = rw ? 'button' : 'div', inc = it.type === 'receita', sub = !!o.sub;
-  const parts = [recordChip('date', it.date ? dBr(it.date) : 'Sem data'), recordChip('cat', it.cat)];
+  const parts = [recordChip('date', o.history ? historyDateLabel(it.date) : (it.date ? dBr(it.date) : 'Sem data')), recordChip('cat', it.cat)];
   if (isPend(it)) parts.unshift(recordChip('status', 'Agendado'));
-  if (it.note && !sub) parts.push('<span class="record-note">' + esc(it.note) + '</span>');
+  if (it.note && !sub) parts.push('<span class="record-note" title="' + esc(it.note) + '">' + esc(it.note) + '</span>');
   return '<' + tag + ' class="row it record-card' + (inc ? ' inc' : ' expense') + (sub ? ' sub' : '') + (rw ? '' : ' ro') + '" style="--i:' + Math.min(o.i || 0, 7) + '"' + (rw ? ' type="button" data-act="edit" data-id="' + esc(it.id) + '"' : '') + '>'
     + recordIcon(it.cat)
     + '<span class="mid"><span class="row-t">' + esc(it.desc) + '</span><span class="row-s">' + parts.join(' ') + '</span></span>'
-    + '<span class="vals"><span class="row-v">' + sgn(it.cents, it.type) + '</span>' + (o.tot ? '<span class="row-p">' + pc(it.cents, o.tot) + '</span>' : '') + '</span>'
+    + '<span class="vals"><span class="row-v" style="--amount-chars:' + sgn(it.cents, it.type).length + '">' + sgn(it.cents, it.type) + '</span>' + (o.tot ? '<span class="row-p">' + pc(it.cents, o.tot) + '</span>' : '') + '</span>'
     + (canPay(it) ? '<span class="pay' + (it.paid ? ' on' : '') + '" role="checkbox" tabindex="0" aria-checked="' + !!it.paid + '"' + (rw ? ' data-act="paid" data-id="' + esc(it.id) + '"' : '') + ' aria-label="' + (inc ? 'Recebido' : 'Pago') + '" title="' + (inc ? 'Recebido' : 'Pago') + '"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' : '')
     + '</' + tag + '>';
 }
@@ -1413,16 +1483,13 @@ const isOpen = key => !!S.open[key];
 
 /* mesma categoria no mesmo tipo e período: um grupo que abre e fecha (acordeão) */
 function groupHtml(u, per, type, tot, idx) {
-  const inc = type === 'receita', n = u.items.length;
-  const ds = u.items.map(i => i.date).filter(Boolean).sort();
-  let when = '';
-  if (ds.length) { const a = ds[0], b = ds[ds.length - 1]; when = a === b ? dBr(a) : dBr(a) + ' – ' + dBr(b); } else when = 'Sem data';
+  const inc = type === 'receita';
   const key = per + '|' + type + '|' + u.key, open = isOpen(key), id = 'a' + (++gid);
   return '<div class="grp acc it' + (inc ? ' inc' : ' expense') + (open ? ' open' : '') + '" style="--i:' + Math.min(idx, 7) + '">'
     + '<button type="button" class="row grp-h record-card' + (inc ? ' inc' : ' expense') + '" data-act="toggle" data-g="' + esc(key) + '" aria-expanded="' + open + '" aria-controls="' + id + '">'
-    + recordIcon(u.cat, n)
-    + '<span class="mid"><span class="row-t">' + recordChip('cat', u.cat, 'record-group-cat') + '</span><span class="row-s">' + recordChip('date', when) + '<span class="record-note">' + n + ' itens</span></span></span>'
-    + '<span class="vals"><span class="row-v">' + sgn(u.total, type) + '</span><span class="row-p">' + pc(u.total, tot) + '</span></span>'
+    + recordIcon(u.cat)
+    + '<span class="mid"><span class="row-t">' + recordChip('cat', u.cat, 'record-group-cat') + '</span></span>'
+    + '<span class="vals"><span class="row-v" style="--amount-chars:' + sgn(u.total, type).length + '">' + sgn(u.total, type) + '</span><span class="row-p">' + pc(u.total, tot) + '</span></span>'
     + '<span class="chev" aria-hidden="true">' + ICON('i-chev') + '</span></button>'
     + '<div class="acc-b" id="' + id + '"><div class="acc-i">' + u.items.map((it, j) => rowHtml(it, { sub: true, i: j, tot: tot })).join('') + '</div></div></div>';
 }
@@ -1464,10 +1531,10 @@ function renderSecs() {
 function historyMatches(it, query) {
   const terms = fold(query).trim().split(/\s+/).filter(Boolean);
   const month = it.date ? +it.date.slice(5, 7) : 0;
-  const date = it.date ? [dBr(it.date), it.date, month >= 1 && month <= 12 ? dLabel(it.date) + ' ' + mLong(ymOf(it.date)) : ''].join(' ') : 'Sem data';
+  const date = it.date ? [historyDateLabel(it.date), dBr(it.date), it.date, month >= 1 && month <= 12 ? dLabel(it.date) + ' ' + mLong(ymOf(it.date)) : ''].join(' ') : 'Sem data';
   const type = it.type === 'receita' ? 'receita' : 'despesa';
   const text = fold([it.desc, it.cat, it.note, type, date, money(it.cents), num(it.cents), isPend(it) ? 'agendado' : 'confirmado'].join(' ')).replace(/\s+/g, ' ');
-  return terms.every(t => text.includes(t));
+  return terms.every(t => ['hoje', 'ontem', 'anteontem'].includes(t) ? fold(historyDateLabel(it.date)) === t : text.includes(t));
 }
 function historyCompare(a, b) {
   if (S.historySort === 'high') return b.cents - a.cents || cmp(a, b);

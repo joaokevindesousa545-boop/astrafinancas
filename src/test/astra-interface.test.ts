@@ -525,17 +525,21 @@ describe('Identidade visual dos cartões de lançamento', () => {
     expect(recent.querySelector('.record-ico')?.getAttribute('data-icon')).toBe('i-food');
     expect(recent.querySelector('.record-glyph linearGradient')).not.toBeNull();
     expect(recent.querySelector('.tile')).toBeNull();
-    expect(recent.querySelector('.record-date')?.textContent).toBe(`07/${month.slice(5)}/${month.slice(0, 4)}`);
+    expect(recent.querySelector('.record-date')?.textContent).toBe(({ 7: 'Hoje', 8: 'Ontem', 9: 'Anteontem' } as Record<number, string>)[current.getDate()] ?? `07/${month.slice(5)}/${month.slice(0, 4)}`);
     expect(recent.querySelector('.record-cat')?.textContent).toBe('Food');
     expect(recent.querySelector('.row-v')?.textContent).toContain('7,00');
     expect(doc.querySelector('#result-list [data-id="offering"] .record-ico')?.getAttribute('data-icon')).toBe('i-coin');
     doc.querySelector<HTMLButtonElement>('[data-act="sec"][data-k="despesa"]')?.click();
     const group = doc.querySelector<HTMLButtonElement>('#p-despesa .grp-h')!;
     expect(group.classList.contains('expense')).toBe(true);
+    expect(group.querySelector('.record-date, .stk-n, .record-note')).toBeNull();
+    expect(group.textContent).not.toContain('itens');
+    expect(group.getAttribute('aria-expanded')).toBe('false');
     group.click();
+    expect(group.getAttribute('aria-expanded')).toBe('true');
     const monthly = doc.querySelector('#p-despesa .row[data-id="food-a"]')!;
     expect(monthly.querySelector('.record-ico')?.getAttribute('data-icon')).toBe(recent.querySelector('.record-ico')?.getAttribute('data-icon'));
-    expect(monthly.querySelector('.record-date')?.textContent).toBe(recent.querySelector('.record-date')?.textContent);
+    expect(monthly.querySelector('.record-date')?.textContent).toBe(`07/${month.slice(5)}/${month.slice(0, 4)}`);
     expect(monthly.querySelector('.record-cat')?.textContent).toBe(recent.querySelector('.record-cat')?.textContent);
     expect(monthly.querySelector('.tile')).toBeNull();
     expect(monthly.querySelector('.record-note')).toBeNull();
@@ -556,5 +560,29 @@ describe('Identidade visual dos cartões de lançamento', () => {
     expect(html).not.toMatch(/\.row\.record-card\.inc\{[^}]*--record-red/);
     expect(html).toContain('.lst>.grp.open>.grp-h.record-card,.grp.open>.acc-b>.acc-i>.record-card{box-shadow:none!important}');
     expect(html).not.toContain('.lst>.grp.expense.open{box-shadow:');
+  });
+});
+
+describe('Datas recentes simplificadas', () => {
+  it('mostra Hoje, Ontem e Anteontem, mantendo a data completa a partir de três dias', async () => {
+    const days = [0, -1, -2, -3].map(offset => {
+      const date = new Date();
+      date.setDate(date.getDate() + offset);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    });
+    const stored = days.map((date, i) => ({ id: String(i), data: { type: 'receita', desc: 'Venda', cat: 'Vendas', cents: 100, date, paid: true } }));
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], stored);
+    await settled();
+    const doc = dom.window.document;
+    const labels = () => [...doc.querySelectorAll('#result-list .record-date')].map(el => el.textContent);
+    expect(labels()).toEqual(['Hoje', 'Ontem', 'Anteontem']);
+    doc.querySelector<HTMLButtonElement>('#history-btn')?.click();
+    expect(labels()).toEqual(['Hoje', 'Ontem', 'Anteontem', days[3]!.split('-').reverse().join('/')]);
+    const input = doc.querySelector<HTMLInputElement>('#q')!;
+    input.value = 'ontem';
+    input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    await new Promise(resolve => setTimeout(resolve, 160));
+    expect(labels()).toEqual(['Ontem']);
+    expect(errors).toEqual([]);
   });
 });
