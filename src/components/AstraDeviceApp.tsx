@@ -15,7 +15,7 @@ function addBackupControls(frame: HTMLIFrameElement, runtime: Runtime) {
   if (!doc || !list || doc.getElementById('device-backup')) return;
   const note = doc.createElement('p');
   note.className = 'pf-note';
-  note.textContent = 'Seus lançamentos ficam neste aparelho e têm uma cópia automática na sua conta. Ao reinstalar o app ou trocar de celular, eles voltam quando você entrar. As configurações da sua conta entram no arquivo de backup; imagem ou vídeo de fundo não entram.';
+  note.textContent = 'Seus lançamentos têm backup automático na conta. A cópia manual também inclui preferências, mas não o fundo.';
   const controls = doc.createElement('div');
   controls.className = 'pf-list';
   controls.id = 'device-backup';
@@ -26,9 +26,6 @@ function addBackupControls(frame: HTMLIFrameElement, runtime: Runtime) {
     runtime.reconcileIntro();
     frame.contentWindow?.dispatchEvent(new Event('astra-settings-restored'));
   };
-  const legacyNote = doc.createElement('p');
-  legacyNote.className = 'pf-note';
-  legacyNote.textContent = 'Configurações antigas do aparelho sem identificação de conta ficam preservadas, mas não são exibidas nem transferidas automaticamente. Se tiver uma cópia de segurança antiga da sua conta, você poderá escolher se deseja recuperar também suas preferências.';
   let pendingLegacy: Record<string, string> | null = null;
   const makeButton = (name: string, path: string) => {
     const button = doc.createElement('button');
@@ -96,7 +93,7 @@ function addBackupControls(frame: HTMLIFrameElement, runtime: Runtime) {
     } catch (error) { status.textContent = error instanceof Error ? error.message : 'Não foi possível restaurar a cópia.'; }
     finally { upload.disabled = false; input.value = ''; }
   };
-  list.append(controls, input, status, note, legacyNote);
+  list.append(controls, input, status, note);
 }
 
 export function AstraDeviceApp(props: { user: User; onSignOut: () => void }) {

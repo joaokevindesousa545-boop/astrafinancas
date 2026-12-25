@@ -74,6 +74,11 @@ describe('Entrada do Finanças Max: troca de conta e backup sem cruzar preferên
     const frame = view.container.querySelector('iframe')!;
     const doc = mountFrame(frame,'account-a');
     const buttons = [...doc.querySelectorAll<HTMLButtonElement>('#device-backup button')];
+    expect(doc.querySelector('#pf-backup')?.textContent).toContain('Seus lançamentos têm backup automático na conta. A cópia manual também inclui preferências, mas não o fundo.');
+    expect(doc.querySelector('#pf-backup')?.textContent).not.toContain('Configurações antigas do aparelho sem identificação');
+    expect(doc.querySelector<HTMLButtonElement>('#device-backup button:last-child')?.hidden).toBe(true);
+    expect(doc.querySelector<HTMLElement>('#device-backup .pf-note')?.hidden).toBe(true);
+
     const download = buttons.find(b=>b.textContent==='Salvar cópia de segurança')!;
     fireEvent.click(download);
     await waitFor(() => expect(a.store.backup).toHaveBeenCalledWith({'astra-hide-saldo':'1'}));

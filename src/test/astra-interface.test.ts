@@ -936,3 +936,67 @@ describe('Cartões compactos e apresentação sem repetição', () => {
     expect(returned.errors).toEqual([]);
   });
 });
+
+describe('Gráfico Geral de todo o histórico confirmado', () => {
+  it('compara receitas, despesas e saldo de todos os períodos, sem depender do seletor mensal', async () => {
+    const stored = [
+      { id: 'old-income', data: { type: 'receita', date: '2020-01-01', paid: false, cents: 10000 } },
+      { id: 'income', data: { type: 'receita', date: currentDay(), paid: true, cents: 50000 } },
+      { id: 'future-paid', data: { type: 'receita', date: nextDate(2), paid: true, cents: 21000 } },
+      { id: 'future-pending-income', data: { type: 'receita', date: nextDate(2), paid: false, cents: 999999 } },
+      { id: 'old-expense', data: { type: 'despesa', date: '2020-02-01', paid: false, cents: 23100 } },
+      { id: 'undated', data: { type: 'despesa', date: '', paid: false, cents: 10000 } },
+      { id: 'future-paid-expense', data: { type: 'despesa', date: nextDate(2), paid: true, cents: 52000 } },
+      { id: 'future-pending-expense', data: { type: 'despesa', date: nextDate(2), paid: false, cents: 999999 } }
+    ];
+    const writes: Array<Record<string, unknown>> = [], sets: Array<{ id: string, data: Record<string, unknown> }> = [], deletes:string[] = [];
+    const { dom, errors } = openAstra({'astra-onboarded':'1'},true,Date.now(),writes,stored,sets,deletes);
+    await settled();
+    const doc = dom.window.document, chart = doc.querySelector<HTMLElement>('#overallchart')!;
+    const click = (selector:string) => doc.querySelector<HTMLButtonElement>(selector)!.click();
+    const values = () => [...chart.querySelectorAll('.overall-label strong')].map(e => e.textContent?.replaceAll('\u00a0',' '));
+    expect(chart.hidden).toBe(true);
+    click('[data-k="overall"]');
+    expect(chart.hidden).toBe(false);
+    expect(doc.querySelector('[data-k="overall"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(doc.querySelector<HTMLElement>('#mchart')?.hidden).toBe(true);
+    expect(doc.querySelector<HTMLElement>('#categorychart')?.hidden).toBe(true);
+    expect(values()).toEqual(['R$ 810,00','R$ 851,00','− R$ 41,00']);
+    expect(chart.textContent).toContain('6 lançamentos confirmados');
+    expect(chart.querySelector('.overall-row.balance')?.classList.contains('negative')).toBe(true);
+    expect(chart.querySelector<HTMLElement>('.overall-row.exp .overall-fill')?.style.getPropertyValue('--overall-width')).toBe('100%');
+    click('[data-act="next"]');
+    expect(values()).toEqual(['R$ 810,00','R$ 851,00','− R$ 41,00']);
+    click('[data-k="category"]'); expect(chart.hidden).toBe(true);
+    expect(doc.querySelector<HTMLElement>('#categorychart')?.hidden).toBe(false);
+    click('[data-k="monthly"]'); expect(doc.querySelector<HTMLElement>('#mchart')?.hidden).toBe(false);
+    click('[data-k="overall"]'); expect(values()).toEqual(['R$ 810,00','R$ 851,00','− R$ 41,00']);
+    expect(writes).toEqual([]); expect(sets).toEqual([]); expect(deletes).toEqual([]); expect(errors).toEqual([]);
+  });
+
+  it.each([{stored:[]},{stored:[{ id:'pending',data:{type:'receita',date:nextDate(2),paid:false,cents:100}}]}])('mostra zeros e não prevê valores pendentes', async ({stored}) => {
+    const {dom,errors}=openAstra({'astra-onboarded':'1'},true,Date.now(),[],stored);
+    await settled();
+    dom.window.document.querySelector<HTMLButtonElement>('[data-k="overall"]')!.click();
+    const chart=dom.window.document.querySelector('#overallchart')!;
+    expect([...chart.querySelectorAll('.overall-label strong')].map(e=>e.textContent?.replaceAll('\u00a0',' '))).toEqual(['R$ 0,00','R$ 0,00','R$ 0,00']);
+    expect(chart.textContent).toContain('Nenhum lançamento confirmado');
+    expect([...chart.querySelectorAll<HTMLElement>('.overall-fill')].map(e=>e.style.getPropertyValue('--overall-width'))).toEqual(['0%','0%','0%']);
+    expect(errors).toEqual([]);
+  });
+
+  it('soma centavos de valores históricos grandes sem perder precisão nem abreviar', async () => {
+    const date = currentDay();
+    const stored = [
+      {id:'a',data:{type:'receita',date,paid:true,cents:9007199254740991}},
+      {id:'b',data:{type:'receita',date,paid:true,cents:2}},
+      {id:'c',data:{type:'despesa',date,paid:true,cents:1}}
+    ];
+    const {dom,errors}=openAstra({'astra-onboarded':'1'},true,Date.now(),[],stored);
+    await settled();
+    dom.window.document.querySelector<HTMLButtonElement>('[data-k="overall"]')!.click();
+    const chart=dom.window.document.querySelector('#overallchart')!;
+    expect([...chart.querySelectorAll('.overall-label strong')].map(e=>e.textContent?.replaceAll('\u00a0',' '))).toEqual(['R$ 90.071.992.547.409,93','R$ 0,01','R$ 90.071.992.547.409,92']);
+    expect(chart.innerHTML).not.toContain('NaN'); expect(chart.innerHTML).not.toContain('Infinity'); expect(errors).toEqual([]);
+  });
+});

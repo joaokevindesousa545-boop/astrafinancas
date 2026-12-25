@@ -838,13 +838,32 @@ html.solid .history-more[aria-expanded="true"]{background:#000}
 html.solid #prof .pf-row{background:#000!important}
 @media(max-width:360px){#prof{--pf-row-height:72px}#prof .adm{padding-inline:12px}#prof .pf-row{gap:8px;padding-inline:10px}#prof .pf-row .pf-ic{width:26px}#prof .pf-row .pf-ic .i{width:23px;height:23px}}
 
-/* Dois gráficos, um mês selecionado; os valores da rosca seguem os cartões confirmados. */
+/* Três gráficos: mensal, categoria do mês, e o histórico completo confirmado. */
 .chart-switch{display:flex;align-items:center;justify-content:center;gap:2px;width:max-content;margin:-4px auto 10px;padding:2px;border-radius:999px;background:var(--g-bar);box-shadow:inset 0 1px 0 var(--rim-1),inset 0 0 0 1px var(--rim-2),var(--shadow);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
 .chart-switch button{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:999px;background:none;color:var(--text-3);padding:0;cursor:pointer;transition:background .18s,color .18s,scale .18s}
 .chart-switch button .i{width:22px;height:22px;stroke-width:2}
 .chart-switch button[aria-pressed="true"]{color:#fff;background:var(--acc-btn,var(--btn));box-shadow:inset 0 1px 0 var(--rim-1),0 4px 11px -5px var(--blue-txt)}
 .chart-switch button:active{scale:.94}
-#categorychart{min-width:0;padding:0 0 8px}
+#categorychart,#overallchart{min-width:0;padding:0 0 8px}
+.overall-head{margin:0 0 16px;display:grid;gap:4px}
+.overall-head h3{margin:0;font:800 17px/1.2 var(--font-d);color:var(--text)}
+.overall-head p{margin:0;font:600 12px/1.35 var(--font);color:var(--text-3)}
+.overall-list{display:grid;gap:16px;margin:0;padding:0;list-style:none}
+.overall-row{display:grid;gap:7px;min-width:0;--overall-fill:var(--blue-txt);--overall-color:var(--text)}
+.overall-row.inc{--overall-fill:var(--pos-fill);--overall-color:var(--pos)}
+.overall-row.exp{--overall-fill:var(--record-red);--overall-color:var(--record-red)}
+.overall-row.balance{padding-top:12px;border-top:1px solid var(--hair)}
+.overall-row.balance.negative{--overall-fill:var(--record-red);--overall-color:var(--record-red)}
+.overall-label{display:flex;align-items:flex-start;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;min-width:0}
+.overall-label span{color:var(--text);font:700 13px/1.3 var(--font);min-width:0;display:flex;align-items:center;gap:6px}
+.overall-label strong{margin-left:auto;text-align:right;font:800 clamp(14px,4.5vw,20px)/1.25 var(--font-d);color:var(--overall-color);font-variant-numeric:tabular-nums;max-width:100%;min-width:0;overflow-wrap:anywhere}
+.overall-key{display:inline-block;width:9px;height:9px;flex:none;border-radius:4px;background:var(--overall-fill)}
+.overall-track{height:12px;border-radius:999px;background:var(--g2);box-shadow:inset 0 0 0 1px var(--rim-2);overflow:hidden}
+.overall-fill{display:block;height:100%;width:var(--overall-width);border-radius:inherit;background:var(--overall-fill);box-shadow:inset 0 1px 0 var(--rim-1),0 0 9px color-mix(in srgb,var(--overall-fill) 25%,transparent)}
+.overall-row.balance .overall-track{height:9px}
+.overall-summary{font:600 12px/1.35 var(--font);color:var(--text-3);margin:12px 0 0}
+html.solid .overall-track{background:var(--g-solid);box-shadow:inset 0 0 0 1px var(--rim-2)}
+
 .cat-chart-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .cat-chart-heading{font:750 14px/1.2 var(--font-d);margin:0;color:var(--text);display:grid;gap:3px}
 .cat-chart-heading small{font:600 11px/1.2 var(--font);color:var(--text-3)}
@@ -1004,10 +1023,12 @@ html.solid #prof .pf-data{background:#000}
       <div class="chart-switch" id="chart-switch" role="group" aria-label="Tipo de gráfico">
         <button type="button" data-act="chartmode" data-k="monthly" aria-pressed="true" aria-label="Gráfico mensal" title="Gráfico mensal"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16M6 15V9m6 6V4m6 11v-7"/></svg></button>
         <button type="button" data-act="chartmode" data-k="category" aria-pressed="false" aria-label="Gráfico por categoria" title="Gráfico por categoria"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/></svg></button>
+        <button type="button" data-act="chartmode" data-k="overall" aria-pressed="false" aria-label="Geral" title="Geral"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v14m0-12h15m-15 5h10m-10 5h5"/></svg></button>
       </div>
       <section class="card">
         <div id="mchart" role="group" aria-label="Receitas e despesas por mês"></div>
         <div id="categorychart" role="group" aria-label="Distribuição por categoria" hidden></div>
+        <div id="overallchart" role="group" aria-label="Gráfico geral de todos os períodos" hidden></div>
         <div class="cfoot" id="cfoot"></div>
       </section>
       <div class="trio" id="trio" role="group" aria-label="Resumo do mês"></div>
@@ -1516,13 +1537,48 @@ function fitCategoryTotal() {
   let size = parseFloat(getComputedStyle(el).fontSize), guard = 0;
   while (el.scrollWidth > el.parentNode.clientWidth && size > 8 && guard++ < 24) { size -= .5; el.style.fontSize = size + 'px'; }
 }
+/* O gráfico Geral soma centavos inteiros de todos os períodos, sem limite de meses.
+ * Usa exatamente a regra de confirmação dos cartões, incluindo itens sem data. */
+function renderOverallChart() {
+  const box = $('#overallchart');
+  if (!S.ready) { box.innerHTML = '<div class="sk" style="height:206px"></div>'; return; }
+  let inc = 0n, exp = 0n, count = 0;
+  S.items.forEach(it => {
+    if (isPend(it)) return;
+    const cents = BigInt(it.cents);
+    if (it.type === 'receita') inc += cents; else exp += cents;
+    count++;
+  });
+  const balance = inc - exp, magnitude = value => value < 0n ? -value : value;
+  const max = inc > exp ? inc : exp;
+  const overallMoney = value => {
+    const cents = magnitude(value);
+    return (value < 0n ? '−' + NB : '') + 'R$' + NB + group3(String(cents / 100n)) + ',' + String(cents % 100n).padStart(2,'0');
+  };
+  const rows = [
+    { cls:'inc', label:'Receitas', value:inc },
+    { cls:'exp', label:'Despesas', value:exp },
+    { cls:'balance' + (balance < 0n ? ' negative' : ''), label:'Saldo acumulado', value:balance }
+  ];
+  const rowHtml = r => {
+    // A comparação divide magnitudes inteiras antes de converter para CSS;
+    // nem valores históricos muito grandes geram Infinity ou porcentagens inválidas.
+    const width = max ? Number(magnitude(r.value) * 10000n / max) / 100 : 0;
+    return '<li class="overall-row ' + r.cls + '"><div class="overall-label"><span><i class="overall-key" aria-hidden="true"></i>' + r.label + '</span><strong>' + overallMoney(r.value) + '</strong></div><div class="overall-track" aria-hidden="true"><i class="overall-fill" style="--overall-width:' + width + '%"></i></div></li>';
+  };
+  box.innerHTML = '<div class="overall-head"><h3>Geral</h3><p>Todos os períodos · apenas confirmados</p></div><ul class="overall-list" aria-label="Receitas, despesas e saldo acumulado">' + rows.map(rowHtml).join('') + '</ul>' +
+    '<p class="overall-summary">' + (count ? count + (count === 1 ? ' lançamento confirmado' : ' lançamentos confirmados') : 'Nenhum lançamento confirmado') + (balance < 0n ? ' · saldo negativo' : '') + '</p>';
+}
+
 /* gráfico de receitas (verde) e despesas (azul) mês a mês */
 function renderChart(T) {
-  const box = $('#mchart'), foot = $('#cfoot'), categoryBox = $('#categorychart'), category = S.chartMode === 'category', animate = S.chartMotion;
+  const box = $('#mchart'), foot = $('#cfoot'), categoryBox = $('#categorychart'), overallBox = $('#overallchart'), category = S.chartMode === 'category', overall = S.chartMode === 'overall', animate = S.chartMotion;
   S.chartMotion = false;
   foot.innerHTML = '';
-  box.hidden = category; categoryBox.hidden = !category;
+  box.hidden = category || overall; categoryBox.hidden = !category; overallBox.hidden = !overall;
   $('#chart-switch').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === S.chartMode)));
+  if (overall) { renderOverallChart(); overallBox.classList.toggle('chart-enter', animate); return; }
+  overallBox.classList.remove('chart-enter');
   if (category) { renderCategoryChart(); categoryBox.classList.toggle('chart-enter', animate); return; }
   categoryBox.classList.remove('chart-enter');
   if (!S.ready) { box.className = ''; box.innerHTML = '<div class="sk" style="height:206px"></div>'; S.series = []; return; }
@@ -2383,7 +2439,7 @@ document.addEventListener('click', async e => {
     const { id, ...d } = it;
     try { await COL.doc(it.id).set(d); } catch (ex) { it.paid = !it.paid; render(); toast('Não foi possível salvar. Tente de novo.'); }
   }
-  else if (a === 'chartmode' && ['monthly','category'].includes(t.dataset.k)) {
+  else if (a === 'chartmode' && ['monthly','category','overall'].includes(t.dataset.k)) {
     if (S.chartMode !== t.dataset.k) { S.chartMode = t.dataset.k; S.chartMotion = true; render(); }
   }
   else if (a === 'charttype' && ['receita','despesa'].includes(t.dataset.t)) {
