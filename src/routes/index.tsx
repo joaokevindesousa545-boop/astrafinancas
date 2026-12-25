@@ -41,35 +41,41 @@ function Index() {
 }
 
 function SalesEntry({ onBuy, onLogin }: { onBuy: () => void; onLogin: () => void }) {
-  return <main className="astra-bg sales-page min-h-dvh px-5 py-6 sm:py-10">
-    <div className="mx-auto w-full max-w-5xl">
-      <header className="mb-10 flex items-center justify-between gap-4">
-        <span className="text-lg font-bold tracking-tight">Finanças Max</span>
-        <Button className="access-button px-5" onClick={onLogin}>Já tenho conta</Button>
+  return <main className="astra-bg sales-page">
+    <div className="sales-shell">
+      <header className="sales-header">
+        <div className="sales-brand">
+          <img src="/astrafinancas-icon-192.png" alt="" width={38} height={38} />
+          <span>Finanças Max</span>
+        </div>
+        <Button type="button" className="sales-login" onClick={onLogin}>Já tenho conta</Button>
       </header>
       <div className="sales-grid">
-        <section className="min-w-0">
-          <p className="mb-4 text-sm font-semibold text-primary">PARA QUEM CUIDA DO PRÓPRIO NEGÓCIO</p>
-          <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-6xl">O dinheiro da sua empresa, <span className="text-primary">mais claro.</span></h1>
-          <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted-foreground">Veja o que entrou, o que saiu e o saldo. Organize suas finanças sem se perder em planilhas.</p>
-          <Button className="access-button access-primary mt-6 min-h-12 px-6" onClick={onBuy}>Comprar acesso vitalício <ArrowRight aria-hidden="true" /></Button>
-          <p className="mt-2 text-sm font-semibold text-primary">R$ 19,90 no Pix · sem mensalidade</p>
-          <ul className="my-7 space-y-5">
+        <section className="sales-intro">
+          <p className="sales-eyebrow"><span aria-hidden="true" />Para quem cuida do próprio negócio</p>
+          <h1>O dinheiro da sua empresa, <span>mais claro.</span></h1>
+          <p className="sales-lead">Veja o que entrou, o que saiu e o saldo. Organize suas finanças sem se perder em planilhas.</p>
+          <div className="sales-action">
+            <Button type="button" className="sales-cta" onClick={onBuy}>Comprar acesso vitalício <ArrowRight aria-hidden="true" /></Button>
+            <p className="sales-pix"><strong>R$ 19,90 no Pix</strong><span aria-hidden="true">·</span> sem mensalidade</p>
+          </div>
+          <ul className="sales-benefits">
             <li className="sales-benefit"><ChartNoAxesCombined aria-hidden="true" /><div><strong>Entenda seu mês</strong><p>Receitas, despesas e saldo em um gráfico simples.</p></div></li>
             <li className="sales-benefit"><Layers aria-hidden="true" /><div><strong>Saiba de onde vem cada valor</strong><p>Separe lançamentos por categorias e subcategorias.</p></div></li>
             <li className="sales-benefit"><Wallet aria-hidden="true" /><div><strong>Planeje os próximos meses</strong><p>Registre lançamentos futuros e acompanhe sua previsão.</p></div></li>
           </ul>
         </section>
-        <section className="access-glass sales-offer p-7 sm:p-9" aria-label="Oferta de acesso vitalício">
-          <p className="text-sm font-semibold text-primary">UM PAGAMENTO. SEM MENSALIDADE.</p>
-          <h2 className="mt-4 text-2xl font-bold">Seu acesso vitalício</h2>
-          <p className="my-5 text-5xl font-bold tracking-tight">R$ 19,90</p>
-          <p className="text-muted-foreground">Organize suas finanças no celular ou no computador, direto pelo navegador.</p>
-          <Button className="access-button access-primary mt-7 h-auto min-h-14 w-full whitespace-normal px-4 py-3" onClick={onBuy}>Quero meu acesso por R$ 19,90 <ArrowRight aria-hidden="true" /></Button>
-          <p className="mt-4 text-center text-sm leading-relaxed text-muted-foreground">Crie sua conta e pague com Pix.<br />Acesso liberado após a confirmação do pagamento.</p>
+        <section className="sales-offer" aria-label="Oferta de acesso vitalício">
+          <div className="sales-offer-emblem" aria-hidden="true"><img src="/astrafinancas-icon-192.png" alt="" width={84} height={84} /></div>
+          <p className="sales-offer-kicker">Um pagamento. Sem mensalidade.</p>
+          <h2>Seu acesso vitalício</h2>
+          <p className="sales-price">R$ 19,90</p>
+          <p className="sales-offer-copy">Organize suas finanças no celular ou no computador, direto pelo navegador.</p>
+          <Button type="button" className="sales-cta sales-offer-cta" onClick={onBuy}>Quero meu acesso por R$ 19,90 <ArrowRight aria-hidden="true" /></Button>
+          <p className="sales-offer-foot">Crie sua conta e pague com Pix.<br />Acesso liberado após a confirmação do pagamento.</p>
         </section>
       </div>
-      <footer className="mt-9 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center text-sm text-muted-foreground"><span>Finanças Max · Finanças da sua empresa</span><Link to="/privacidade" className="text-primary">Privacidade</Link><Link to="/suporte" className="text-primary">Suporte</Link><CookieSettingsLink className="text-primary" /></footer>
+      <footer className="sales-footer"><span>Finanças Max · Finanças da sua empresa</span><Link to="/privacidade">Privacidade</Link><Link to="/suporte">Suporte</Link><CookieSettingsLink /></footer>
     </div>
   </main>;
 }
