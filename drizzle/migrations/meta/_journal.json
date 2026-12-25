@@ -43,6 +43,13 @@
       "when": 1797965089327,
       "tag": "0005_add_launch_support_and_ad_measurement",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798205568592,
+      "tag": "0006_harden_docs_isolation_and_roles",
+      "breakpoints": true
     }
   ]
 }

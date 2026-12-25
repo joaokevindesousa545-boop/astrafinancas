@@ -200,6 +200,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      docs_namespace: {
+        Args: { _owner: string; _parent: string; _path: string }
+        Returns: string
+      }
       has_finance_access: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {

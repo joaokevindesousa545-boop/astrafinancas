@@ -63,3 +63,5 @@ edited screen must follow it:
 - Keep the onboarding start timestamp in device settings and backups, and never renew it on profile visits — the presentation shortcut expires consistently across reopening and restoration.
 
 - Keep the three summary cards side by side; shrink an amount only as much as needed to keep the full value inside its card, never abbreviating it.
+
+- Cloud docs rows are valid only as contas/{uid}, data/users/{uid}/ledger or data/users/{uid}/ledger/items/{id} (public.docs_namespace), and path/parent/owner are immutable after insert; new signups never receive admin — a forged path or a first signup must not reach another account's data.
