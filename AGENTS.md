@@ -65,3 +65,5 @@ edited screen must follow it:
 - Keep the three summary cards side by side; shrink an amount only as much as needed to keep the full value inside its card, never abbreviating it.
 
 - Cloud docs rows are valid only as contas/{uid}, data/users/{uid}/ledger or data/users/{uid}/ledger/items/{id} (public.docs_namespace), and path/parent/owner are immutable after insert; new signups never receive admin — a forged path or a first signup must not reach another account's data.
+
+- has_role answers only for the caller's own id or an explicit service_role token, and checkout/verify limits use the server-only consume_request_limit counter (account id, action, count, expiry) alongside the in-memory throttle, failing open — a tokenless call must never count as the service, and a counter outage must never block a legitimate payment.

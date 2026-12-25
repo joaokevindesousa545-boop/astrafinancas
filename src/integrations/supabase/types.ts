@@ -151,6 +151,28 @@ export type Database = {
         }
         Relationships: []
       }
+      request_limits: {
+        Row: {
+          action: string
+          count: number
+          expires_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          count: number
+          expires_at: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          count?: number
+          expires_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       support_messages: {
         Row: {
           created_at: string
@@ -200,6 +222,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      consume_request_limit: {
+        Args: {
+          _action: string
+          _limit: number
+          _user_id: string
+          _window_seconds: number
+        }
+        Returns: boolean
+      }
       docs_namespace: {
         Args: { _owner: string; _parent: string; _path: string }
         Returns: string

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Database } from '@/integrations/supabase/types';
 import { getRequest } from '@tanstack/react-start/server';
 import { createRequestThrottle } from '@/lib/request-throttle.server';
+import { allowAccountRequest } from '@/lib/request-limit.server';
 import { assertFinanceUserIdsBound, FINANCE_USERS_LIMIT } from '@/lib/server-input.server';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { createStripeClient, getStripeErrorMessage } from '@/lib/stripe.server';
@@ -115,7 +116,7 @@ export const createFinanceCheckout = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     try {
       if (data.environment !== deployedEnvironment()) return { error: 'Ambiente de pagamento indisponível nesta versão.' };
-      if (!allowPaymentRequest(`checkout:${context.userId}`, 10, 5 * 60_000)) return { error: 'Muitas tentativas. Aguarde alguns minutos antes de abrir outro pagamento.' };
+      if (!allowPaymentRequest(`checkout:${context.userId}`, 10, 5 * 60_000) || !(await allowAccountRequest(context.userId, 'checkout', 10, 5 * 60))) return { error: 'Muitas tentativas. Aguarde alguns minutos antes de abrir outro pagamento.' };
       const stripe = createStripeClient(data.environment);
       const prices = await stripe.prices.list({ lookup_keys: [ACCESS_PLAN.priceId], active: true, limit: 1 });
       const price = prices.data[0];
@@ -152,7 +153,7 @@ export const verifyFinancePayment = createServerFn({ method: 'POST' })
   .handler(async ({ data, context }) => {
     try {
       if (data.environment !== deployedEnvironment()) return { error: 'Ambiente de pagamento indisponível nesta versão.' };
-      if (!allowPaymentRequest(`verify:${context.userId}`, 30, 60_000)) return { error: 'Muitas verificações. Aguarde um minuto e atualize.' };
+      if (!allowPaymentRequest(`verify:${context.userId}`, 30, 60_000) || !(await allowAccountRequest(context.userId, 'verify', 30, 60))) return { error: 'Muitas verificações. Aguarde um minuto e atualize.' };
       const stripe = createStripeClient(data.environment);
       const session = await stripe.checkout.sessions.retrieve(data.sessionId);
       if (!financeCheckoutMatches(session, data.environment, context.userId)) return { error: 'Pagamento inválido para esta conta ou acesso.' };
