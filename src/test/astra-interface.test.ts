@@ -506,3 +506,52 @@ describe('Histórico completo de lançamentos', () => {
     expect(doc.querySelector('#result-list')?.textContent).toContain('Nenhum lançamento');
   });
 });
+
+describe('Identidade visual dos cartões de lançamento', () => {
+  it('usa o mesmo símbolo sem moldura, etiquetas e contorno sem alterar os valores', async () => {
+    const current = new Date();
+    const month = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, '0')}`;
+    const data = [
+      { id: 'food-a', data: { type: 'despesa', desc: 'Padaria', cat: 'Food', note: 'Exemplo', cents: 700, date: `${month}-07`, paid: true, createdAt: 1 } },
+      { id: 'food-b', data: { type: 'despesa', desc: 'Mercado', cat: 'Food', cents: 2000, date: `${month}-05`, paid: true, createdAt: 2 } },
+      { id: 'offering', data: { type: 'despesa', desc: 'Oferta', cat: 'Oferta', cents: 5000, date: `${month}-06`, paid: true, createdAt: 3 } },
+      { id: 'income', data: { type: 'receita', desc: 'Venda', cat: 'Serviços', cents: 100000, date: `${month}-04`, paid: true, createdAt: 4 } },
+    ];
+    const { dom, errors } = openAstra({ 'astra-onboarded': '1' }, true, Date.now(), [], data);
+    await settled();
+    const doc = dom.window.document;
+    const recent = doc.querySelector('#result-list .row[data-id="food-a"]')!;
+    expect(recent.classList.contains('expense')).toBe(true);
+    expect(recent.querySelector('.record-ico')?.getAttribute('data-icon')).toBe('i-food');
+    expect(recent.querySelector('.record-glyph linearGradient')).not.toBeNull();
+    expect(recent.querySelector('.tile')).toBeNull();
+    expect(recent.querySelector('.record-date')?.textContent).toBe(`07/${month.slice(5)}/${month.slice(0, 4)}`);
+    expect(recent.querySelector('.record-cat')?.textContent).toBe('Food');
+    expect(recent.querySelector('.row-v')?.textContent).toContain('7,00');
+    expect(doc.querySelector('#result-list [data-id="offering"] .record-ico')?.getAttribute('data-icon')).toBe('i-coin');
+    doc.querySelector<HTMLButtonElement>('[data-act="sec"][data-k="despesa"]')?.click();
+    const group = doc.querySelector<HTMLButtonElement>('#p-despesa .grp-h')!;
+    expect(group.classList.contains('expense')).toBe(true);
+    group.click();
+    const monthly = doc.querySelector('#p-despesa .row[data-id="food-a"]')!;
+    expect(monthly.querySelector('.record-ico')?.getAttribute('data-icon')).toBe(recent.querySelector('.record-ico')?.getAttribute('data-icon'));
+    expect(monthly.querySelector('.record-date')?.textContent).toBe(recent.querySelector('.record-date')?.textContent);
+    expect(monthly.querySelector('.record-cat')?.textContent).toBe(recent.querySelector('.record-cat')?.textContent);
+    expect(monthly.querySelector('.tile')).toBeNull();
+    expect(monthly.querySelector('.row-v')?.textContent).toBe(recent.querySelector('.row-v')?.textContent);
+    doc.querySelector<HTMLButtonElement>('#history-btn')?.click();
+    const income = doc.querySelector('#result-list .row[data-id="income"]')!;
+    expect(income.classList.contains('expense')).toBe(false);
+    expect(income.classList.contains('inc')).toBe(true);
+    expect(income.querySelector('.record-cat')?.textContent).toBe('Serviços');
+    expect(income.querySelector('.record-glyph')).not.toBeNull();
+    expect(doc.querySelectorAll('.record-glyph linearGradient').length).toBe(new Set(Array.from(doc.querySelectorAll('.record-glyph linearGradient')).map(g => g.id)).size);
+    expect(errors).toEqual([]);
+  });
+
+  it('mantém o fundo transparente no símbolo e o contorno vermelho apenas em despesas', () => {
+    expect(html).toMatch(/\.record-ico\{[^}]*background:none!important/);
+    expect(html).toMatch(/\.row\.record-card\.expense\{[^}]*--record-red/);
+    expect(html).not.toMatch(/\.row\.record-card\.inc\{[^}]*--record-red/);
+  });
+});

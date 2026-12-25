@@ -700,6 +700,29 @@ html.solid .cat-ed[aria-pressed="true"],html.solid .catd-ok{background:var(--acc
 @keyframes fabRing{0%{transform:scale(.9);opacity:.9}70%,100%{transform:scale(1.38);opacity:0}}
 @media (prefers-reduced-motion:reduce){.fab,.fab::before{animation:none}}
 @media (max-width:360px){.grp-h{grid-template-columns:minmax(0,1fr) auto!important}}
+
+/* Cartões de lançamento: a mesma linguagem visual no histórico, categorias e subcategorias. */
+:root{--record-red:#D92F42;--record-red-soft:rgba(217,47,66,.22)}
+:root[data-theme="dark"],html.solid{--record-red:#FF5268;--record-red-soft:rgba(255,82,104,.24)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--record-red:#FF5268;--record-red-soft:rgba(255,82,104,.24)}}
+.rows.history-list{display:flex;flex-direction:column;gap:10px;background:transparent!important;box-shadow:none!important;overflow:visible!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.rows.history-list::after{display:none}
+.history-list>.record-card{border:0!important;border-radius:22px;background:radial-gradient(130% 80% at 0% 0%,var(--sheen),transparent 55%),color-mix(in srgb,var(--g-solid) 62%,transparent);box-shadow:inset 0 0 0 1px var(--rim-2),0 12px 22px -16px rgba(14,40,90,.45);-webkit-backdrop-filter:blur(34px) saturate(1.9);backdrop-filter:blur(34px) saturate(1.9)}
+html.solid .rows.history-list{background:none!important}html.solid .history-list>.record-card{background:#000!important}
+.row.record-card{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr) auto!important;align-items:center;min-height:78px;gap:8px;padding:11px 12px;text-align:left;border-radius:22px}
+.row.record-card:has(>.pay){display:grid;grid-template-columns:36px minmax(0,1fr) auto 26px!important}.row.record-card>.pay{margin-left:0}.row.record-card>.mid{min-width:0;gap:5px}.row.record-card>.vals{min-width:0}.row.record-card.sub{padding-left:12px!important;border-radius:18px}
+.record-ico{position:relative;display:inline-grid;place-items:center;width:36px;height:36px;flex:none;background:none!important;border:none!important;box-shadow:none!important;border-radius:0!important;overflow:visible}
+.record-glyph{width:34px;height:34px;overflow:visible;filter:drop-shadow(0 2px 5px color-mix(in srgb,var(--glyph-color) 50%,transparent));pointer-events:none}
+.record-ico .stk-n{top:-4px;left:-4px;z-index:1}
+.row.record-card .row-s{display:flex;flex-wrap:wrap;align-items:center;gap:4px;overflow:visible;-webkit-line-clamp:unset;line-height:1.25}
+.record-chip{display:inline-flex;align-items:center;max-width:100%;min-width:0;border-radius:999px;padding:3px 7px;font:600 11px/1.15 var(--font);border:1px solid var(--hair);background:var(--nt1);color:var(--text-2);white-space:nowrap;box-shadow:inset 0 1px 0 var(--rim-2)}
+.record-chip.record-date{font-variant-numeric:tabular-nums}.record-chip.record-cat{background:var(--tile);color:var(--blue-txt);overflow:hidden;text-overflow:ellipsis;display:inline-block}
+.record-chip.record-status{background:var(--gold-soft);color:var(--gold-txt);border-color:transparent}.grp-h .record-date{white-space:normal}.record-chip.record-group-cat{font-size:13.5px;padding:4px 9px;vertical-align:middle}
+.record-note{max-width:100%;flex-basis:100%;font-size:11.5px;color:var(--text-3);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* O contorno vermelho é apenas visual; não muda os valores, estado de pagamento ou totais. */
+.row.record-card.expense{box-shadow:inset 0 0 0 1.2px var(--record-red),0 3px 12px -5px var(--record-red-soft)!important}
+.lst>.grp.expense.open{box-shadow:inset 0 0 0 1px var(--record-red),0 0 12px var(--record-red-soft),inset 0 0 12px var(--record-red-soft)}
+@media(max-width:380px){.row.record-card{grid-template-columns:30px minmax(0,1fr) auto!important;gap:6px;padding:10px 9px}.row.record-card:has(>.pay){grid-template-columns:30px minmax(0,1fr) auto 24px!important}.row.record-card>.pay{width:24px;height:24px}.record-ico{width:30px;height:32px}.record-glyph{width:30px;height:30px}.row.record-card .row-v{font-size:13.5px}.record-chip{font-size:10.5px;padding-inline:5px}}
 </style>
 <script>try{if(localStorage.getItem('astra-transparent')!=='1')document.documentElement.classList.add('solid')}catch(e){}</script>
 <div id="bg" aria-hidden="true">
@@ -999,13 +1022,49 @@ const addMonths = (ym, k) => {
   y += Math.floor((m - 1) / 12); m = (((m - 1) % 12) + 12) % 12 + 1;
   return y + '-' + pad(m);
 };
-const ICONS = [['alug', 'i-home'], ['casa', 'i-home'], ['morad', 'i-home'], ['condom', 'i-home'], ['mercad', 'i-cart'], ['compra', 'i-cart'], ['carro', 'i-car'], ['uber', 'i-car'], ['transp', 'i-car'], ['combust', 'i-fuel'], ['gasol', 'i-fuel'], ['comida', 'i-food'], ['aliment', 'i-food'], ['restaur', 'i-food'], ['lanche', 'i-food'], ['saude', 'i-heart'], ['farm', 'i-heart'], ['medic', 'i-heart'], ['luz', 'i-bolt'], ['energ', 'i-bolt'], ['internet', 'i-wifi'], ['agua', 'i-drop'], ['presente', 'i-gift'], ['salar', 'i-coin'], ['renda', 'i-coin'], ['venda', 'i-coin'], ['viag', 'i-plane'], ['roupa', 'i-shirt'], ['pet', 'i-paw'], ['lazer', 'i-star'], ['celular', 'i-phone'], ['telefon', 'i-phone'], ['cartao', 'i-card'], ['software', 'i-code'], ['equip', 'i-laptop'], ['comput', 'i-laptop'], ['placa', 'i-card'], ['dominio', 'i-globe'], ['curso', 'i-book'], ['market', 'i-mega'], ['imposto', 'i-receipt'], ['taxa', 'i-receipt'], ['servico', 'i-brief']];
+const ICONS = [['oferta', 'i-coin'], ['dizimo', 'i-coin'], ['doacao', 'i-gift'], ['food', 'i-food'], ['bread', 'i-food'], ['grocery', 'i-cart'], ['salary', 'i-coin'], ['church', 'i-book'], ['alug', 'i-home'], ['casa', 'i-home'], ['morad', 'i-home'], ['condom', 'i-home'], ['mercad', 'i-cart'], ['compra', 'i-cart'], ['carro', 'i-car'], ['uber', 'i-car'], ['transp', 'i-car'], ['combust', 'i-fuel'], ['gasol', 'i-fuel'], ['comida', 'i-food'], ['aliment', 'i-food'], ['restaur', 'i-food'], ['lanche', 'i-food'], ['saude', 'i-heart'], ['farm', 'i-heart'], ['medic', 'i-heart'], ['luz', 'i-bolt'], ['energ', 'i-bolt'], ['internet', 'i-wifi'], ['agua', 'i-drop'], ['presente', 'i-gift'], ['salar', 'i-coin'], ['renda', 'i-coin'], ['venda', 'i-coin'], ['viag', 'i-plane'], ['roupa', 'i-shirt'], ['pet', 'i-paw'], ['lazer', 'i-star'], ['celular', 'i-phone'], ['telefon', 'i-phone'], ['cartao', 'i-card'], ['software', 'i-code'], ['equip', 'i-laptop'], ['comput', 'i-laptop'], ['placa', 'i-card'], ['dominio', 'i-globe'], ['curso', 'i-book'], ['market', 'i-mega'], ['imposto', 'i-receipt'], ['taxa', 'i-receipt'], ['servico', 'i-brief']];
 const POOL = ['i-tag', 'i-star', 'i-gift', 'i-coin', 'i-brief', 'i-heart', 'i-bolt', 'i-drop', 'i-book', 'i-globe', 'i-cart', 'i-paw', 'i-plane', 'i-shirt', 'i-mega', 'i-receipt'];
 const catHash = cat => { const k = fold(cat || 'outros'); let h = 7; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return h; };
 const iconFor = cat => { const k = fold(cat); for (let i = 0; i < ICONS.length; i++) if (k.indexOf(ICONS[i][0]) >= 0) return ICONS[i][1]; return POOL[catHash(cat) % POOL.length]; };
 const catStyle = cat => { const h = (catHash(cat) * 47) % 360; return ' style="background:hsl(' + h + ' 80% 55% / .2);color:hsl(' + h + ' 75% var(--cat-l,58%))"'; };
 const ICON = n => '<svg class="i" aria-hidden="true"><use href="#' + n + '"/></svg>';
-const iconSvg = cat => ICON(iconFor(cat));
+/* Símbolos ilustrados: silhuetas com cor em profundidade e brilho, sem moldura. */
+const RECORD_HUES = {'i-food':28,'i-coin':43,'i-gift':330,'i-home':211,'i-cart':165,'i-car':208,'i-heart':347,'i-bolt':41,'i-wifi':195,'i-drop':195,'i-fuel':15,'i-plane':207,'i-shirt':279,'i-paw':24,'i-star':44,'i-phone':211,'i-card':219,'i-code':243,'i-laptop':211,'i-globe':195,'i-book':32,'i-mega':15,'i-receipt':174,'i-brief':29,'i-tag':277};
+const RECORD_ART = {
+  'i-food': f => `<circle cx="16" cy="16" r="9.7" fill="${f}"/><circle cx="16" cy="16" r="6.4" fill="none" stroke="#fff" stroke-opacity=".68" stroke-width="1.2"/><path d="M4 4v7M2 4v6a2 2 0 0 0 4 0V4M4 12v15M28 4c-3 2-4 8-3 12h3v11" stroke="${f}" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M11 10c2-2 5-3 8-2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".75"/>`,
+  'i-coin': f => `<ellipse cx="18" cy="22" rx="10" ry="5" fill="${f}"/><path d="M8 22v3c1 6 19 6 20 0v-3" fill="${f}" opacity=".8"/><circle cx="14" cy="13" r="10.5" fill="${f}" stroke="#fff" stroke-opacity=".38"/><circle cx="14" cy="13" r="7.8" fill="none" stroke="#fff" stroke-opacity=".6"/><path d="M14 7v12M17.3 9.5h-4.1a2.1 2.1 0 0 0 0 4.2h1.6a2.1 2.1 0 0 1 0 4.2h-4.1" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`,
+  'i-home': f => `<path d="M4.5 14.5 16 4l11.5 10.5v12a2 2 0 0 1-2 2h-19a2 2 0 0 1-2-2z" fill="${f}"/><path d="M2.5 15.2 16 2.5l13.5 12.7" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="12.2" y="18" width="7.6" height="10.5" rx="1.5" fill="#fff" opacity=".62"/><path d="M7 17h4v4H7zM21 17h4v4h-4z" fill="#fff" opacity=".38"/>`,
+  'i-cart': f => `<path d="M4 6h4l3 15h14.5l3-11H10" fill="${f}" stroke="${f}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M12 13h13M13 17h11" fill="none" stroke="#fff" opacity=".6" stroke-width="1.5" stroke-linecap="round"/><circle cx="13" cy="26" r="2.6" fill="${f}"/><circle cx="24" cy="26" r="2.6" fill="${f}"/>`,
+  'i-gift': f => `<rect x="5" y="12" width="22" height="16" rx="3" fill="${f}"/><rect x="3" y="8" width="26" height="7" rx="2.5" fill="${f}" stroke="#fff" stroke-opacity=".4"/><path d="M16 8v20M4 12h24" fill="none" stroke="#fff" stroke-width="2" stroke-opacity=".8"/><path d="M16 9C7 10 8 1 13 4l3 5zm0 0c9 1 8-8 3-5z" fill="none" stroke="${f}" stroke-width="2.6" stroke-linejoin="round"/>`,
+  'i-heart': f => `<path d="M16 28 4.5 17C-4 7 10 0 16 9 22 0 36 7 27.5 17z" fill="${f}"/><path d="M6.5 10c2-4 6-4 9-1" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2" stroke-linecap="round"/>`,
+  'i-bolt': f => `<path d="M18 2 5 18h9l-2 12 15-19H17z" fill="${f}" stroke="#fff" stroke-opacity=".33" stroke-width=".8" stroke-linejoin="round"/><path d="m16 6-8 11h6" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.4" stroke-linejoin="round"/>`,
+  'i-car': f => `<path d="m4 13 3-7a3 3 0 0 1 3-2h12a3 3 0 0 1 3 2l3 7 2 3v9H2v-9z" fill="${f}"/><path d="m9 7-2 6h18l-2-6z" fill="#fff" opacity=".6"/><path d="M4 19h5M23 19h5" stroke="#fff" stroke-opacity=".9" stroke-width="2.2" stroke-linecap="round"/><rect x="4" y="23" width="5" height="6" rx="2" fill="#494954"/><rect x="23" y="23" width="5" height="6" rx="2" fill="#494954"/>`,
+  'i-code': f => `<rect x="4" y="4" width="24" height="20" rx="4" fill="${f}"/><rect x="6.5" y="7" width="19" height="14" rx="2" fill="#142742" opacity=".8"/><path d="m12 11-3 3 3 3m8-6 3 3-3 3m-4-6-2 6" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 25h28v2c-1 2-5 2-14 2S3 29 2 27z" fill="${f}"/>`,
+  'i-laptop': f => `<rect x="4" y="4" width="24" height="20" rx="3" fill="${f}"/><rect x="6" y="6" width="20" height="15" rx="1.5" fill="#10233E" opacity=".85"/><path d="M8 8h12" stroke="#fff" opacity=".4" stroke-width="1.3" stroke-linecap="round"/><path d="M2 24h28l-2 4H4z" fill="${f}"/><path d="M13 26h6" stroke="#fff" opacity=".78" stroke-linecap="round"/>`,
+  'i-card': f => `<rect x="2" y="6" width="28" height="20" rx="4" fill="${f}" stroke="#fff" stroke-opacity=".35"/><path d="M2 12h28" stroke="#1D315A" stroke-opacity=".55" stroke-width="4"/><rect x="6" y="17" width="6" height="4.5" rx="1" fill="#FDE7A5"/><path d="M16 21h9" stroke="#fff" stroke-opacity=".8" stroke-width="1.8" stroke-linecap="round"/>`,
+  'i-book': f => `<path d="M3 5c6-2 10 0 13 3 3-3 7-5 13-3v22c-6-2-10 0-13 3-3-3-7-5-13-3z" fill="${f}"/><path d="M16 9v20M7 10c3 0 5 1 6 2M7 15c3 0 5 1 6 2M19 12c2-1 4-2 6-2M19 17c2-1 4-2 6-2" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"/>`,
+  'i-receipt': f => `<path d="M7 3h18v26l-4-2.6-5 2.6-5-2.6L7 29z" fill="${f}" stroke="#fff" stroke-opacity=".45"/><path d="M11 9h10m-10 5h10m-10 5h6" stroke="#fff" stroke-width="1.7" stroke-opacity=".75" stroke-linecap="round"/>`,
+  'i-globe': f => `<circle cx="16" cy="16" r="13" fill="${f}"/><ellipse cx="16" cy="16" rx="6.5" ry="13" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.3"/><path d="M3 16h26M6 9h20M6 23h20" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.4"/><path d="M7 9a12 12 0 0 1 11-4" stroke="#fff" stroke-opacity=".85" stroke-width="1.7" stroke-linecap="round" fill="none"/>`,
+  'i-mega': f => `<path d="M3 12h9L25 5v22L12 20H3z" fill="${f}"/><path d="M7 20l3 8h5l-3-8" fill="${f}"/><path d="M28 11a7 7 0 0 1 0 10" stroke="${f}" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="m14 12 9-4" stroke="#fff" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round"/>`,
+  'i-brief': f => `<rect x="3" y="9" width="26" height="19" rx="4" fill="${f}"/><path d="M11 9V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3" fill="none" stroke="${f}" stroke-width="2.5"/><path d="M3 17h26" stroke="#fff" opacity=".55" stroke-width="1.4"/><rect x="13" y="15" width="6" height="5" rx="1.2" fill="#F8EBC9"/>`,
+  'i-tag': f => `<path d="M3 4h13l14 14-12 12L3 15z" fill="${f}" stroke="#fff" stroke-opacity=".35"/><circle cx="10" cy="10" r="2.5" fill="#fff" opacity=".8"/><path d="m14 8 12 12" stroke="#fff" stroke-opacity=".42" stroke-linecap="round" stroke-width="1.2"/>`,
+  'i-phone': f => `<rect x="7" y="1.5" width="18" height="29" rx="5" fill="${f}"/><rect x="9" y="4" width="14" height="24" rx="3" fill="#162841"/><path d="M11 7h10v13L11 25z" fill="#fff" opacity=".16"/><path d="M13 5h6M14 26h4" stroke="#fff" opacity=".7" stroke-width="1.2" stroke-linecap="round"/>`,
+  'i-fuel': f => `<rect x="3" y="3" width="16" height="25" rx="3" fill="${f}"/><rect x="6" y="6" width="10" height="8" rx="1.5" fill="#fff" opacity=".7"/><path d="M19 13h3c2 0 3 2 3 4v4c0 4 4 4 4 0V10l-4-4" fill="none" stroke="${f}" stroke-width="2.6" stroke-linecap="round"/><path d="M2 28h19" stroke="${f}" stroke-width="3" stroke-linecap="round"/>`,
+  'i-wifi': f => `<path d="M2.5 10a22 22 0 0 1 27 0M7 16a14.5 14.5 0 0 1 18 0M11.5 22a7.5 7.5 0 0 1 9 0" stroke="${f}" stroke-width="3.9" fill="none" stroke-linecap="round"/><circle cx="16" cy="27" r="2.5" fill="${f}"/><path d="M5 8.7a20 20 0 0 1 11-3.3" stroke="#fff" opacity=".7" stroke-width="1.2" stroke-linecap="round"/>`,
+  'i-drop': f => `<path d="M16 2C12 9 5 15 5 21a11 11 0 0 0 22 0c0-6-7-12-11-19z" fill="${f}"/><path d="M11 21c0-3 3-7 4-9M10 23c1 3 3 4 6 4" stroke="#fff" stroke-opacity=".7" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+  'i-plane': f => `<path d="M15 2c2-1 4 1 4 4v7l10 7v3l-10-3v6l4 3v2l-7-2-7 2v-2l4-3v-6L3 23v-3l10-7V6c0-2 0-3 2-4z" fill="${f}" stroke="#fff" stroke-opacity=".35" stroke-linejoin="round"/><path d="M16 5v21" stroke="#fff" opacity=".55" stroke-width="1.1" stroke-linecap="round"/>`,
+  'i-shirt': f => `<path d="m10 3 6 4 6-4 9 7-4 8-5-3v15H10V15l-5 3-4-8z" fill="${f}" stroke="#fff" stroke-opacity=".3" stroke-linejoin="round"/><path d="M10 4c1 4 3 6 6 6s5-2 6-6M10 16v12" stroke="#fff" opacity=".6" stroke-width="1.3" fill="none" stroke-linecap="round"/>`,
+  'i-paw': f => `<ellipse cx="7" cy="11" rx="3.8" ry="5" transform="rotate(-25 7 11)" fill="${f}"/><ellipse cx="14" cy="7" rx="3.6" ry="5" fill="${f}"/><ellipse cx="22" cy="8" rx="3.6" ry="5" transform="rotate(17 22 8)" fill="${f}"/><ellipse cx="28" cy="14" rx="3" ry="4.4" transform="rotate(25 28 14)" fill="${f}"/><path d="M5 24c0-4 3-5 6-9 2-3 6-3 8 0 3 4 7 5 7 9 0 5-5 5-10 3-5 2-11 2-11-3z" fill="${f}"/><path d="M9 22c1-2 3-3 4-5" stroke="#fff" opacity=".65" stroke-width="1.4" stroke-linecap="round"/>`,
+  'i-star': f => `<path d="m16 2 4.5 9.3L31 13l-7.5 7.3L25 31l-9-5-9 5 1.5-10.7L1 13l10.5-1.7z" fill="${f}" stroke="#fff" stroke-opacity=".35" stroke-linejoin="round"/><path d="m16 5-3.5 8-8.5 1" stroke="#fff" stroke-opacity=".8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+};
+let recordIconId = 0;
+function recordIcon(cat, count) {
+  const name = iconFor(cat), hue = RECORD_HUES[name] ?? (catHash(cat) * 47) % 360;
+  const id = 'rg-' + (++recordIconId), fill = 'url(#' + id + ')', art = RECORD_ART[name];
+  const drawing = art ? art(fill) : '<use href="#' + name + '" transform="translate(3 3) scale(1.0833)" fill="none" stroke="' + fill + '" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>';
+  return '<span class="record-ico" data-icon="' + name + '" aria-hidden="true" style="--glyph-color:hsl(' + hue + ' 92% 58%)"><svg class="record-glyph" viewBox="0 0 32 32" fill="none"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="hsl(' + hue + ' 100% 76%)"/><stop offset=".52" stop-color="hsl(' + hue + ' 96% 56%)"/><stop offset="1" stop-color="hsl(' + hue + ' 91% 39%)"/></linearGradient></defs>' + drawing + '</svg>' + (count ? '<span class="stk-n">' + count + '</span>' : '') + '</span>';
+}
+const recordChip = (kind, value, extra) => '<span class="record-chip record-' + kind + (extra ? ' ' + extra : '') + '" title="' + esc(value) + '">' + esc(value) + '</span>';
 
 /* ---------- state ---------- */
 const S = {
@@ -1335,15 +1394,12 @@ function renderTrio() {
 /* uma linha (lançamento) — clicar abre a edição */
 function rowHtml(it, o) {
   const rw = S.canWrite, tag = rw ? 'button' : 'div', inc = it.type === 'receita', sub = !!o.sub;
-  const parts = [];
-  if (o.history) parts.push(it.date ? '<span class="nw">' + dBr(it.date) + '</span>' : 'Sem data');
-  if (!sub && !o.noCat) parts.push(esc(it.cat));
-  if (it.date && !o.history) parts.push('<span class="nw">' + dLabel(it.date) + '</span>');
-  if (isPend(it)) parts.unshift('<span class="ag">Agendado</span>');
-  if (it.note && !sub) parts.push(esc(it.note));
-  return '<' + tag + ' class="row it' + (inc ? ' inc' : '') + (sub ? ' sub' : '') + (rw ? '' : ' ro') + '" style="--i:' + Math.min(o.i || 0, 7) + '"' + (rw ? ' type="button" data-act="edit" data-id="' + esc(it.id) + '"' : '') + '>'
-    + (sub ? '' : '<span class="tile"' + catStyle(it.cat) + '>' + iconSvg(it.cat) + '</span>')
-    + '<span class="mid"><span class="row-t">' + esc(it.desc) + '</span><span class="row-s">' + parts.join(' · ') + '</span></span>'
+  const parts = [recordChip('date', it.date ? dBr(it.date) : 'Sem data'), recordChip('cat', it.cat)];
+  if (isPend(it)) parts.unshift(recordChip('status', 'Agendado'));
+  if (it.note) parts.push('<span class="record-note">' + esc(it.note) + '</span>');
+  return '<' + tag + ' class="row it record-card' + (inc ? ' inc' : ' expense') + (sub ? ' sub' : '') + (rw ? '' : ' ro') + '" style="--i:' + Math.min(o.i || 0, 7) + '"' + (rw ? ' type="button" data-act="edit" data-id="' + esc(it.id) + '"' : '') + '>'
+    + recordIcon(it.cat)
+    + '<span class="mid"><span class="row-t">' + esc(it.desc) + '</span><span class="row-s">' + parts.join(' ') + '</span></span>'
     + '<span class="vals"><span class="row-v">' + sgn(it.cents, it.type) + '</span>' + (o.tot ? '<span class="row-p">' + pc(it.cents, o.tot) + '</span>' : '') + '</span>'
     + (canPay(it) ? '<span class="pay' + (it.paid ? ' on' : '') + '" role="checkbox" tabindex="0" aria-checked="' + !!it.paid + '"' + (rw ? ' data-act="paid" data-id="' + esc(it.id) + '"' : '') + ' aria-label="' + (inc ? 'Recebido' : 'Pago') + '" title="' + (inc ? 'Recebido' : 'Pago') + '"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' : '')
     + '</' + tag + '>';
@@ -1356,12 +1412,12 @@ function groupHtml(u, per, type, tot, idx) {
   const inc = type === 'receita', n = u.items.length;
   const ds = u.items.map(i => i.date).filter(Boolean).sort();
   let when = '';
-  if (ds.length) { const a = ds[0], b = ds[ds.length - 1]; when = a === b ? dLabel(a) : (+a.slice(8, 10)) + '–' + dLabel(b); }
+  if (ds.length) { const a = ds[0], b = ds[ds.length - 1]; when = a === b ? dBr(a) : dBr(a) + ' – ' + dBr(b); } else when = 'Sem data';
   const key = per + '|' + type + '|' + u.key, open = isOpen(key), id = 'a' + (++gid);
-  return '<div class="grp acc it' + (inc ? ' inc' : '') + (open ? ' open' : '') + '" style="--i:' + Math.min(idx, 7) + '">'
-    + '<button type="button" class="row grp-h" data-act="toggle" data-g="' + esc(key) + '" aria-expanded="' + open + '" aria-controls="' + id + '">'
-    + '<span class="tile"' + catStyle(u.cat) + '>' + iconSvg(u.cat) + '<span class="stk-n" aria-hidden="true">' + n + '</span></span>'
-    + '<span class="mid"><span class="row-t">' + esc(u.cat) + '</span><span class="row-s">' + n + ' itens' + (when ? ' · <span class="nw">' + when + '</span>' : '') + '</span></span>'
+  return '<div class="grp acc it' + (inc ? ' inc' : ' expense') + (open ? ' open' : '') + '" style="--i:' + Math.min(idx, 7) + '">'
+    + '<button type="button" class="row grp-h record-card' + (inc ? ' inc' : ' expense') + '" data-act="toggle" data-g="' + esc(key) + '" aria-expanded="' + open + '" aria-controls="' + id + '">'
+    + recordIcon(u.cat, n)
+    + '<span class="mid"><span class="row-t">' + recordChip('cat', u.cat, 'record-group-cat') + '</span><span class="row-s">' + recordChip('date', when) + '<span class="record-note">' + n + ' itens</span></span></span>'
     + '<span class="vals"><span class="row-v">' + sgn(u.total, type) + '</span><span class="row-p">' + pc(u.total, tot) + '</span></span>'
     + '<span class="chev" aria-hidden="true">' + ICON('i-chev') + '</span></button>'
     + '<div class="acc-b" id="' + id + '"><div class="acc-i">' + u.items.map((it, j) => rowHtml(it, { sub: true, i: j, tot: tot })).join('') + '</div></div></div>';
