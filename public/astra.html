@@ -900,6 +900,14 @@ html.solid{--cat-l:62%}html.solid .chart-switch,html.solid .cat-kind{background:
 /* Subcategorias agrupadas em uma linha normal, sem a camada decorativa da pilha. */
 .desc-group{position:relative;border-radius:18px;min-width:0}
 .desc-group>.grp-h.record-card{grid-template-rows:auto auto}
+/* O símbolo identifica a categoria; subcategorias usam toda a largura sem repetir o ícone. */
+.row.record-card.sub{grid-template-columns:minmax(0,1fr) auto!important}
+.row.record-card.sub:has(>.pay){grid-template-columns:minmax(0,1fr) auto 26px!important}
+.row.record-card.sub :is(.row-t,.row-s){grid-column:1}
+.row.record-card.sub>.vals{grid-column:2}
+.row.record-card.sub>.pay{grid-column:3}
+@media(max-width:380px){.row.record-card.sub:has(>.pay){grid-template-columns:minmax(0,1fr) auto 24px!important}}
+
 .desc-group>.grp-h .record-count{display:inline-block;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .desc-group>.acc-b>.acc-i{display:flex;flex-direction:column;gap:7px;padding:7px 0 0}
 .grp.open .desc-group .record-card{box-shadow:none!important}
@@ -1712,11 +1720,11 @@ function renderTrio() {
 function rowHtml(it, o) {
   const rw = S.canWrite, tag = rw ? 'button' : 'div', inc = it.type === 'receita', sub = !!o.sub;
   const label = displayCategory(it);
-  const meta = recordChip('date', o.history ? historyDateLabel(it.date) : (it.date ? dBr(it.date) : 'Sem data')) + recordChip('cat', label);
+  const meta = recordChip('date', o.history ? historyDateLabel(it.date) : (it.date ? dBr(it.date) : 'Sem data')) + (sub ? '' : recordChip('cat', label));
   const extra = (isPend(it) ? recordChip('status', 'Agendado') : '')
     + (it.note && o.history && !sub ? '<span class="record-note" title="' + esc(it.note) + '">' + esc(it.note) + '</span>' : '');
   return '<' + tag + ' class="row it record-card' + (inc ? ' inc' : ' expense') + (sub ? ' sub' : '') + (rw ? '' : ' ro') + '" style="--i:' + Math.min(o.i || 0, 7) + '"' + (rw ? ' type="button" data-act="edit" data-id="' + esc(it.id) + '"' : '') + '>'
-    + recordIcon(label)
+    + (sub ? '' : recordIcon(label))
     + '<span class="mid"><span class="row-t" title="' + esc(it.desc) + '">' + esc(it.desc) + '</span><span class="row-s"><span class="record-meta">' + meta + '</span>' + (extra ? '<span class="record-extra">' + extra + '</span>' : '') + '</span></span>'
     + '<span class="vals"><span class="row-v" style="--amount-chars:' + sgn(it.cents, it.type).length + '">' + sgn(it.cents, it.type) + '</span>' + (o.tot ? '<span class="row-p">' + pc(it.cents, o.tot) + '</span>' : '') + '</span>'
     + (canPay(it) ? '<span class="pay' + (it.paid ? ' on' : '') + '" role="checkbox" tabindex="0" aria-checked="' + !!it.paid + '"' + (rw ? ' data-act="paid" data-id="' + esc(it.id) + '"' : '') + ' aria-label="' + (inc ? 'Recebido' : 'Pago') + '" title="' + (inc ? 'Recebido' : 'Pago') + '"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>' : '')
@@ -1736,7 +1744,7 @@ function subcategoryRows(u, per, type, tot) {
     if (g.items.length === 1) return rowHtml(g.items[0], { sub: true, i: j, tot });
     const key = JSON.stringify(['sub',per,type,u.key,g.key]), open = isOpen(key), id = 'a' + (++gid), inc = type === 'receita';
     return '<div class="desc-group acc it' + (open ? ' open' : '') + '" style="--i:' + Math.min(j,7) + '">' +
-      '<button type="button" class="row grp-h record-card sub' + (inc ? ' inc' : ' expense') + '" data-act="toggle" data-g="' + esc(key) + '" aria-expanded="' + open + '" aria-controls="' + id + '">' + recordIcon(u.cat) +
+      '<button type="button" class="row grp-h record-card sub' + (inc ? ' inc' : ' expense') + '" data-act="toggle" data-g="' + esc(key) + '" aria-expanded="' + open + '" aria-controls="' + id + '">' +
       '<span class="mid"><span class="row-t" title="' + esc(g.desc) + '">' + esc(g.desc) + '</span><span class="row-s"><span class="record-meta">' + recordChip('count', g.items.length + ' itens') + '</span></span></span><span class="vals"><span class="row-v" style="--amount-chars:' + sgn(g.total,type).length + '">' + sgn(g.total,type) + '</span><span class="row-p">' + pc(g.total,tot) + '</span></span></button>' +
       '<div class="acc-b" id="' + id + '"><div class="acc-i">' + g.items.map((it,k) => rowHtml(it,{sub:true,i:k,tot})).join('') + '</div></div></div>';
   }).join('');

@@ -535,7 +535,7 @@ describe('Histórico completo de lançamentos', () => {
 });
 
 describe('Identidade visual dos cartões de lançamento', () => {
-  it('usa o mesmo símbolo sem moldura, etiquetas e contorno sem alterar os valores', async () => {
+  it('mantém o símbolo apenas na categoria e no histórico, com etiquetas e contorno sem alterar valores', async () => {
     const current = new Date();
     const month = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, '0')}`;
     const data = [
@@ -565,9 +565,11 @@ describe('Identidade visual dos cartões de lançamento', () => {
     group.click();
     expect(group.getAttribute('aria-expanded')).toBe('true');
     const monthly = doc.querySelector('#p-despesa .row[data-id="food-a"]')!;
-    expect(monthly.querySelector('.record-ico')?.getAttribute('data-icon')).toBe(recent.querySelector('.record-ico')?.getAttribute('data-icon'));
+    expect(group.querySelector('.record-ico')?.getAttribute('data-icon')).toBe(recent.querySelector('.record-ico')?.getAttribute('data-icon'));
+    expect(monthly.querySelector('.record-ico, .record-glyph')).toBeNull();
     expect(monthly.querySelector('.record-date')?.textContent).toBe(`07/${month.slice(5)}/${month.slice(0, 4)}`);
-    expect(monthly.querySelector('.record-cat')?.textContent).toBe(recent.querySelector('.record-cat')?.textContent);
+    expect(monthly.querySelector('.record-cat')).toBeNull();
+    expect(recent.querySelector('.record-cat')?.textContent).toBe('Food');
     expect(monthly.querySelector('.tile')).toBeNull();
     expect(monthly.querySelector('.record-note')).toBeNull();
     expect(monthly.querySelector('.row-v')?.textContent).toBe(recent.querySelector('.row-v')?.textContent);
@@ -738,17 +740,25 @@ describe('Distribuição por categoria e cartões compactos', () => {
     expect(doc.querySelector('#p-despesa .lst > [data-act="edit"]')).toBeNull();
     ownGroup.click();
     expect(ownGroup.getAttribute('aria-expanded')).toBe('true');
-    expect(ownGroup.closest('.grp')?.querySelector('[data-id="own"] .record-cat')?.textContent).toBe('Categoria própria');
+    expect(ownGroup.closest('.grp')?.querySelector('[data-id="own"] .record-cat')).toBeNull();
+    expect(ownGroup.closest('.grp')?.querySelector('[data-id="own"] .record-date')).not.toBeNull();
     group.click();
     const sub = doc.querySelector<HTMLButtonElement>('#p-despesa .desc-group > .grp-h')!;
     expect(sub.querySelector('.row-t')?.textContent).toBe('Avulso');
+    expect(group.querySelector('.record-ico')).not.toBeNull();
+    expect(sub.querySelector('.record-ico')).toBeNull();
     expect(sub.querySelector('.row-v')?.textContent).toContain('35,00');
     sub.click();
     const ids = [...doc.querySelectorAll('#p-despesa .desc-group [data-act="edit"]')].map(e => e.getAttribute('data-id')).sort();
     expect(ids).toEqual(['orphan-a', 'orphan-b']);
+    expect(doc.querySelectorAll('#p-despesa .desc-group .record-ico, #p-despesa .desc-group .record-cat')).toHaveLength(0);
     doc.querySelector<HTMLButtonElement>('[data-act="sec"][data-k="receita"]')!.click();
     expect(doc.querySelector('#p-receita .grp-h .record-group-cat')?.textContent).toBe('Outros');
     expect(doc.querySelector('#p-receita .grp-h .row-v')?.textContent).toContain('10,00');
+    const incGroup = doc.querySelector<HTMLButtonElement>('#p-receita .grp-h')!;
+    expect(incGroup.querySelector('.record-ico')).not.toBeNull();
+    incGroup.click();
+    expect(incGroup.closest('.grp')?.querySelector('.record-card.sub .record-ico, .record-card.sub .record-cat')).toBeNull();
     if (doc.querySelector<HTMLElement>('#history-body')?.hidden) doc.querySelector<HTMLButtonElement>('#history-title-toggle')?.click();
     doc.querySelector<HTMLButtonElement>('#history-btn')!.click();
     const input = doc.querySelector<HTMLInputElement>('#q')!;
