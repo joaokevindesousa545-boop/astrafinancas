@@ -10,7 +10,7 @@ interface DeviceSchema extends DBSchema {
 
 export function createDeviceStore(userId: string) {
   const ledger = `data/users/${userId}/ledger`;
-  const validPath = (path: string) => path === `contas/${userId}` || path === ledger || (path.startsWith(`${ledger}/items/`) && !path.slice(`${ledger}/items/`.length).includes('/'));
+  const validPath = (path: string) => path === `contas/${userId}` || path === ledger || (path.startsWith(`${ledger}/items/`) && path.length > `${ledger}/items/`.length && !path.slice(`${ledger}/items/`.length).includes('/'));
   const db = openDB<DeviceSchema>(`astra-finances-device-${userId}`, 2, {
     upgrade(database, oldVersion) {
       if (oldVersion < 1) { database.createObjectStore('documents', { keyPath: 'path' }); database.createObjectStore('meta'); }
@@ -29,18 +29,23 @@ export function createDeviceStore(userId: string) {
     // A device with no entries (new install, cleared browser) fetches the online copy,
     // unless the owner deliberately erased everything here.
     async needsCloudPull() {
-      const database = await db;
-      if (!await database.get('meta', 'cloud-copied')) return true;
-      if (await database.get('meta', 'wiped')) return false;
-      return !(await database.getAllKeys('documents')).some(key => key.startsWith(`${ledger}/items/`));
+      const tx = (await db).transaction(['documents', 'meta', 'pending']);
+      // Pending local writes/deletes take precedence, even if the last entry
+      // was deleted while offline and the account still has its old copy.
+      const wiped = await tx.objectStore('meta').get('wiped');
+      const pending = await tx.objectStore('pending').count();
+      const copied = await tx.objectStore('meta').get('cloud-copied');
+      const keys = await tx.objectStore('documents').getAllKeys();
+      await tx.done;
+      return !wiped && !pending && (!copied || !keys.some(key => key.startsWith(`${ledger}/items/`)));
     },
     async migrate(rows: AstraDocument[]) {
       rows.forEach(validate);
-      const tx = (await db).transaction(['documents', 'meta'], 'readwrite');
+      const tx = (await db).transaction(['documents', 'meta', 'pending'], 'readwrite');
       // Nothing local yet means nothing here is missing from the online copy.
       if (!(await tx.objectStore('documents').getAllKeys()).some(inLedger)) await tx.objectStore('meta').put(true, 'backup-seeded');
       for (const row of rows) {
-        if (!await tx.objectStore('documents').get(row.path)) await tx.objectStore('documents').put(row);
+        if (await tx.objectStore('pending').get(row.path) === undefined && !await tx.objectStore('documents').get(row.path)) await tx.objectStore('documents').put(row);
       }
       await tx.objectStore('meta').put(true, 'cloud-copied');
       await tx.done;
@@ -100,7 +105,23 @@ export function createDeviceStore(userId: string) {
       const backup = input as Record<string, unknown>;
       if (backup['format'] !== 'astra-finances-device' || backup['version'] !== 1 || backup['userId'] !== userId || !Array.isArray(backup['documents'])) throw new Error('Cópia de segurança inválida ou de outra conta.');
       const rows = backup['documents'] as AstraDocument[];
-      rows.forEach(validate);
+      rows.forEach(row => {
+        validate(row);
+        if (!row.path.startsWith(`${ledger}/items/`)) return;
+        const cents = row.data['cents'];
+        if (!((typeof cents === 'number' || (typeof cents === 'string' && /^\d+$/.test(cents))) && Number.isSafeInteger(Number(cents)) && Number(cents) >= 0)) {
+          throw new Error('Cópia de segurança contém um valor de lançamento inválido.');
+        }
+        const date = row.data['date'];
+        if (date != null && date !== '') {
+          if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Cópia de segurança contém uma data inválida.');
+          const [year, month, day] = date.split('-').map(Number);
+          const normalized = new Date(Date.UTC(year!, month! - 1, day!));
+          if (normalized.getUTCFullYear() !== year || normalized.getUTCMonth() + 1 !== month || normalized.getUTCDate() !== day) {
+            throw new Error('Cópia de segurança contém uma data inválida.');
+          }
+        }
+      });
       const settings: Record<string, string> = {};
       if (backup['settings'] && typeof backup['settings'] === 'object') {
         for (const [key, value] of Object.entries(backup['settings'])) {

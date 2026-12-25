@@ -101,3 +101,46 @@ describe('Lançamentos guardados no aparelho', () => {
     await store.close();
   });
 });
+describe('Proteção de exclusões offline e validação de backup', () => {
+  it('não recupera o último lançamento excluído antes de enviar a exclusão à nuvem', async () => {
+    const key = path('offline-last','last');
+    const original = { path: key, data: { cents: 1990, date: '2026-12-03' } };
+    const store = createDeviceStore('offline-last');
+    await store.migrate([original]);
+    await store.delete(key);
+    await store.close();
+    const reopened = createDeviceStore('offline-last');
+    expect(await reopened.needsCloudPull()).toBe(false);
+    // Mesmo que uma leitura da nuvem já tenha começado, sua cópia atrasada
+    // não pode substituir a exclusão ainda pendente.
+    await reopened.migrate([original]);
+    expect(await reopened.get(key)).toBeUndefined();
+    const pending = await reopened.pendingChanges();
+    expect(pending).toHaveLength(1);
+    expect(pending[0]?.path).toBe(key);
+    expect(pending[0]?.data).toBeUndefined();
+    await reopened.settle(pending);
+    expect(await reopened.pendingChanges()).toEqual([]);
+    await reopened.close();
+  });
+
+  it('rejeita valores imprecisos e datas impossíveis antes de importar qualquer registro', async () => {
+    const store = createDeviceStore('invalid-backup');
+    const backup = await store.backup({});
+    const good = { path: path('invalid-backup','good'), data: { cents: 100, date: '2024-02-29' } };
+    for (const invalid of [
+      { cents: 1e20, date: '2026-12-03' },
+      { cents: -1, date: '2026-12-03' },
+      { cents: 1.25, date: '2026-12-03' },
+      { cents: 100, date: '2026-02-29' },
+      { cents: 100, date: '2026-13-01' },
+    ]) {
+      await expect(store.restore({ ...backup, documents: [good, { path: path('invalid-backup','bad'), data: invalid }] })).rejects.toThrow();
+      expect(await store.get(good.path)).toBeUndefined();
+    }
+    await store.restore({ ...backup, documents: [good, { path: path('invalid-backup','legacy'), data: { cents: '100', date: '' } }] });
+    expect((await store.get(good.path))?.data).toEqual(good.data);
+    expect((await store.get(path('invalid-backup','legacy')))?.data['cents']).toBe('100');
+    await store.close();
+  });
+});
