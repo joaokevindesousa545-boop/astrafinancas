@@ -1305,3 +1305,76 @@ describe('Confirmação manual de agendamentos vencidos, preservando registros a
     expect(reopened.errors).toEqual([]);
   });
 });
+
+describe('Relatório de todos os lançamentos', () => {
+  it('inclui tudo mesmo com pesquisa e filtro de mês, separa pendências e confirmações e escapa textos', async () => {
+    const base={cat:'Vendas <script>',desc:'<img src=x onerror=alert(1)>',note:'NOTA PRIVADA',createdAt:1};
+    const rows=[
+      {id:'dated',data:{...base,type:'receita',date:currentDay(),cents:123456,paid:true}},
+      {id:'pending',data:{...base,type:'despesa',date:nextDate(1),cents:50000,paid:false,manualConfirmation:true}},
+      {id:'overdue',data:{...base,type:'receita',date:nextDate(-1),cents:25000,paid:false,manualConfirmation:true}},
+      {id:'undated',data:{...base,type:'despesa',date:'',cents:100}},
+    ];
+    const writes:Array<Record<string,unknown>>=[];
+    const {dom,errors}=openAstra({'astra-onboarded':'1','astra-future-hint-seen':'1'},true,Date.now(),writes,rows);
+    await settled();
+    const win=dom.window,doc=win.document;
+    const open=vi.spyOn(win,'open').mockReturnValue(null), print=vi.spyOn(win,'print').mockImplementation(()=>{});
+    const click=(s:string)=>doc.querySelector<HTMLElement>(s)!.click();
+    click('#history-title-toggle');click('#history-btn');
+    const q=doc.querySelector<HTMLInputElement>('#q')!;q.value='não encontrado';q.dispatchEvent(new win.Event('input',{bubbles:true}));
+    await new Promise(r=>setTimeout(r,250));
+    click('#history-print');
+    const report=doc.querySelector<HTMLElement>('#ledger-report-preview')!;
+    expect(open).toHaveBeenCalledWith('','_blank');
+    expect(report.querySelectorAll('tbody tr')).toHaveLength(4);
+    expect(report.querySelector('.report-brand img')?.getAttribute('src')).toBe('data:image/png;base64,' + readFileSync(resolve(process.cwd(),'public/astrafinancas-icon-192.png')).toString('base64'));
+    expect(report.querySelector('.report-summary')?.textContent).toContain('R$ 1.234,56');
+    expect(report.querySelector('.report-summary-card:nth-child(1)')?.textContent).toContain('R$ 1.233,56');
+    expect(report.querySelector('.report-summary-card:nth-child(2)')?.textContent).toContain('−R$ 250,00');
+    expect(report.querySelectorAll('.report-pending')).toHaveLength(2);
+    expect(report.textContent).toContain('Vencido');
+    expect(report.textContent).toContain('Sem data');
+    expect(report.textContent).toContain('<img src=x onerror=alert(1)>');
+    expect(report.querySelectorAll('img')).toHaveLength(1);
+    expect(report.querySelector('script')).toBeNull();
+    expect(report.textContent).not.toContain('NOTA PRIVADA');
+    expect(report.textContent).not.toContain('owner@example.com');
+    expect(writes).toEqual([]);
+    click('[data-report-print]');expect(print).toHaveBeenCalledOnce();
+    click('[data-report-close]');
+    expect(doc.querySelector('#ledger-report-preview')).toBeNull();
+    expect(doc.documentElement.classList.contains('report-fallback')).toBe(false);
+    expect(errors).toEqual([]);
+  });
+  it('compacta muitos lançamentos sem omitir a categoria, subcategoria ou valor', async () => {
+    const rows=Array.from({length:50},(_,i)=>({id:'dense'+i,data:{type:'receita',cat:'Categoria '+i,desc:'Subcategoria '+i,cents:987654321012345,date:currentDay(),paid:true}}));
+    const {dom,errors}=openAstra({'astra-onboarded':'1'},true,Date.now(),[],rows);
+    await settled();
+    vi.spyOn(dom.window,'open').mockReturnValue(null);
+    dom.window.document.querySelector<HTMLButtonElement>('#history-print')!.click();
+    const report=dom.window.document.querySelector('#ledger-report-preview .report-dense')!;
+    expect(report.querySelectorAll('tbody tr')).toHaveLength(50);
+    expect(report.querySelectorAll('thead th')).toHaveLength(5);
+    expect(report.querySelector('thead')?.textContent).toContain('Categoria / Subcategoria');
+    for(let i=0;i<50;i++){
+      expect(report.textContent).toContain('Categoria '+i+' / Subcategoria '+i);
+    }
+    expect(report.querySelector('.report-value')?.textContent).toBe('R$ 9.876.543.210.123,45');
+    expect(errors).toEqual([]);
+  });
+  it('mostra relatório vazio e bloqueia exportação sem uma conta pronta', async () => {
+    const {dom,errors}=openAstra({'astra-onboarded':'1'},true);
+    await settled();
+    vi.spyOn(dom.window,'open').mockReturnValue(null);
+    dom.window.document.querySelector<HTMLButtonElement>('#history-print')!.click();
+    expect(dom.window.document.querySelector('#ledger-report-preview')?.textContent).toContain('Nenhum lançamento cadastrado.');
+    expect(errors).toEqual([]);
+    const guest=openAstra({},false);
+    await settled();
+    const open=vi.spyOn(guest.dom.window,'open').mockReturnValue(null);
+    guest.dom.window.document.querySelector<HTMLButtonElement>('#history-print')!.click();
+    expect(open).not.toHaveBeenCalled();
+    expect(guest.dom.window.document.querySelector('#ledger-report-preview')).toBeNull();
+  });
+});
