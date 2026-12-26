@@ -43,7 +43,7 @@ describe('Lançamentos guardados no aparelho', () => {
   });
   it('restaura cópia em outro aparelho sem apagar lançamentos adicionais', async () => {
     const store = createDeviceStore('backup');
-    await store.set(path('backup', 'saved'), { cents: 12345, paid: true, series: 'monthly' });
+    await store.set(path('backup', 'saved'), { cents: 12345, paid: false, manualConfirmation: true, series: 'monthly' });
     const backup = await store.backup({ 'astra-cats': '{"receita":["Salário"]}', 'astra-transparent': '0', 'astra-onboarded': '1', 'astra-intro-started': '1796083200000' });
     await store.delete(path('backup', 'saved'));
     await store.set(path('backup', 'extra'), { cents: 500 });
@@ -51,7 +51,7 @@ describe('Lançamentos guardados no aparelho', () => {
     expect(backup.version).toBe(2);
     expect(backup.settingsOwner).toBe('backup');
     expect(legacySettings).toEqual({});
-    expect((await store.get(path('backup', 'saved')))?.data).toEqual({ cents: 12345, paid: true, series: 'monthly' });
+    expect((await store.get(path('backup', 'saved')))?.data).toEqual({ cents: 12345, paid: false, manualConfirmation: true, series: 'monthly' });
     expect((await store.get(path('backup', 'extra')))?.data['cents']).toBe(500);
     expect(settings['astra-cats']).toBe('{"receita":["Salário"]}');
     expect(settings['astra-transparent']).toBe('0');

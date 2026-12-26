@@ -773,7 +773,16 @@ html.solid .history-more[aria-expanded="true"]{background:#000}
 @media(max-width:350px){.history-sort-trigger{padding-inline:9px;gap:6px;font-size:13px}.history-order-label{font-size:12.5px}.history-more[aria-expanded="true"]{padding-inline:14px}}
 @media(prefers-reduced-motion:reduce){.history-sort-menu{animation:none}.history-sort-trigger .sort-chevron{transition:none}}
 
-/* Apenas o futuro: resumo compacto do que ainda não foi confirmado. */
+/* Dica contextual de primeiro acesso: inline, nunca cobre o gráfico ou os controles. */
+.future-hint.card{margin:0 0 10px;padding:11px 13px;border-radius:22px;min-width:0}
+.future-hint:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center}
+.future-hint h3{margin:0 0 4px;font:800 14px/1.25 var(--font-d);color:var(--text)}
+.future-hint p{margin:0;font:600 12px/1.48 var(--font);color:var(--text-2)}
+.future-hint .future-hint-ok{min-height:44px;border:0;border-radius:15px;background:var(--g3);box-shadow:inset 0 0 0 1px var(--rim-2);padding:0 10px;font:750 12px/1 var(--font);color:var(--blue-txt);cursor:pointer}
+.future-hint .future-hint-ok:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+html.solid .future-hint .future-hint-ok{background:#000}
+@media(max-width:350px){.future-hint.card{padding:10px}.future-hint:not([hidden]){grid-template-columns:minmax(0,1fr);gap:5px}.future-hint .future-hint-ok{justify-self:end}}
+/* Resumo compacto de agendamentos a confirmar, inclusive os vencidos. */
 .pending-ticket.card{margin:8px 0 0;padding:10px 11px;border-radius:20px;min-width:0}
 .pending-ticket.card:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
 .pending-ticket .pending-marker{width:18px;height:18px;margin:0;border-radius:6px;align-self:center;pointer-events:none;cursor:default}
@@ -1057,6 +1066,11 @@ html.solid #prof .pf-data{background:#000}
         </div>
         <div class="mside" id="mside"><div class="mside-i" id="mside-i"></div></div>
       </div>
+      <aside class="card future-hint" id="future-hint" aria-labelledby="future-hint-title" hidden>
+        <div><h3 id="future-hint-title">Meses futuros</h3><p id="future-hint-text">Nos meses futuros, os valores de cima mostram apenas os lançamentos confirmados. Quando houver pendências, o ticket de baixo mostra receitas, despesas e saldo a confirmar. Toque no quadradinho do lançamento para contabilizar. Mesmo após a data, ele continua pendente até você confirmar.</p></div>
+        <button type="button" class="future-hint-ok" id="future-hint-ok">Entendi</button>
+      </aside>
+      <div class="sr" id="future-hint-live" role="status" aria-live="polite"></div>
       <div class="chart-switch" id="chart-switch" role="group" aria-label="Tipo de gráfico">
         <button type="button" data-act="chartmode" data-k="monthly" aria-pressed="true" aria-label="Gráfico mensal" title="Gráfico mensal"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16M6 15V9m6 6V4m6 11v-7"/></svg></button>
         <button type="button" data-act="chartmode" data-k="category" aria-pressed="false" aria-label="Gráfico por categoria" title="Gráfico por categoria"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/></svg></button>
@@ -1363,17 +1377,27 @@ function norm(id, d) {
   if (!d || typeof d !== 'object') return null;
   const cents = Math.round(Number(d.cents));
   if (!isFinite(cents) || cents < 0) return null;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : '';
+  const createdAt = Number(d.createdAt) || 0;
+  /* Versões antigas gravavam paid:false até em lançamentos já realizados.
+     Preservar o histórico ambíguo; reconhecer agendamento antigo apenas com
+     confirmação explícita e data de criação confiável anterior ao vencimento.
+     Não regravar documentos ao ler. Novos agendamentos levam marcador JSON. */
+  const reliablyScheduled = typeof d.paid === 'boolean' && Number.isFinite(createdAt) &&
+    createdAt >= Date.UTC(2000, 0, 1) && createdAt <= Date.now() + 86400000 && dayOf(createdAt) < date;
+  const manualConfirmation = !!date && (d.manualConfirmation === true || date > today() || (d.manualConfirmation !== false && reliablyScheduled));
   return {
     id: id,
     type: d.type === 'receita' ? 'receita' : 'despesa',
     desc: String(d.desc || 'Sem descrição').slice(0, 80),
     cents: cents,
-    date: /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : '',
+    date,
     cat: String(d.cat || 'Outros').slice(0, 40),
     note: String(d.note || '').slice(0, 120),
-    paid: !!d.paid,
+    paid: date && !manualConfirmation ? true : !!d.paid,
+    manualConfirmation,
     series: typeof d.series === 'string' ? d.series.slice(0, 40) : '',
-    createdAt: Number(d.createdAt) || 0
+    createdAt
   };
 }
 
@@ -1402,10 +1426,16 @@ const sum = (list, type) => list.reduce((a, it) => a + (it.type === type ? it.ce
 const cmp = (a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt - a.createdAt) || a.desc.localeCompare(b.desc);
 const perOf = it => ymOf(it.date) || 'sd';
 const eff = (type, c) => (type === 'receita' ? c : -c);
-/* lançamento em aberto/agendado: data depois de hoje (dia local); conta sozinho quando o dia chega */
-const isPend = it => !!it.date && it.date > today() && !it.paid;
-/* hoje e datas passadas já nascem confirmados; no futuro só vale a confirmação feita à mão em um lançamento que já era futuro */
-const paidOnSave = (date, previous) => !!date && date <= today() ? true : previous && previous.date > today() ? !!previous.paid : false;
+/* Um agendamento não se torna realizado só porque a data chegou. */
+const isPend = it => !!it.date && !it.paid && (it.manualConfirmation === true || it.date > today());
+/* Hoje/passado nascem realizados. Editar um agendamento, inclusive sua data
+   para hoje/passado, não substitui a confirmação manual. */
+const confirmationOnSave = (date, previous) => {
+  if (!date) return { paid: false, manualConfirmation: false };
+  if (date > today()) return { paid: !!(previous && previous.date > today() && previous.paid), manualConfirmation: true };
+  if (previous && previous.manualConfirmation) return { paid: !!previous.paid, manualConfirmation: true };
+  return { paid: true, manualConfirmation: false };
+};
 const saldoOf = per => S.items.reduce((a, it) => a + (perOf(it) === per && !isPend(it) ? eff(it.type, it.cents) : 0), 0);
 
 /* linha do tempo: do primeiro mês com lançamento até o último (sempre inclui o mês atual); mínimo de 6 e máximo de 12 meses no gráfico */
@@ -1543,6 +1573,29 @@ function renderHead(T) {
   }
 }
 
+/* Primeira visita a um mês futuro, vinculada à conta e ao aparelho. Não
+ * consumir a dica na prévia do celular, no loading ou por trás de um modal. */
+const FUTURE_HINT_KEY = 'astra-future-hint-seen';
+let futureHintMonth = null, futureHintShown = false;
+function renderFutureHint() {
+  const hint = $('#future-hint'), future = !EMB && PREF.userId && S.ready && !S.gate && !S.err && S.sel !== 'sd' && S.sel > curYm();
+  if (!future || (futureHintMonth && futureHintMonth !== S.sel)) {
+    hint.hidden = true; futureHintMonth = null; return;
+  }
+  if (futureHintMonth === S.sel) { hint.hidden = false; return; }
+  if (futureHintShown || PREF.get(FUTURE_HINT_KEY) === '1' || document.querySelector('dialog[open]')) return;
+  futureHintShown = true; futureHintMonth = S.sel; hint.hidden = false;
+  // Mark on display, not dismissal, so closing/reloading won't repeat it.
+  try { PREF.set(FUTURE_HINT_KEY,'1'); } catch (e) {}
+  $('#future-hint-live').textContent = $('#future-hint-title').textContent + '. ' + $('#future-hint-text').textContent;
+}
+$('#future-hint-ok').addEventListener('click', () => {
+  futureHintMonth = null; $('#future-hint').hidden = true; $('#future-hint-live').textContent = '';
+  $('#mcap').setAttribute('tabindex','-1');
+  $('#mcap').focus({preventScroll:true});
+});
+document.addEventListener('close',renderFutureHint,true);
+
 /* A distribuição usa o mesmo conjunto confirmado dos três cartões, inclusive meses futuros. */
 function renderCategoryChart() {
   const box = $('#categorychart'), foot = $('#cfoot'), type = S.chartType, label = type === 'receita' ? 'Receitas' : 'Despesas';
@@ -1675,7 +1728,7 @@ function fitKpis() {
 const HIDE = k => PREF.get('astra-hide-' + k) === '1';
 const MASK = '<span class="kv mask">R$ •••••</span>';
 const EYE = k => '<span class="eye" role="button" tabindex="0" data-act="eye" data-k="' + k + '" aria-label="' + (HIDE(k) ? 'Mostrar valor' : 'Ocultar valor') + '" title="' + (HIDE(k) ? 'Mostrar valor' : 'Ocultar valor') + '"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (HIDE(k) ? '<path d="M3 3l18 18"/>' : '') + '</svg></span>';
-const canPay = it => !!it.date && it.date.slice(0, 7) >= curYm();
+const canPay = it => !!it.date && (it.date.slice(0, 7) >= curYm() || it.manualConfirmation === true);
 /* totais do período, iguais aos mostrados nos três cartões */
 function trioTotals(per) {
   const list = S.items.filter(it => perOf(it) === per);
@@ -1752,7 +1805,7 @@ function renderTrio() {
  * centavo inteiro separadamente evita perda de precisão em totais grandes. */
 function renderPendingTicket() {
   const box = $('#pending-ticket');
-  const list = S.ready && S.sel !== 'sd' && S.sel > curYm() ? S.items.filter(it => perOf(it) === S.sel && isPend(it)) : [];
+  const list = S.ready && S.sel !== 'sd' ? S.items.filter(it => perOf(it) === S.sel && isPend(it)) : [];
   box.hidden = !list.length;
   if (!list.length) { box.replaceChildren(); return; }
   let inc = 0n, exp = 0n;
@@ -1796,7 +1849,7 @@ function rowHtml(it, o) {
   const rw = S.canWrite, tag = rw ? 'button' : 'div', inc = it.type === 'receita', sub = !!o.sub;
   const label = displayCategory(it);
   const meta = recordChip('date', o.history ? historyDateLabel(it.date) : (it.date ? dBr(it.date) : 'Sem data')) + (sub ? '' : recordChip('cat', label));
-  const extra = (isPend(it) ? recordChip('status', 'Agendado') : '')
+  const extra = (isPend(it) ? recordChip('status', it.date < today() ? 'Vencido' : it.date === today() ? 'A confirmar' : 'Agendado') : '')
     + (it.note && o.history && !sub ? '<span class="record-note" title="' + esc(it.note) + '">' + esc(it.note) + '</span>' : '');
   return '<' + tag + ' class="row it record-card' + (inc ? ' inc' : ' expense') + (sub ? ' sub' : '') + (rw ? '' : ' ro') + '" style="--i:' + Math.min(o.i || 0, 7) + '"' + (rw ? ' type="button" data-act="edit" data-id="' + esc(it.id) + '"' : '') + '>'
     + (sub ? '' : recordIcon(label))
@@ -1889,7 +1942,7 @@ function historyMatches(it, query) {
   const month = it.date ? +it.date.slice(5, 7) : 0;
   const date = it.date ? [historyDateLabel(it.date), dBr(it.date), it.date, month >= 1 && month <= 12 ? dLabel(it.date) + ' ' + mLong(ymOf(it.date)) : ''].join(' ') : 'Sem data';
   const type = it.type === 'receita' ? 'receita' : 'despesa';
-  const text = fold([it.desc, it.cat, displayCategory(it), it.note, type, date, money(it.cents), num(it.cents), isPend(it) ? 'agendado' : 'confirmado'].join(' ')).replace(/\s+/g, ' ');
+  const text = fold([it.desc, it.cat, displayCategory(it), it.note, type, date, money(it.cents), num(it.cents), isPend(it) ? (it.date < today() ? 'agendado vencido pendente a confirmar' : 'agendado pendente a confirmar') : 'confirmado'].join(' ')).replace(/\s+/g, ' ');
   return terms.every(t => ['hoje', 'ontem', 'anteontem'].includes(t) ? fold(historyDateLabel(it.date)) === t : text.includes(t));
 }
 function historyCompare(a, b) {
@@ -2023,6 +2076,7 @@ function render() {
     const T = ensureSel(); renderHead(T); renderChart(T); renderTrio(); renderPendingTicket(); renderSecs();
     if (!$('#results').hidden) renderResults();
   }
+  renderFutureHint();
   $('#fab').hidden = !S.canWrite || gated;
   const searchButton = $('#sbtn');
   if (searchButton) searchButton.hidden = gated;
@@ -2036,7 +2090,7 @@ function render() {
   }
 }
 
-/* virada do dia: o que estava agendado passa a contar sozinho */
+/* Virada do dia: atualizar mês, rótulo e situação vencida, sem confirmar agendamentos. */
 let dayNow = today();
 const dayTick = () => { const d = today(); if (d !== dayNow) { dayNow = d; render(); } };
 setInterval(dayTick, 60000); document.addEventListener('visibilitychange', dayTick);
@@ -2175,7 +2229,7 @@ function balPreview() {
   const cents = parseVal($('#f-val').value);
   const prev = S.editId ? S.items.find(i => i.id === S.editId) : null;
   const cur = saldoOf(per);
-  const proposed = { date, paid: paidOnSave(date, prev) };
+  const proposed = { date, ...confirmationOnSave(date, prev) };
   const after = cur - (prev && perOf(prev) === per && !isPend(prev) ? eff(prev.type, prev.cents) : 0) + (!isPend(proposed) ? eff(S.type, cents) : 0);
   const changed = after !== cur;
   $('#bal-l').textContent = per === 'sd' ? 'Saldo sem data' : 'Saldo de ' + mName(per) + (per.slice(0, 4) === curYm().slice(0, 4) ? '' : ' de ' + per.slice(0, 4));
@@ -2289,7 +2343,7 @@ $('#form').addEventListener('submit', async e => {
     }
   }
   S.repeatConfirm = null;
-  const data = { type: S.type, desc: desc, cents: cents, date: date || '', cat: cat, note: note, paid: paidOnSave(date, prev), createdAt: prev ? prev.createdAt : Date.now() };
+  const data = { type: S.type, desc: desc, cents: cents, date: date || '', cat: cat, note: note, ...confirmationOnSave(date, prev), createdAt: prev ? prev.createdAt : Date.now() };
   ferr(''); setBusy(true);
   /* guarda os totais de antes para o número contar do valor antigo até o novo */
   S.bump = date ? { per: date.slice(0, 7), from: trioTotals(date.slice(0, 7)), t: Date.now() } : null;
@@ -2301,7 +2355,7 @@ $('#form').addEventListener('submit', async e => {
         const ym = addMonths(date.slice(0, 7), k), last = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate();
         const nd = ym + '-' + pad(Math.min(dd, last)), old = grp[k];
         if (k >= rep) { await COL.doc(old.id).delete(); continue; }
-        const row = Object.assign({}, data, { date: nd, series: prev.series, paid: paidOnSave(nd, old), createdAt: old ? old.createdAt : data.createdAt + k });
+        const row = Object.assign({}, data, { date: nd, series: prev.series, ...confirmationOnSave(nd, old), createdAt: old ? old.createdAt : data.createdAt + k });
         if (old) await COL.doc(old.id).set(row); else await COL.add(row);
       }
     } else if (prev && prev.series && !grp) await COL.doc(prev.id).set(data);
@@ -2312,7 +2366,7 @@ $('#form').addEventListener('submit', async e => {
       for (let k = prev ? 1 : 0; k < rep; k++) {
         const ym = addMonths(date.slice(0, 7), k), last = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate();
         const nd = ym + '-' + pad(Math.min(dd, last));
-        await COL.add(Object.assign({}, data, { date: nd, series: sid, paid: paidOnSave(nd, null), createdAt: data.createdAt + k }));
+        await COL.add(Object.assign({}, data, { date: nd, series: sid, ...confirmationOnSave(nd, null), createdAt: data.createdAt + k }));
       }
     } else if (!prev) await COL.add(data);
     setBusy(false); closeSheet();
@@ -2596,9 +2650,10 @@ document.addEventListener('click', async e => {
   else if (a === 'eye') { e.preventDefault(); e.stopPropagation(); const k = t.dataset.k; PREF.set('astra-hide-' + k, HIDE(k) ? '0' : '1'); render(); }
   else if (a === 'paid') {
     const it = S.items.find(i => i.id === t.dataset.id); if (!it || !COL) return;
-    it.paid = !it.paid; render();
+    const beforePaid = it.paid, beforeManual = it.manualConfirmation;
+    it.paid = !it.paid; it.manualConfirmation = true; render();
     const { id, ...d } = it;
-    try { await COL.doc(it.id).set(d); } catch (ex) { it.paid = !it.paid; render(); toast('Não foi possível salvar. Tente de novo.'); }
+    try { await COL.doc(it.id).set(d); } catch (ex) { it.paid = beforePaid; it.manualConfirmation = beforeManual; render(); toast('Não foi possível salvar. Tente de novo.'); }
   }
   else if (a === 'chartmode' && ['monthly','category','overall'].includes(t.dataset.k)) {
     if (S.chartMode !== t.dataset.k) { S.chartMode = t.dataset.k; S.chartMotion = true; render(); }

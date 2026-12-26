@@ -1167,3 +1167,141 @@ describe('Formulário de lançamento com viewport reduzida pelo teclado', () => 
     expect(doc.activeElement).toBe(doc.querySelector('#f-note'));expect(sets).toEqual([]);expect(errors).toEqual([]);
   });
 });
+
+describe('Orientação contextual de primeiro acesso a mês futuro', () => {
+  it('exibe apenas na primeira visita futura, grava ao mostrar e não repete após trocar mês/reabrir', async () => {
+    const started=Date.now()-1000;
+    const {dom,errors}=openAstra({'astra-onboarded':'1','astra-intro-started':String(started)},true);
+    await settled();
+    const doc=dom.window.document,hint=doc.querySelector<HTMLElement>('#future-hint')!,prefs=createAstraPreferences('owner',dom.window.localStorage);
+    const click=(sel:string)=>doc.querySelector<HTMLElement>(sel)!.click();
+    expect(hint.hidden).toBe(true);expect(prefs.get('astra-future-hint-seen')).toBeNull();
+    click('[data-act="next"]');
+    expect(hint.hidden).toBe(false);
+    expect(hint.textContent).toContain('lançamentos confirmados');
+    expect(hint.textContent).toContain('receitas, despesas e saldo a confirmar');
+    expect(hint.textContent).toContain('Mesmo após a data, ele continua pendente até você confirmar');
+    expect(prefs.get('astra-future-hint-seen')).toBe('1');
+    expect(prefs.get('astra-intro-started')).toBe(String(started));
+    expect(doc.querySelector('#intro')?.hasAttribute('open')).toBe(false);
+    expect(doc.querySelector('dialog[open]')).toBeNull();
+    expect(doc.querySelector('#future-hint-live')?.textContent).toContain('Meses futuros');
+    click('[data-act="next"]');expect(hint.hidden).toBe(true);
+    click('[data-act="prev"]');expect(hint.hidden).toBe(true);
+    const reopened=openAstra({'astra-onboarded':'1','astra-intro-started':String(started),'astra-future-hint-seen':prefs.get('astra-future-hint-seen')!},true);
+    await settled();
+    reopened.dom.window.document.querySelector<HTMLElement>('[data-act="next"]')!.click();
+    expect(reopened.dom.window.document.querySelector<HTMLElement>('#future-hint')?.hidden).toBe(true);
+    expect(errors).toEqual([]);expect(reopened.errors).toEqual([]);
+  });
+
+  it('aguarda fechar apresentação geral, depois pode dispensar dica sem interferir no timestamp ou navegação', async () => {
+    const now=Date.now(),{dom,errors}=openAstra({},true,now);
+    await settled();
+    const doc=dom.window.document,hint=doc.querySelector<HTMLElement>('#future-hint')!,prefs=createAstraPreferences('owner',dom.window.localStorage);
+    const click=(sel:string)=>doc.querySelector<HTMLElement>(sel)!.click();
+    expect(doc.querySelector('#intro')?.hasAttribute('open')).toBe(true);
+    click('[data-act="next"]'); // background click simulated to prove modal guard
+    expect(hint.hidden).toBe(true);expect(prefs.get('astra-future-hint-seen')).toBeNull();
+    click('#intro [data-act="introclose"]');
+    expect(doc.querySelector('#intro')?.hasAttribute('open')).toBe(false);
+    expect(hint.hidden).toBe(false);expect(prefs.get('astra-future-hint-seen')).toBe('1');
+    click('#future-hint-ok');
+    expect(hint.hidden).toBe(true);expect(doc.activeElement?.id).toBe('mcap');
+    click('[data-act="today"]');click('[data-act="next"]');expect(hint.hidden).toBe(true);
+    expect(prefs.get('astra-intro-started')).toBe(String(now));
+    expect(errors).toEqual([]);
+  });
+});
+
+describe('Confirmação manual de agendamentos vencidos, preservando registros antigos', () => {
+  it('separa agendamento antigo rastreável, marcador novo e histórico ambíguo; confirma/desfaz vencido sem dupla contagem', async () => {
+    const past=nextDate(-1,10),month=past.slice(0,7), createdBefore=new Date(past+'T12:00:00').getTime()-2*86400000, createdAfter=new Date(past+'T12:00:00').getTime()+86400000;
+    const base={type:'receita',cat:'Vendas',desc:'Crédito',date:past};
+    const rows=[
+      {id:'legacy-missing',data:{...base,cents:10000}},
+      {id:'legacy-false',data:{...base,cents:20000,paid:false,createdAt:createdAfter}},
+      {id:'ambiguous',data:{...base,cents:30000,paid:false,createdAt:1}},
+      {id:'scheduled',data:{...base,cents:40000,paid:false,createdAt:createdBefore}},
+      {id:'marker-missing-paid',data:{...base,type:'despesa',cents:50000,manualConfirmation:true}},
+      {id:'confirmed',data:{...base,cents:60000,paid:true,createdAt:createdBefore}},
+      {id:'new-historical',data:{...base,cents:1000,paid:true,manualConfirmation:false,createdAt:createdBefore}},
+      {id:'future-confirmed',data:{...base,date:nextDate(1),cents:10000,paid:true}},
+      {id:'future-pending',data:{...base,date:nextDate(1),cents:25000,paid:false}},
+    ];
+    const sets:Array<{id:string,data:Record<string,unknown>}>=[];
+    const {dom,errors}=openAstra({'astra-onboarded':'1','astra-future-hint-seen':'1'},true,Date.now(),[],rows,sets,[],{},true);
+    await settled();
+    const doc=dom.window.document, ticket=doc.querySelector<HTMLElement>('#pending-ticket')!;
+    const click=(sel:string)=>doc.querySelector<HTMLElement>(sel)!.click();
+    const pending=()=>[...ticket.querySelectorAll('[data-pending]')].map(e=>e.textContent?.replaceAll('\u00a0',' '));
+    const realized=()=>[...doc.querySelectorAll('#trio .kp .kv b')].map(e=>e.textContent);
+    expect(ticket.hidden).toBe(true);
+    click('[data-act="prev"]');
+    expect(ticket.hidden).toBe(false);
+    expect(pending()).toEqual(['R$ 400,00','R$ 500,00','− R$ 100,00']);
+    expect(realized()).toEqual(['1.210,00','0,00','1.210,00']);
+    expect(doc.querySelector(`#mchart [data-m="${month}"]`)?.getAttribute('aria-label')).toContain('receitas R$ 1.210,00, despesas R$ 0,00');
+    expect(sets).toEqual([]); // leitura jamais altera histórico
+    click('#history-title-toggle');click('#history-btn');
+    const overdue=doc.querySelector('#result-list [data-act="edit"][data-id="scheduled"]')!;
+    expect(overdue.querySelector('.record-status')?.textContent).toBe('Vencido');
+    expect(overdue.querySelector('[data-act="paid"]')?.getAttribute('aria-checked')).toBe('false');
+    click('#result-list [data-act="paid"][data-id="scheduled"]');
+    expect(pending()).toEqual(['R$ 0,00','R$ 500,00','− R$ 500,00']);
+    expect(realized()).toEqual(['1.610,00','0,00','1.610,00']);
+    expect(sets.at(-1)?.data).toMatchObject({paid:true,manualConfirmation:true});
+    click('#result-list [data-act="paid"][data-id="scheduled"]');
+    expect(pending()).toEqual(['R$ 400,00','R$ 500,00','− R$ 100,00']);
+    expect(realized()).toEqual(['1.210,00','0,00','1.210,00']);
+    expect(sets.at(-1)?.data).toMatchObject({paid:false,manualConfirmation:true});
+    click('#result-list [data-act="paid"][data-id="marker-missing-paid"]');
+    expect(pending()).toEqual(['R$ 400,00','R$ 0,00','R$ 400,00']);
+    expect(realized()).toEqual(['1.210,00','500,00','710,00']);
+    click('[data-act="today"]');expect(ticket.hidden).toBe(true);
+    click('[data-act="next"]');expect(pending()).toEqual(['R$ 250,00','R$ 0,00','R$ 250,00']);
+    expect(realized()).toEqual(['100,00','0,00','100,00']);
+    expect(doc.querySelector(`#mchart [data-m="${nextDate(1).slice(0,7)}"]`)?.getAttribute('aria-label')).toContain('receitas R$ 350,00');
+    expect(errors).toEqual([]);
+  });
+
+  it('editar texto ou data de agendamento preserva confirmação manual', async () => {
+    const past=nextDate(-1,10), future=nextDate(1),base={type:'receita',cat:'Vendas',desc:'Crédito',cents:10000,paid:false,manualConfirmation:true};
+    const rows=[{id:'overdue',data:{...base,date:past}},{id:'future',data:{...base,date:future}},{id:'confirmed-future',data:{...base,date:future,paid:true}}],sets:Array<{id:string,data:Record<string,unknown>}>=[];
+    const {dom,errors}=openAstra({'astra-onboarded':'1','astra-future-hint-seen':'1'},true,Date.now(),[],rows,sets,[],{},true);
+    await settled();const doc=dom.window.document,click=(s:string)=>doc.querySelector<HTMLElement>(s)!.click();
+    const save=()=>doc.querySelector<HTMLFormElement>('#form')!.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));
+    click('#history-title-toggle');click('#result-list [data-act="edit"][data-id="overdue"]');
+    doc.querySelector<HTMLInputElement>('#f-desc')!.value='Crédito atualizado';save();await settled();
+    expect(sets.at(-1)?.data).toMatchObject({paid:false,manualConfirmation:true,desc:'Crédito atualizado'});
+    click('#result-list [data-act="edit"][data-id="future"]');
+    doc.querySelector<HTMLInputElement>('#f-date')!.value=currentDay();save();await settled();
+    expect(sets.at(-1)?.data).toMatchObject({paid:false,manualConfirmation:true,date:currentDay()});
+    click('#result-list [data-act="edit"][data-id="confirmed-future"]');
+    doc.querySelector<HTMLInputElement>('#f-date')!.value=past;save();await settled();
+    expect(sets.at(-1)?.data).toMatchObject({paid:true,manualConfirmation:true,date:past});
+    expect(errors).toEqual([]);
+  });
+
+  it('mantém marca explícita manual quando reabre entrada vencida e registra marcador em novo agendamento', async () => {
+    const writes:Array<Record<string,unknown>>=[];
+    const {dom}=openAstra({'astra-onboarded':'1','astra-future-hint-seen':'1'},true,Date.now(),writes);
+    await settled();
+    const doc=dom.window.document;
+    doc.querySelector<HTMLButtonElement>('#fab')!.click();
+    doc.querySelector<HTMLInputElement>('#f-cat')!.value='Vendas';
+    doc.querySelector<HTMLInputElement>('#f-val')!.value='1000';
+    doc.querySelector<HTMLInputElement>('#f-date')!.value=nextDate(1);
+    doc.querySelector<HTMLFormElement>('#form')!.dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true}));
+    await settled();
+    expect(writes[0]).toMatchObject({paid:false,manualConfirmation:true});
+    const past=nextDate(-1), row={...writes[0],date:past,paid:false};
+    const reopened=openAstra({'astra-onboarded':'1'},true,Date.now(),[],[{id:'saved-overdue',data:row}]);
+    await settled();
+    reopened.dom.window.document.querySelector<HTMLElement>('[data-act="prev"]')!.click();
+    const ticket=reopened.dom.window.document.querySelector<HTMLElement>('#pending-ticket')!;
+    expect(ticket.hidden).toBe(false);
+    expect(ticket.querySelector('[data-pending="receita"]')?.textContent).not.toBe('R$ 0,00');
+    expect(reopened.errors).toEqual([]);
+  });
+});

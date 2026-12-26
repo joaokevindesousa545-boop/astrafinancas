@@ -58,6 +58,20 @@ describe('Preferências vinculadas à conta autenticada', () => {
     expect(b.snapshotPortable()).toEqual({});
   });
 
+  it('guarda a dica de meses futuros apenas por conta e aparelho, sem backup nem timestamp da apresentação', () => {
+    const storage=device({'astra-future-hint-seen':'1'});
+    const a=createAstraPreferences('account-a',storage), b=createAstraPreferences('account-b',storage);
+    expect(a.get('astra-future-hint-seen')).toBeNull();
+    a.set('astra-intro-started','123456');
+    expect(a.set('astra-future-hint-seen','1')).toBe(true);
+    expect(createAstraPreferences('account-a',storage).get('astra-future-hint-seen')).toBe('1');
+    expect(b.get('astra-future-hint-seen')).toBeNull();
+    expect(a.get('astra-intro-started')).toBe('123456');
+    expect(a.snapshotPortable()).not.toHaveProperty('astra-future-hint-seen');
+    b.applyPortable({'astra-future-hint-seen':'1'});
+    expect(b.get('astra-future-hint-seen')).toBeNull();
+  });
+
   it('não recorre ao armazenamento legado se o navegador falhar; mudanças temporárias só vivem nesta instância', () => {
     const failed = { getItem: (_key: string) => { throw Error('blocked'); }, setItem: (_key: string, _value: string) => { throw Error('blocked'); } };
     const a = createAstraPreferences('a', failed);

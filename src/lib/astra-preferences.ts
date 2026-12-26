@@ -6,7 +6,8 @@ export const PORTABLE_PREFERENCE_KEYS = [
   'astra-cats', 'astra-transparent', 'astra-onboarded', 'astra-intro-started',
   'astra-hide-receita', 'astra-hide-despesa', 'astra-hide-saldo', 'astra-theme',
 ] as const;
-const LOCAL_KEYS = [...PORTABLE_PREFERENCE_KEYS, 'astra.bg.v1'] as const;
+// Orientação contextual vista é preferencia local da conta, não exportada no backup.
+const LOCAL_KEYS = [...PORTABLE_PREFERENCE_KEYS, 'astra.bg.v1', 'astra-future-hint-seen'] as const;
 type Settings = Record<string, string>;
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
