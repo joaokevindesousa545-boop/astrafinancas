@@ -764,18 +764,17 @@ html.solid .history-more[aria-expanded="true"]{background:#000}
 @media(prefers-reduced-motion:reduce){.history-sort-menu{animation:none}.history-sort-trigger .sort-chevron{transition:none}}
 
 /* Apenas o futuro: resumo compacto do que ainda não foi confirmado. */
-.pending-ticket.card{margin:8px 0 0;padding:9px 11px 11px;border-radius:20px;min-width:0}
-.pending-ticket-h{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 8px}
-.pending-ticket-h h3,.pending-ticket-h small{margin:0;color:var(--text-3);font:700 11px/1.2 var(--font)}
-.pending-ticket-h h3{display:flex;align-items:center;gap:6px;color:var(--text);font-size:12px}
-.pending-ticket-h .pending-marker{width:14px;height:14px;margin:0;border-radius:5px;pointer-events:none;cursor:default}
+.pending-ticket.card{margin:8px 0 0;padding:10px 11px;border-radius:20px;min-width:0}
+.pending-ticket.card:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.pending-ticket .pending-marker{width:18px;height:18px;margin:0;border-radius:6px;align-self:center;pointer-events:none;cursor:default}
 .pending-ticket-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .pending-ticket-grid>div{min-width:0;display:grid;align-content:start;gap:3px;text-align:center;padding:0 4px}
 .pending-ticket-grid>div+div{border-left:1px solid var(--hair)}
 .pending-ticket-grid span{font:650 11px/1.2 var(--font);color:var(--text-3)}
 .pending-ticket-grid strong{font:800 clamp(10px,calc(62vw / var(--pending-chars,12)),15px)/1.25 var(--font-d);font-variant-numeric:tabular-nums;color:var(--text);overflow-wrap:anywhere;min-width:0;max-width:100%}
 .pending-ticket-grid .inc strong,.pending-ticket-grid .pos strong{color:var(--pos)}
-.pending-ticket-grid .exp strong,.pending-ticket-grid .neg strong{color:var(--record-red)}
+.pending-ticket-grid .exp strong{color:var(--exp)}
+.pending-ticket-grid .neg strong{color:var(--record-red)}
 @media(max-width:350px){.pending-ticket.card{padding:8px 7px 9px}.pending-ticket-grid{gap:3px}.pending-ticket-grid>div{padding-inline:2px}.pending-ticket-grid strong{font-size:clamp(10px,calc(50vw / var(--pending-chars,12)),13px)}}
 /* No celular estreito/baixo, o botão + desce ao lado da cápsula somente
    quando existe o novo resumo, sem encobrir seu saldo. */
@@ -1755,8 +1754,29 @@ function renderPendingTicket() {
     const display = HIDE(key) ? 'R$' + NB + '•••••' : format(value);
     return '<div class="' + cls + '"><span>' + label + '</span><strong data-pending="' + key + '" style="--pending-chars:' + display.length + '">' + display + '</strong></div>';
   };
-  box.innerHTML = '<div class="pending-ticket-h"><h3><i class="pay pending-marker" aria-hidden="true"></i>A confirmar</h3><small>' + list.length + (list.length === 1 ? ' lançamento' : ' lançamentos') + '</small></div><div class="pending-ticket-grid">' +
-    cell('receita','Receitas',inc,'inc') + cell('despesa','Despesas',exp,'exp') + cell('saldo','Saldo',sal,sal > 0n ? 'pos' : sal < 0n ? 'neg' : 'zero') + '</div>';
+  box.innerHTML = '<div class="pending-ticket-grid">' +
+    cell('receita','Receitas',inc,'inc') + cell('despesa','Despesas',exp,'exp') + cell('saldo','Saldo',sal,sal > 0n ? 'pos' : sal < 0n ? 'neg' : 'zero') + '</div><i class="pay pending-marker" aria-hidden="true"></i>';
+  fitPendingTicket();
+}
+/* Fit the full currency line before allowing wrap for unusually huge totals. */
+function fitPendingTicket() {
+  const cells = Array.from(document.querySelectorAll('#pending-ticket [data-pending]'));
+  if (!cells.length || !cells[0].clientWidth) return;
+  let common = Infinity;
+  cells.forEach(el => {
+    el.style.fontSize = ''; el.style.whiteSpace = 'nowrap';
+    let size = parseFloat(getComputedStyle(el).fontSize), guard = 0;
+    if (!Number.isFinite(size)) return;
+    while (el.scrollWidth > el.clientWidth && size > 10 && guard++ < 24) {
+      size = Math.max(10, size - .5); el.style.fontSize = size + 'px';
+    }
+    common = Math.min(common,size);
+  });
+  if (!Number.isFinite(common)) return;
+  cells.forEach(el => {
+    el.style.fontSize = common + 'px';
+    if (el.scrollWidth > el.clientWidth) el.style.whiteSpace = 'normal';
+  });
 }
 
 /* uma linha (lançamento) — clicar abre a edição */
@@ -2638,7 +2658,7 @@ mc.addEventListener('focusout', hideTip);
 
 /* os valores dos cartões se reajustam quando a tela muda ou a fonte termina de carregar */
 let fitT = 0;
-function fitResponsiveCards() { fitKpis(); fitMonthlyCards(); fitCategoryTotal(); }
+function fitResponsiveCards() { fitKpis(); fitMonthlyCards(); fitCategoryTotal(); fitPendingTicket(); }
 window.addEventListener('resize', () => { cancelAnimationFrame(fitT); fitT = requestAnimationFrame(fitResponsiveCards); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitResponsiveCards).catch(() => {});
 if (window.ResizeObserver) { let kw = 0; new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width); if (w !== kw) { kw = w; cancelAnimationFrame(fitT); fitT = requestAnimationFrame(fitResponsiveCards); } }).observe(document.getElementById('trio')); }

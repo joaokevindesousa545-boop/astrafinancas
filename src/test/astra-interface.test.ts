@@ -1050,6 +1050,12 @@ describe('Ticket de lançamentos a confirmar no mês futuro', () => {
     expect(ticket.querySelector('.neg [data-pending="saldo"]')).not.toBeNull();
     const marker=ticket.querySelector('.pay.pending-marker')!;
     expect(marker.getAttribute('aria-hidden')).toBe('true');expect(marker.hasAttribute('tabindex')).toBe(false);expect(marker.hasAttribute('data-act')).toBe(false);
+    expect(ticket.getAttribute('aria-label')).toBe('Lançamentos a confirmar neste mês');
+    expect(ticket.lastElementChild).toBe(marker);
+    expect(ticket.querySelector('.pending-ticket-h, h3, small')).toBeNull();
+    expect(ticket.textContent).not.toContain('A confirmar');
+    expect(ticket.textContent).not.toContain('lançamentos');
+    expect(html).toContain('.pending-ticket-grid .exp strong{color:var(--exp)}');
     click('#history-title-toggle');click('#history-btn');
     click('#result-list [data-act="paid"][data-id="pending-income"]');
     expect(pending()).toEqual(['R$ 0,00','R$ 400,00','− R$ 400,00']);
