@@ -7,7 +7,7 @@ import { createAstraPreferences } from '@/lib/astra-preferences';
 const html = readFileSync(resolve(process.cwd(), 'public/astra.html'), 'utf8');
 const apps: JSDOM[] = [];
 
-function openAstra(saved: Record<string, string> = {}, signedIn = false, now = Date.now(), writes: Array<Record<string, unknown>> = [], stored: Array<{ id: string; data: Record<string, unknown> }> = [], sets: Array<{ id: string; data: Record<string, unknown> }> = [], deletes: string[] = [], legacy: Record<string, string> = {}, syncWrites = false) {
+function openAstra(saved: Record<string, string> = {}, signedIn = false, now = Date.now(), writes: Array<Record<string, unknown>> = [], stored: Array<{ id: string; data: Record<string, unknown> }> = [], sets: Array<{ id: string; data: Record<string, unknown> }> = [], deletes: string[] = [], legacy: Record<string, string> = {}, syncWrites = false, simulateViewport = false) {
   const errors: Error[] = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => errors.push(error));
@@ -18,6 +18,11 @@ function openAstra(saved: Record<string, string> = {}, signedIn = false, now = D
     virtualConsole,
     beforeParse(window) {
       window.Date.now = () => now;
+      if (simulateViewport) {
+        Object.defineProperty(window, 'visualViewport', {
+          value: Object.assign(new window.EventTarget(), { height: window.innerHeight, offsetTop: 0 }),
+        });
+      }
       const preferences = createAstraPreferences('owner', window.localStorage);
       Object.entries(saved).forEach(([key, value]) => preferences.set(key, value));
       Object.entries(legacy).forEach(([key, value]) => window.localStorage.setItem(key, value));
@@ -1109,5 +1114,56 @@ describe('Ticket de lançamentos a confirmar no mês futuro', () => {
     await settled();dom.window.document.querySelector<HTMLElement>('[data-act="next"]')!.click();
     expect([...dom.window.document.querySelectorAll('#pending-ticket [data-pending]')].map(e=>e.textContent?.replaceAll('\u00a0',' '))).toEqual(['R$ 90.071.992.547.409,93','R$ 0,01','R$ 90.071.992.547.409,92']);
     expect(errors).toEqual([]);
+  });
+});
+
+describe('Formulário de lançamento com viewport reduzida pelo teclado', () => {
+  it('ajusta e restaura a folha quando teclado reduz ou desloca a área visível, mantendo foco e conteúdo', async () => {
+    const writes: Array<Record<string,unknown>>=[];
+    const {dom,errors}=openAstra({'astra-onboarded':'1'},true,Date.now(),writes,[],[],[],{},false,true);
+    await settled();
+    const doc=dom.window.document, sheet=doc.querySelector<HTMLDialogElement>('#sheet')!;
+    const vv=dom.window.visualViewport as unknown as EventTarget & {height:number;offsetTop:number};
+    doc.querySelector<HTMLButtonElement>('#fab')!.click();
+    const cat=doc.querySelector<HTMLInputElement>('#f-cat')!;
+    cat.value='Serviços';
+    expect(doc.activeElement).toBe(cat);
+    expect(sheet.hasAttribute('data-keyboard')).toBe(false);
+    vv.height=320;vv.offsetTop=65;vv.dispatchEvent(new dom.window.Event('resize'));
+    await new Promise(r=>setTimeout(r,45));
+    expect(sheet.hasAttribute('data-keyboard')).toBe(true);
+    expect(sheet.style.getPropertyValue('--sheet-vv-top')).toBe('65px');
+    expect(sheet.style.getPropertyValue('--sheet-vv-bottom')).toBe((dom.window.innerHeight-385)+'px');
+    expect(sheet.style.getPropertyValue('--sheet-vv-height')).toBe('316px');
+    expect(doc.activeElement).toBe(cat);expect(cat.value).toBe('Serviços');
+    cat.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+    expect(doc.activeElement).toBe(doc.querySelector('#f-desc'));
+    vv.height=dom.window.innerHeight;vv.offsetTop=0;vv.dispatchEvent(new dom.window.Event('resize'));
+    await new Promise(r=>setTimeout(r,45));
+    expect(sheet.hasAttribute('data-keyboard')).toBe(false);
+    expect(sheet.style.getPropertyValue('--sheet-vv-height')).toBe('');
+    expect(sheet.open).toBe(true);expect(writes).toEqual([]);
+    vv.height=300;vv.dispatchEvent(new dom.window.Event('resize'));
+    await new Promise(r=>setTimeout(r,45));expect(sheet.hasAttribute('data-keyboard')).toBe(true);
+    doc.querySelector<HTMLButtonElement>('#sheet [data-act="close"]')!.click();
+    expect(sheet.hasAttribute('data-keyboard')).toBe(false);expect(sheet.style.getPropertyValue('--sheet-vv-height')).toBe('');
+    expect(errors).toEqual([]);
+  });
+  it('abre edição pelo histórico com rodapé separado, sem salvar ao navegar nos campos', async () => {
+    const sets:Array<{id:string,data:Record<string,unknown>}>=[];
+    const {dom,errors}=openAstra({'astra-onboarded':'1'},true,Date.now(),[],[{id:'keyboard-edit',data:{type:'despesa',desc:'Mercado',cat:'Compras',date:currentDay(),cents:1990,paid:true}}],sets,[],{},false,true);
+    await settled();const doc=dom.window.document;
+    doc.querySelector<HTMLButtonElement>('#history-title-toggle')!.click();
+    doc.querySelector<HTMLButtonElement>('#result-list [data-id="keyboard-edit"]')!.click();
+    const vv=dom.window.visualViewport as unknown as EventTarget & {height:number;offsetTop:number};
+    vv.height=280;vv.dispatchEvent(new dom.window.Event('resize'));await new Promise(r=>setTimeout(r,45));
+    const sheet=doc.querySelector<HTMLDialogElement>('#sheet')!;
+    expect(sheet.hasAttribute('data-keyboard')).toBe(true);
+    expect(doc.querySelector('#sheet-body')?.contains(doc.querySelector('#f-note'))).toBe(true);
+    expect(doc.querySelector('#sheet-body')?.contains(doc.querySelector('#btn-save'))).toBe(false);
+    expect(doc.querySelector('#form > .sheet-f #btn-save')).not.toBeNull();
+    expect(doc.querySelector<HTMLButtonElement>('#btn-del')?.hidden).toBe(false);
+    doc.querySelector<HTMLInputElement>('#f-note')!.focus();await new Promise(r=>setTimeout(r,45));
+    expect(doc.activeElement).toBe(doc.querySelector('#f-note'));expect(sets).toEqual([]);expect(errors).toEqual([]);
   });
 });

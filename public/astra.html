@@ -379,6 +379,16 @@ dialog[open]::backdrop{animation:fade .35s ease-out}
 .sheet-f .btn{padding:0 20px}
 .sheet-f .btn-primary{--btn:var(--acc-btn)}
 .sheet-f .btn-danger{padding:0 12px}
+/* Teclado móvel: somente enquanto a área realmente visível está reduzida.
+   O corpo rola, e as ações ficam fora dele, acima do teclado. */
+.sheet-body{display:contents}
+#sheet[data-keyboard][open]{position:fixed;top:var(--sheet-vv-top,0px);bottom:var(--sheet-vv-bottom,0px);max-height:var(--sheet-vv-height,92dvh);margin:auto auto 0;overflow:hidden;box-sizing:border-box;border-radius:26px 26px 0 0}
+#sheet[data-keyboard] .sheet{display:flex;flex-direction:column;max-height:var(--sheet-vv-height,92dvh);min-height:0;padding:0}
+#sheet[data-keyboard] .sheet::before{display:none}
+#sheet[data-keyboard] .sheet-body{display:block;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding-block:10px;padding:14px 20px 0}
+#sheet[data-keyboard] .sheet-f{position:relative;bottom:auto;flex:0 0 auto;margin:0;padding:8px 12px;gap:6px;flex-wrap:wrap}
+#sheet[data-keyboard] .sheet-f .btn{min-width:0;min-height:44px;height:auto;padding:8px clamp(8px,3vw,20px);white-space:normal;line-height:1.15;text-align:center;flex-shrink:1}
+
 
 /* ---------- painel do proprietário: contas cadastradas ---------- */
 #adm{--acc:var(--blue);max-width:560px}
@@ -1111,6 +1121,7 @@ html.solid #prof .pf-data{background:#000}
 <dialog id="catd" aria-labelledby="catd-t"><div class="adm" style="padding:18px"><div class="catd-h"><h2 id="catd-t">Editar categoria</h2><button type="button" class="x" style="margin:0" data-act="catno" aria-label="Fechar" title="Fechar"><svg class="i"><use href="#i-x"/></svg></button></div><label class="catd-l" for="cd-name">Nome</label><input id="cd-name" class="input" maxlength="40" placeholder="Nome da categoria" enterkeyhint="done" autocomplete="off"><p class="adm-sub" id="cd-info" style="margin:10px 2px 0"></p><div class="catd-f"><button type="button" class="btn-ic catd-del" id="cd-del" data-act="catdel" aria-label="Excluir categoria" title="Excluir categoria"><svg class="i"><use href="#i-trash"/></svg></button><button type="button" class="btn-ic catd-ok" data-act="catsave" aria-label="Salvar nome" title="Salvar nome"><svg class="i"><use href="#i-check"/></svg></button></div></div></dialog>
 <dialog id="sheet" data-type="despesa" aria-labelledby="sheet-title">
   <form id="form" class="sheet" novalidate autocomplete="off">
+    <div class="sheet-body" id="sheet-body">
     <div class="sheet-h">
       <h2 id="sheet-title">Nova despesa</h2>
       <button type="button" class="x" data-act="close" aria-label="Fechar"><svg class="i"><use href="#i-x"/></svg></button>
@@ -1139,6 +1150,7 @@ html.solid #prof .pf-data{background:#000}
     <div class="field"><label for="f-note">Observação <span style="font-weight:600;color:var(--text-3)">(opcional)</span></label>
       <input id="f-note" class="input" maxlength="120"></div>
     <p class="err" id="f-err" role="alert" hidden></p>
+    </div>
     <div class="sheet-f">
       <button type="button" class="btn btn-danger" id="btn-del" data-act="del" hidden>Excluir</button>
       <span class="grow"></span>
@@ -2031,6 +2043,84 @@ setInterval(dayTick, 60000); document.addEventListener('visibilitychange', dayTi
 
 /* ---------- sheet / form ---------- */
 const sheet = $('#sheet'), adm = $('#adm');
+/* A visualViewport do iframe nem sempre encolhe no iPhone: o teclado pode
+   reduzir somente a viewport do documento pai. Medir a interseção da área
+   visível com o iframe, sem mover a página principal ou perder o foco. */
+const sheetBody = $('#sheet-body');
+let sheetVvFrame = 0, sheetVvBase = 0, sheetVvTimers = [];
+function sheetViewport() {
+  const layout = window.innerHeight || document.documentElement.clientHeight || 0;
+  let top = 0, bottom = layout;
+  const clip = (v, origin = 0) => {
+    if (!v || !Number.isFinite(v.height) || v.height <= 0 || !Number.isFinite(v.offsetTop)) return;
+    top = Math.max(top, v.offsetTop - origin);
+    bottom = Math.min(bottom, v.offsetTop + v.height - origin);
+  };
+  clip(window.visualViewport);
+  try {
+    // A moldura de prévia desktop é escalada e não representa o teclado real.
+    if (!EMB && parent !== window && window.frameElement) {
+      const rect = window.frameElement.getBoundingClientRect();
+      if (rect.height > 0) clip(parent.visualViewport, rect.top);
+    }
+  } catch (e) { /* Isolated/cross-origin: retain local viewport fallback. */ }
+  top = Math.max(0, Math.min(layout, top));
+  bottom = Math.max(top, Math.min(layout, bottom));
+  return { layout, top, bottom, height: bottom - top };
+}
+function clearSheetViewport() {
+  sheet.removeAttribute('data-keyboard');
+  ['--sheet-vv-top','--sheet-vv-bottom','--sheet-vv-height'].forEach(k => sheet.style.removeProperty(k));
+}
+function fitSheetViewport() {
+  if (!sheet.open) { clearSheetViewport(); return; }
+  const v = sheetViewport(), field = document.activeElement;
+  const focused = field && sheetBody.contains(field) && field.matches('input:not([type="hidden"]),select,textarea');
+  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  const reduced = v.layout - v.height > 48 || (coarse && sheetVvBase - v.layout > 48);
+  const smallFallback = coarse && focused && v.height > 0 && v.height <= 500;
+  if ((!reduced && !smallFallback) || v.height < 80) { clearSheetViewport(); return; }
+  sheet.setAttribute('data-keyboard','');
+  sheet.style.setProperty('--sheet-vv-top', Math.ceil(v.top) + 'px');
+  sheet.style.setProperty('--sheet-vv-bottom', Math.ceil(v.layout - v.bottom) + 'px');
+  sheet.style.setProperty('--sheet-vv-height', Math.max(0, Math.floor(v.height - 4)) + 'px');
+  // Only scroll the dialog body; never call window.scrollTo or refocus the field.
+  if (focused) {
+    const body = sheetBody.getBoundingClientRect(), r = field.getBoundingClientRect();
+    if (body.height > 0) {
+      if (r.bottom > body.bottom - 10) sheetBody.scrollTop += r.bottom - body.bottom + 10;
+      else if (r.top < body.top + 10) sheetBody.scrollTop -= body.top + 10 - r.top;
+    }
+  }
+}
+function queueSheetViewport() {
+  if (!sheet.open) return;
+  cancelAnimationFrame(sheetVvFrame);
+  sheetVvFrame = requestAnimationFrame(fitSheetViewport);
+}
+function sheetFocusViewport() {
+  queueSheetViewport();
+  // Safari may report the keyboard's final viewport after its opening animation.
+  sheetVvTimers.forEach(clearTimeout);
+  sheetVvTimers = [260, 520].map(ms => setTimeout(queueSheetViewport, ms));
+}
+function resetSheetViewport() {
+  cancelAnimationFrame(sheetVvFrame); sheetVvTimers.forEach(clearTimeout); sheetVvTimers = [];
+  clearSheetViewport(); sheetBody.scrollTop = 0;
+}
+const sheetViewportSources = new Set();
+if (window.visualViewport) sheetViewportSources.add(window.visualViewport);
+try { if (!EMB && parent !== window && parent.visualViewport) sheetViewportSources.add(parent.visualViewport); } catch (e) {}
+sheetViewportSources.forEach(v => { v.addEventListener('resize',queueSheetViewport); v.addEventListener('scroll',queueSheetViewport); });
+window.addEventListener('resize',queueSheetViewport);
+sheet.addEventListener('focusin',sheetFocusViewport);
+sheet.addEventListener('focusout',queueSheetViewport);
+window.addEventListener('pagehide',() => {
+  resetSheetViewport();
+  sheetViewportSources.forEach(v => { v.removeEventListener('resize',queueSheetViewport); v.removeEventListener('scroll',queueSheetViewport); });
+  window.removeEventListener('resize',queueSheetViewport);
+});
+
 let toastT = 0;
 function toast(msg, bad, duration) {
   const t = $('#toast');
@@ -2128,7 +2218,7 @@ function openSheet(id) {
   setType(it ? it.type : 'receita');
   ferr(''); disarm(); setBusy(false);
   $('#btn-del').hidden = !it;
-  if (!sheet.open) sheet.showModal();
+  if (!sheet.open) { resetSheetViewport(); sheetVvBase = window.innerHeight || 0; sheet.showModal(); }
   /* Foco no mesmo toque que abre a tela, sem timer: o iPhone exige esse gesto para abrir o teclado. */
   $('#f-cat').focus();
 }
@@ -2589,7 +2679,7 @@ document.addEventListener('click', async e => {
   else if (a === 'pvw') setPhoneW(+t.dataset.v);
 });
 sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
-sheet.addEventListener('close', () => { disarm(); ferr(''); });
+sheet.addEventListener('close', () => { resetSheetViewport(); disarm(); ferr(''); });
 
 let qT = 0;
 $('#q').addEventListener('input', e => {
