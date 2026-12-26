@@ -297,9 +297,13 @@ html.astra-solid .access-glass { backdrop-filter: none; }
   --sales-base: oklch(.94 .025 253);
   --sales-halo: oklch(.70 .175 247 / .34);
   --sales-warm: oklch(.90 .125 85 / .44);
-  --sales-cta-top: oklch(.57 .19 254);
-  --sales-cta-bottom: oklch(.44 .20 260);
-  --sales-cta-ink: oklch(.99 .003 255);
+  --sales-cta-top: oklch(.55 .14 85);
+  --sales-cta-bottom: oklch(.43 .12 74);
+  --sales-cta-ink: oklch(.99 .003 85);
+  --sales-cta-rim: color-mix(in oklch,var(--sales-gold) 65%,white);
+  --sales-cta-gleam: oklch(.97 .055 91);
+  --sales-cta-depth: oklch(.34 .105 64);
+  --sales-cta-shadow: oklch(.54 .155 76 / .46);
   position: relative; isolation: isolate; min-height: 100dvh;
   padding: max(15px, env(safe-area-inset-top)) clamp(14px, 4vw, 32px) max(30px, env(safe-area-inset-bottom));
   color: var(--sales-ink);
@@ -343,24 +347,46 @@ html.astra-solid .access-glass { backdrop-filter: none; }
 .sales-lead { max-width:39ch; margin:15px 0 0; font-size:clamp(16px,4.2vw,19px); line-height:1.5; color:var(--sales-muted); }
 .sales-action { margin-top:22px; max-width:440px; }
 .sales-page .sales-cta {
+  position:relative; isolation:isolate; overflow:hidden;
   display:flex; justify-content:space-between; align-items:center; gap:10px;
-  width:100%; min-height:58px; height:auto; white-space:normal; text-align:left; padding:14px 17px;
-  border-radius:23px; color:var(--sales-cta-ink); font-size:clamp(14px,4vw,17px); font-weight:800; line-height:1.24;
-  border:1px solid oklch(.85 .07 248 / .68);
+  width:100%; min-height:62px; height:auto; white-space:normal; text-align:left; padding:12px 14px 12px 17px;
+  border-radius:24px; color:var(--sales-cta-ink); font-size:clamp(14px,4vw,17px); font-weight:800; line-height:1.24;
+  border:2px solid transparent;
   background:
-    radial-gradient(ellipse 95% 82% at 18% 0%,oklch(.93 .05 243 / .26),transparent 68%),
-    linear-gradient(160deg,var(--sales-cta-top),var(--sales-cta-bottom));
-  box-shadow:inset 0 1px 1px oklch(1 0 0 / .58),inset 0 -4px 7px oklch(.18 .12 262 / .35),
-    0 5px 0 -1px oklch(.37 .16 260),0 15px 25px -12px oklch(.45 .23 258 / .70);
-  transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+    radial-gradient(ellipse 105% 24% at 24% 0%,var(--sales-cta-gleam),transparent 77%) padding-box,
+    radial-gradient(ellipse 85% 36% at 95% 110%,color-mix(in oklch,var(--sales-gold) 75%,transparent),transparent 72%) padding-box,
+    linear-gradient(122deg,var(--sales-cta-bottom),var(--sales-cta-top) 58%,var(--sales-cta-bottom)) padding-box,
+    linear-gradient(135deg,var(--sales-cta-gleam),var(--sales-gold) 25%,var(--sales-cta-rim) 53%,var(--sales-gold) 85%,var(--sales-cta-gleam)) border-box;
+  box-shadow:inset 0 1.5px 1px var(--sales-cta-gleam),inset 0 -3px 6px color-mix(in oklch,var(--sales-cta-depth) 65%,transparent),
+    0 4px 0 -1px var(--sales-cta-depth),0 14px 28px -12px var(--sales-cta-shadow);
+  text-shadow:0 1px 2px color-mix(in oklch,var(--sales-cta-depth) 75%,transparent);
+  transition:transform .18s ease,box-shadow .18s ease;
   -webkit-backdrop-filter:blur(18px) saturate(1.6); backdrop-filter:blur(18px) saturate(1.6);
 }
-.sales-page .sales-cta svg { flex:none; width:22px; height:22px; stroke-width:2.5; }
-.sales-page .sales-cta:active { transform:translateY(3px) scale(.99); box-shadow:inset 0 1px 1px oklch(1 0 0 / .5),inset 0 -2px 6px oklch(.18 .12 262 / .35),0 2px 0 oklch(.37 .16 260); }
+/* Reflection follows only the upper glass lip, never the text area. */
+.sales-page .sales-cta::before {
+  content:""; position:absolute; pointer-events:none; left:7%; top:1px; width:43%; height:5px;
+  border-radius:999px; background:linear-gradient(90deg,transparent,var(--sales-cta-gleam),transparent);
+  opacity:.9; transform:translateX(0); transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .25s ease;
+}
+.sales-page .sales-cta svg {
+  flex:none; width:36px; height:36px; padding:8px; box-sizing:border-box; stroke-width:2.5; border-radius:50%;
+  color:var(--sales-cta-depth); background:linear-gradient(150deg,var(--sales-cta-gleam),var(--sales-gold));
+  border:1px solid color-mix(in oklch,var(--sales-cta-rim) 70%,transparent);
+  box-shadow:inset 0 1px 1px color-mix(in oklch,var(--sales-cta-gleam) 50%,transparent),0 2px 4px color-mix(in oklch,var(--sales-cta-depth) 40%,transparent);
+  transition:transform .18s ease;
+}
 @media (hover:hover) and (pointer:fine) {
-  .sales-page .sales-cta:hover { transform:translateY(-2px); filter:brightness(1.04); }
+  .sales-page .sales-cta:not(:disabled):hover:not(:active) { transform:translateY(-2px); box-shadow:inset 0 1.5px 1px var(--sales-cta-gleam),inset 0 -3px 6px color-mix(in oklch,var(--sales-cta-depth) 65%,transparent),0 6px 0 -1px var(--sales-cta-depth),0 17px 30px -11px var(--sales-cta-shadow); }
+  .sales-page .sales-cta:not(:disabled):hover::before { transform:translateX(105%); opacity:1; }
+  .sales-page .sales-cta:not(:disabled):hover:not(:active) svg { transform:translateX(2px); }
   .sales-header .sales-login:hover { background:var(--sales-glass-solid); }
 }
+.sales-page .sales-cta:not(:disabled):active {
+  transform:translateY(3px) scale(.99);
+  box-shadow:inset 0 1px 2px color-mix(in oklch,var(--sales-cta-gleam) 75%,transparent),inset 0 -2px 5px color-mix(in oklch,var(--sales-cta-depth) 65%,transparent),0 1px 0 var(--sales-cta-depth);
+}
+.sales-page .sales-cta:focus-visible::before { transform:translateX(105%); }
 .sales-page button:focus-visible,.sales-page a:focus-visible { outline:3px solid var(--sales-blue); outline-offset:4px; }
 .sales-pix { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:4px 6px; margin:13px 0 0; font-size:12px; line-height:1.4; color:var(--sales-muted); }
 .sales-pix strong { font-weight:780; color:var(--sales-blue); }
@@ -427,8 +453,8 @@ html.astra-solid .access-glass { backdrop-filter: none; }
   --sales-base:oklch(.17 .047 258); --sales-halo:oklch(.50 .19 253 / .32); --sales-warm:oklch(.69 .14 84 / .17);
 }
 @media (prefers-reduced-motion:reduce) {
-  .sales-page .sales-cta { transition:none; }
-  .sales-page .sales-cta:is(:hover,:active) { transform:none; }
+  .sales-page .sales-cta,.sales-page .sales-cta::before,.sales-page .sales-cta svg { transition:none; }
+  .sales-page .sales-cta:not(:disabled):is(:hover,:active),.sales-page .sales-cta:is(:hover,:focus-visible)::before,.sales-page .sales-cta:not(:disabled):hover svg { transform:none; }
 }
 
 /* Legal, support and consent surfaces keep the same liquid-glass language. */
