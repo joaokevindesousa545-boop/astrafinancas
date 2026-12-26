@@ -1378,3 +1378,58 @@ describe('Relatório de todos os lançamentos', () => {
     expect(guest.dom.window.document.querySelector('#ledger-report-preview')).toBeNull();
   });
 });
+
+
+describe('Séries de lançamentos no histórico', () => {
+  it('agrupa apenas a série real, mantém os três cartões mais recentes e permite confirmar parcelas separadamente', async () => {
+    const rows = [
+      ...['2027-02-01','2027-03-01','2027-04-01','2027-05-01'].map((date,i)=>({id:'repeat-'+i,data:{type:'despesa',cat:'Software',desc:'Assinatura',date,cents:1000+i*100,paid:false,manualConfirmation:true,series:'r1'}})),
+      {id:'separate',data:{type:'despesa',cat:'Software',desc:'Assinatura',date:'2027-01-01',cents:1000}},
+      {id:'different',data:{type:'despesa',cat:'Software',desc:'Assinatura',date:'2026-12-01',cents:1000,series:'r2'}},
+      {id:'older',data:{type:'receita',cat:'Vendas',desc:'Venda avulsa',date:'2026-11-01',cents:500}}
+    ];
+    const sets: Array<{id:string,data:Record<string,unknown>}>=[],writes: Array<Record<string,unknown>>=[],deletes:string[]=[];
+    const {dom,errors}=openAstra({'astra-onboarded':'1'},true,Date.now(),writes,rows,sets,deletes,{},true);
+    await settled();
+    const doc=dom.window.document,click=(selector:string)=>doc.querySelector<HTMLElement>(selector)!.click();
+    click('#history-title-toggle');
+    const headers=()=>[...doc.querySelectorAll('#result-list .history-list > *')];
+    expect(headers()).toHaveLength(3);
+    const group=()=>doc.querySelector<HTMLElement>('#result-list .history-series-head')!;
+    expect(group().getAttribute('aria-expanded')).toBe('false');
+    expect(group().textContent).toContain('4 lançamentos');
+    expect(group().textContent).toContain('46,00');
+    expect(doc.querySelectorAll('#result-list .history-series [data-act="edit"]')).toHaveLength(4);
+    expect(doc.querySelector('#result-list .history-series .acc-i .record-ico')).toBeNull();
+    click('#result-list .history-series-head');
+    expect(group().getAttribute('aria-expanded')).toBe('true');
+    click('#result-list [data-act="paid"][data-id="repeat-0"]');
+    await settled();
+    expect(sets).toHaveLength(1);
+    expect(sets[0]).toMatchObject({id:'repeat-0',data:{paid:true,series:'r1'}});
+    expect(group().getAttribute('aria-expanded')).toBe('true');
+    click('#history-btn');
+    expect(headers()).toHaveLength(4);
+    expect(doc.querySelector('#history-count')?.textContent).toBe('7 lançamentos');
+    const select=doc.querySelector<HTMLSelectElement>('#history-sort')!;
+    select.value='low';select.dispatchEvent(new dom.window.Event('change',{bubbles:true}));
+    expect(headers()[0].getAttribute('data-id')).toBe('older');
+    const input=doc.querySelector<HTMLInputElement>('#q')!;
+    input.value='01/02/2027';input.dispatchEvent(new dom.window.Event('input',{bubbles:true}));
+    await new Promise(resolve=>setTimeout(resolve,200));
+    expect(headers()).toHaveLength(1);
+    expect(headers()[0].getAttribute('data-id')).toBe('repeat-0');
+    expect(writes).toHaveLength(0);expect(deletes).toHaveLength(0);expect(errors).toEqual([]);
+  });
+  it('não mostra Ver mais quando só existe uma série e expande todas as parcelas', async () => {
+    const rows=Array.from({length:6},(_,i)=>({id:'p'+i,data:{type:'receita',cat:'Vendas',desc:'Mensalidade',date:'2027-0'+(i+1)+'-01',cents:1000,series:'r1'}}));
+    const {dom,errors}=openAstra({'astra-onboarded':'1'},true,Date.now(),[],rows);
+    await settled(); const doc=dom.window.document;
+    doc.querySelector<HTMLElement>('#history-title-toggle')!.click();
+    expect(doc.querySelector<HTMLButtonElement>('#history-btn')!.hidden).toBe(true);
+    doc.querySelector<HTMLElement>('#result-list .history-series-head')!.click();
+    expect(doc.querySelectorAll('#result-list .history-series.open [data-act="edit"]')).toHaveLength(6);
+    expect(errors).toEqual([]);
+  });
+});
+
